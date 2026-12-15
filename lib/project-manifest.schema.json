@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jesi-Jemison/jesicat-standards/templates/PROJECT_MANIFEST.schema.json",
+  "title": "Jesicat project manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "repository",
+    "hyper",
+    "standards"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "slug",
+        "description",
+        "category",
+        "stage"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "discovery",
+            "foundation",
+            "design",
+            "build",
+            "integration",
+            "quality",
+            "approval",
+            "maintenance"
+          ]
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "public"
+          ]
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "name"
+      ],
+      "properties": {
+        "owner": {
+          "const": "Jesi-Jemison"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "vercel_project": {
+          "type": "string"
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "project_ref": {
+          "type": "string"
+        },
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "hyper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "auto_register",
+        "template"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "auto_register": {
+          "type": "boolean"
+        },
+        "template": {
+          "const": "jesicat-standard"
+        }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "version"
+      ],
+      "properties": {
+        "source": {
+          "const": "Jesi-Jemison/jesicat-standards"
+        },
+        "version": {
+          "const": "1"
+        }
+      }
+    }
+  }
+}

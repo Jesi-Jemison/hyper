@@ -1,0 +1,685 @@
+[
+  {
+    "name": "GitHub",
+    "category": "Infrastructure",
+    "docs": "https://docs.github.com/en/rest",
+    "targets": "All projects",
+    "description": "Repositories, issues, Actions, project registration",
+    "status": "existing"
+  },
+  {
+    "name": "Vercel",
+    "category": "Infrastructure",
+    "docs": "https://vercel.com/docs",
+    "targets": "All hosted projects",
+    "description": "Hosting, deployments, environments, quotas",
+    "status": "existing"
+  },
+  {
+    "name": "Supabase - Jesicat Platform",
+    "category": "Infrastructure",
+    "docs": "https://supabase.com/docs",
+    "targets": "JesicatOS shared apps",
+    "description": "Shared database, auth, storage, RLS",
+    "status": "existing"
+  },
+  {
+    "name": "Supabase - SWFA",
+    "category": "Infrastructure",
+    "docs": "https://supabase.com/docs",
+    "targets": "Quiver",
+    "description": "Separate club database and privacy boundary",
+    "status": "existing"
+  },
+  {
+    "name": "Domain registrar / DNS",
+    "category": "Infrastructure",
+    "docs": "",
+    "targets": "All hosted projects",
+    "description": "Domain renewals and DNS records; identify provider",
+    "status": "verify"
+  },
+  {
+    "name": "GitHub Actions",
+    "category": "Infrastructure",
+    "docs": "https://docs.github.com/en/actions",
+    "targets": "All projects",
+    "description": "CI, importers and scheduled jobs",
+    "status": "existing"
+  },
+  {
+    "name": "Streamlit Community Cloud",
+    "category": "Infrastructure",
+    "docs": "https://docs.streamlit.io/deploy/streamlit-community-cloud",
+    "targets": "TALOS",
+    "description": "App hosting and environment configuration",
+    "status": "verify"
+  },
+  {
+    "name": "Google Cloud / OAuth",
+    "category": "Infrastructure",
+    "docs": "https://console.cloud.google.com/",
+    "targets": "Hyperr, Tempus, Elsewhere, IRL",
+    "description": "OAuth clients, project IDs, scopes and quotas",
+    "status": "verify"
+  },
+  {
+    "name": "Bitwarden",
+    "category": "Credential manager",
+    "docs": "https://bitwarden.com/help/",
+    "targets": "All projects",
+    "description": "Password and credential references; no secret values in Hyperr",
+    "status": "research"
+  },
+  {
+    "name": "Apple Passwords",
+    "category": "Credential manager",
+    "docs": "https://support.apple.com/guide/iphone/passwords-iphf9219d8c9/ios",
+    "targets": "All projects",
+    "description": "Alternative personal credential manager",
+    "status": "research"
+  },
+  {
+    "name": "Open-Meteo",
+    "category": "Weather",
+    "docs": "https://open-meteo.com/en/pricing",
+    "targets": "Quiver, In Stereo, Tempus, Locus, IRL, Elsewhere, Go Anywhere",
+    "description": "Weather history, forecasts and shared cache",
+    "status": "verify",
+    "auth_method": "None for open tier",
+    "quota": "10000 calls/day on free tier",
+    "cost": "Non-commercial free tier",
+    "licence": "Attribution and commercial review required. No location retention until approved.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Bureau of Meteorology",
+    "category": "Weather",
+    "docs": "https://www.bom.gov.au/catalogue/data-feeds.shtml",
+    "targets": "Quiver, Locus, Go Anywhere",
+    "description": "Australian observations and warnings; check usage terms",
+    "status": "research"
+  },
+  {
+    "name": "OpenStreetMap",
+    "category": "Geography",
+    "docs": "https://wiki.openstreetmap.org/wiki/API",
+    "targets": "Elsewhere, Locus, Walk Your World, Go Anywhere",
+    "description": "Open map data; respect tile and geocoding policies",
+    "status": "research"
+  },
+  {
+    "name": "Geoapify",
+    "category": "Geography",
+    "docs": "https://apidocs.geoapify.com/",
+    "targets": "Elsewhere, Locus, Walk Your World, Go Anywhere",
+    "description": "Places, geocoding and routing",
+    "status": "setup"
+  },
+  {
+    "name": "OpenTripMap",
+    "category": "Geography",
+    "docs": "https://dev.opentripmap.org/",
+    "targets": "Elsewhere, Go Anywhere",
+    "description": "Landmarks and attractions",
+    "status": "research",
+    "auth_method": "Developer key required",
+    "quota": "Verify daily rate",
+    "cost": "Free eligibility unverified",
+    "licence": "Confirm commercial use, source attribution and cache rights. No data import.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Google Maps URLs",
+    "category": "Geography",
+    "docs": "https://developers.google.com/maps/documentation/urls/get-started",
+    "targets": "Elsewhere, Go Anywhere",
+    "description": "Open navigation and places without API credentials",
+    "status": "research"
+  },
+  {
+    "name": "Google Maps Platform",
+    "category": "Geography",
+    "docs": "https://developers.google.com/maps",
+    "targets": "Elsewhere, Locus",
+    "description": "Evaluate billing-required APIs separately; no paid usage by default",
+    "status": "research"
+  },
+  {
+    "name": "Google Takeout",
+    "category": "Import",
+    "docs": "https://takeout.google.com/",
+    "targets": "Elsewhere, In Stereo",
+    "description": "User-initiated export/import; not live API",
+    "status": "research"
+  },
+  {
+    "name": "Transport for NSW",
+    "category": "Transport",
+    "docs": "https://opendata.transport.nsw.gov.au/developers/userguide",
+    "targets": "Locus, Go Anywhere, Walk Your World",
+    "description": "Public transport schedules and realtime feeds",
+    "status": "setup",
+    "auth_method": "API token",
+    "quota": "Account and feed specific",
+    "cost": "Verify relevant product tier",
+    "licence": "Check dataset attribution and retention. Keep live estimates transient.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Atlas of Living Australia",
+    "category": "Geography",
+    "docs": "https://docs.ala.org.au/",
+    "targets": "Elsewhere, Walk Your World",
+    "description": "Wildlife and biodiversity",
+    "status": "research"
+  },
+  {
+    "name": "ABS",
+    "category": "Open data",
+    "docs": "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis",
+    "targets": "TALOS, Locus, Deep Dive",
+    "description": "Australian statistics",
+    "status": "research"
+  },
+  {
+    "name": "NSW Spatial Services",
+    "category": "Geography",
+    "docs": "https://www.spatial.nsw.gov.au/",
+    "targets": "Locus, Elsewhere",
+    "description": "Spatial datasets and boundaries",
+    "status": "research"
+  },
+  {
+    "name": "OpenRouteService",
+    "category": "Geography",
+    "docs": "https://openrouteservice.org/dev/",
+    "targets": "Walk Your World, Go Anywhere, Elsewhere",
+    "description": "Walking, cycling and routing",
+    "status": "research"
+  },
+  {
+    "name": "Overpass API",
+    "category": "Geography",
+    "docs": "https://wiki.openstreetmap.org/wiki/Overpass_API",
+    "targets": "Elsewhere, Locus",
+    "description": "OSM feature queries; public instance usage policies",
+    "status": "research"
+  },
+  {
+    "name": "Wikidata",
+    "category": "Knowledge",
+    "docs": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+    "targets": "Deep Dive, Elsewhere, Watch, In Stereo, Fortuna",
+    "description": "Entity relationships and structured knowledge",
+    "status": "research"
+  },
+  {
+    "name": "Wikimedia Commons",
+    "category": "Knowledge",
+    "docs": "https://commons.wikimedia.org/wiki/Commons:API",
+    "targets": "Deep Dive, Elsewhere, Watch",
+    "description": "Media with item-specific licences",
+    "status": "research"
+  },
+  {
+    "name": "Trove",
+    "category": "Knowledge",
+    "docs": "https://trove.nla.gov.au/about/create-something/using-api",
+    "targets": "Deep Dive, Elsewhere",
+    "description": "Australian historical collections",
+    "status": "setup"
+  },
+  {
+    "name": "National Museum of Australia",
+    "category": "Knowledge",
+    "docs": "https://www.nma.gov.au/about/our-collection",
+    "targets": "Deep Dive, Elsewhere",
+    "description": "Museum collection data; verify API availability",
+    "status": "research"
+  },
+  {
+    "name": "MusicBrainz",
+    "category": "Music",
+    "docs": "https://musicbrainz.org/doc/MusicBrainz_API",
+    "targets": "In Stereo, Mosh Moth, Play With",
+    "description": "Artist, recording and release metadata",
+    "status": "verify"
+  },
+  {
+    "name": "ListenBrainz",
+    "category": "Music",
+    "docs": "https://listenbrainz.readthedocs.io/",
+    "targets": "In Stereo",
+    "description": "Listening history and open data",
+    "status": "setup"
+  },
+  {
+    "name": "Last.fm",
+    "category": "Music",
+    "docs": "https://www.last.fm/api",
+    "targets": "In Stereo",
+    "description": "Scrobbling and tags",
+    "status": "verify"
+  },
+  {
+    "name": "Discogs",
+    "category": "Music",
+    "docs": "https://www.discogs.com/developers",
+    "targets": "In Stereo, List app",
+    "description": "Vinyl and release metadata",
+    "status": "setup"
+  },
+  {
+    "name": "Setlist.fm",
+    "category": "Music",
+    "docs": "https://api.setlist.fm/docs/1.0/index.html",
+    "targets": "Mosh Moth, In Stereo",
+    "description": "Historical concert setlists",
+    "status": "setup"
+  },
+  {
+    "name": "Ticketmaster",
+    "category": "Events",
+    "docs": "https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/",
+    "targets": "Mosh Moth, Elsewhere, Go Anywhere",
+    "description": "Event discovery",
+    "status": "setup",
+    "auth_method": "API key",
+    "quota": "Verify assigned quota",
+    "cost": "Developer terms to verify",
+    "licence": "No ticket inventory retention or resale. Review event data rights.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Cover Art Archive",
+    "category": "Music",
+    "docs": "https://coverartarchive.org/",
+    "targets": "In Stereo",
+    "description": "Album artwork; respect artwork rights",
+    "status": "research"
+  },
+  {
+    "name": "Spotify",
+    "category": "Music",
+    "docs": "https://developer.spotify.com/documentation/web-api",
+    "targets": "In Stereo, Mosh Moth, Play With",
+    "description": "Verify account and access restrictions",
+    "status": "verify"
+  },
+  {
+    "name": "Apple Music / MusicKit",
+    "category": "Music",
+    "docs": "https://developer.apple.com/musickit/",
+    "targets": "In Stereo, Play With",
+    "description": "Investigate developer membership requirements",
+    "status": "research"
+  },
+  {
+    "name": "Bandcamp",
+    "category": "Music",
+    "docs": "https://bandcamp.com/developer",
+    "targets": "In Stereo, Mosh Moth",
+    "description": "Assess available permitted access; no assumed public API",
+    "status": "research"
+  },
+  {
+    "name": "YouTube Data API",
+    "category": "Media",
+    "docs": "https://developers.google.com/youtube/v3",
+    "targets": "Deep Dive, Play With, Lab84, Hyperr",
+    "description": "Video discovery and metadata",
+    "status": "setup"
+  },
+  {
+    "name": "TMDB",
+    "category": "Media",
+    "docs": "https://developer.themoviedb.org/",
+    "targets": "Watch, List app",
+    "description": "Film and TV metadata",
+    "status": "setup"
+  },
+  {
+    "name": "TVmaze",
+    "category": "Media",
+    "docs": "https://www.tvmaze.com/api",
+    "targets": "Watch",
+    "description": "Episodes and schedules",
+    "status": "research"
+  },
+  {
+    "name": "Watchmode",
+    "category": "Media",
+    "docs": "https://api.watchmode.com/",
+    "targets": "Watch",
+    "description": "Streaming availability; verify Australia coverage",
+    "status": "setup"
+  },
+  {
+    "name": "Open Library",
+    "category": "Knowledge",
+    "docs": "https://openlibrary.org/developers/api",
+    "targets": "Deep Dive, Watch, Fortuna, List app",
+    "description": "Books and editions",
+    "status": "research"
+  },
+  {
+    "name": "OpenAlex",
+    "category": "Research",
+    "docs": "https://docs.openalex.org/",
+    "targets": "Deep Dive, Hello Traveller, Lab84",
+    "description": "Scholarly works and citation networks",
+    "status": "setup"
+  },
+  {
+    "name": "Crossref",
+    "category": "Research",
+    "docs": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+    "targets": "Deep Dive, Lab84",
+    "description": "DOI and publication metadata",
+    "status": "research"
+  },
+  {
+    "name": "Unpaywall",
+    "category": "Research",
+    "docs": "https://unpaywall.org/products/api",
+    "targets": "Deep Dive",
+    "description": "Legal open access links",
+    "status": "research"
+  },
+  {
+    "name": "Europe PMC",
+    "category": "Research",
+    "docs": "https://europepmc.org/RestfulWebService",
+    "targets": "Deep Dive, Lab84",
+    "description": "Biomedical research",
+    "status": "research"
+  },
+  {
+    "name": "Semantic Scholar",
+    "category": "Research",
+    "docs": "https://www.semanticscholar.org/product/api",
+    "targets": "Deep Dive",
+    "description": "Citation and paper discovery; verify access",
+    "status": "research"
+  },
+  {
+    "name": "arXiv",
+    "category": "Research",
+    "docs": "https://info.arxiv.org/help/api/",
+    "targets": "Deep Dive",
+    "description": "Preprint discovery",
+    "status": "research"
+  },
+  {
+    "name": "PubChem",
+    "category": "Science",
+    "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/programmatic-access",
+    "targets": "Lab84, Deep Dive",
+    "description": "Chemical identifiers and properties",
+    "status": "research"
+  },
+  {
+    "name": "NIST Chemistry WebBook",
+    "category": "Science",
+    "docs": "https://webbook.nist.gov/chemistry/",
+    "targets": "Lab84",
+    "description": "Reference data; verify permitted access",
+    "status": "research"
+  },
+  {
+    "name": "Google Calendar",
+    "category": "Productivity",
+    "docs": "https://developers.google.com/workspace/calendar/api",
+    "targets": "Hyperr, Tempus, Bullet, Mosh Moth, IRL",
+    "description": "Calendar sync",
+    "status": "setup"
+  },
+  {
+    "name": "Google Drive",
+    "category": "Productivity",
+    "docs": "https://developers.google.com/workspace/drive/api",
+    "targets": "Hyperr, Deep Dive, Lab84, Hire Me",
+    "description": "Asset links and document access",
+    "status": "setup"
+  },
+  {
+    "name": "Gmail",
+    "category": "Productivity",
+    "docs": "https://developers.google.com/workspace/gmail/api",
+    "targets": "Hyperr, Tempus, Mosh Moth",
+    "description": "Booking and notification workflows; sensitive scopes",
+    "status": "research"
+  },
+  {
+    "name": "Google Sheets",
+    "category": "Productivity",
+    "docs": "https://developers.google.com/workspace/sheets/api",
+    "targets": "Hyperr, TALOS, Quiver",
+    "description": "Data exchange and reporting",
+    "status": "research"
+  },
+  {
+    "name": "Nager.Date",
+    "category": "Time",
+    "docs": "https://date.nager.at/Api",
+    "targets": "Tempus, Bullet, IRL",
+    "description": "Public holidays",
+    "status": "research"
+  },
+  {
+    "name": "Apple Health exports",
+    "category": "Import",
+    "docs": "https://support.apple.com/guide/iphone/share-health-data-iph5ede58c3d/ios",
+    "targets": "IRL",
+    "description": "Private manual import; web cannot access HealthKit directly",
+    "status": "research"
+  },
+  {
+    "name": "Open Food Facts",
+    "category": "Wellness",
+    "docs": "https://openfoodfacts.github.io/openfoodfacts-server/api/",
+    "targets": "IRL, Lab84",
+    "description": "Food and barcode metadata",
+    "status": "research"
+  },
+  {
+    "name": "USDA FoodData Central",
+    "category": "Wellness",
+    "docs": "https://fdc.nal.usda.gov/api-guide.html",
+    "targets": "IRL",
+    "description": "Nutrient data",
+    "status": "setup"
+  },
+  {
+    "name": "Astronomy Engine",
+    "category": "Library",
+    "docs": "https://github.com/cosinekitty/astronomy",
+    "targets": "Fortuna, Tempus",
+    "description": "Astronomical calculations",
+    "status": "research"
+  },
+  {
+    "name": "Swiss Ephemeris",
+    "category": "Library",
+    "docs": "https://www.astro.com/swisseph/",
+    "targets": "Fortuna",
+    "description": "Review AGPL/commercial licensing before private integration",
+    "status": "research"
+  },
+  {
+    "name": "Project Gutenberg",
+    "category": "Open data",
+    "docs": "https://www.gutenberg.org/",
+    "targets": "Fortuna, Deep Dive",
+    "description": "Public domain texts subject to jurisdiction",
+    "status": "research"
+  },
+  {
+    "name": "Gemini API",
+    "category": "AI",
+    "docs": "https://ai.google.dev/gemini-api/docs",
+    "targets": "Deep Dive, Note Dump, Hyperr",
+    "description": "Free tier evaluation; exclude sensitive content",
+    "status": "research"
+  },
+  {
+    "name": "Groq",
+    "category": "AI",
+    "docs": "https://console.groq.com/docs",
+    "targets": "Deep Dive, Note Dump",
+    "description": "Inference; verify terms and quotas",
+    "status": "research"
+  },
+  {
+    "name": "OpenRouter",
+    "category": "AI",
+    "docs": "https://openrouter.ai/docs",
+    "targets": "Deep Dive, Note Dump",
+    "description": "Model routing; restrict paid usage",
+    "status": "research"
+  },
+  {
+    "name": "Ollama",
+    "category": "Library",
+    "docs": "https://ollama.com/",
+    "targets": "Deep Dive, Note Dump, TALOS",
+    "description": "Local inference, requires local host",
+    "status": "research"
+  },
+  {
+    "name": "Transformers.js",
+    "category": "Library",
+    "docs": "https://huggingface.co/docs/transformers.js/",
+    "targets": "Deep Dive, Note Dump, TALOS",
+    "description": "Browser inference",
+    "status": "research"
+  },
+  {
+    "name": "DuckDB WASM",
+    "category": "Library",
+    "docs": "https://duckdb.org/docs/stable/clients/wasm/overview",
+    "targets": "TALOS, In Stereo, Quiver",
+    "description": "Browser analytics",
+    "status": "research"
+  },
+  {
+    "name": "Apache ECharts",
+    "category": "Library",
+    "docs": "https://echarts.apache.org/",
+    "targets": "All analytical projects",
+    "description": "Shared charts",
+    "status": "research"
+  },
+  {
+    "name": "MapLibre",
+    "category": "Library",
+    "docs": "https://maplibre.org/",
+    "targets": "Elsewhere, Locus",
+    "description": "Interactive maps; tiles separately licensed",
+    "status": "research"
+  },
+  {
+    "name": "Turf.js",
+    "category": "Library",
+    "docs": "https://turfjs.org/",
+    "targets": "Elsewhere, Locus, Walk Your World",
+    "description": "Geospatial analysis",
+    "status": "research"
+  },
+  {
+    "name": "Cytoscape.js",
+    "category": "Library",
+    "docs": "https://js.cytoscape.org/",
+    "targets": "Deep Dive, Fortuna, Hyperr",
+    "description": "Network graphs",
+    "status": "research"
+  },
+  {
+    "name": "PDF.js",
+    "category": "Library",
+    "docs": "https://mozilla.github.io/pdf.js/",
+    "targets": "Hyperr, Deep Dive, Hire Me",
+    "description": "PDF viewer",
+    "status": "research"
+  },
+  {
+    "name": "FullCalendar",
+    "category": "Library",
+    "docs": "https://fullcalendar.io/docs",
+    "targets": "Tempus, Bullet, Hyperr",
+    "description": "Calendar UI; premium features excluded",
+    "status": "research"
+  },
+  {
+    "name": "Sentry",
+    "category": "Observability",
+    "docs": "https://docs.sentry.io/",
+    "targets": "All hosted projects",
+    "description": "Error monitoring; verify free limits and redact PII",
+    "status": "research"
+  },
+  {
+    "name": "Resend",
+    "category": "Email",
+    "docs": "https://resend.com/docs",
+    "targets": "Hyperr, Quiver, JesicatOS",
+    "description": "Transactional email; verify free allowance and domains",
+    "status": "research"
+  },
+  {
+    "name": "Cloudflare",
+    "category": "Infrastructure",
+    "docs": "https://developers.cloudflare.com/",
+    "targets": "All hosted projects",
+    "description": "DNS, caching, storage and security options; verify need",
+    "status": "research"
+  },
+  {
+    "name": "Archer's Diary",
+    "category": "Data source",
+    "docs": "https://www.archersdiary.com/",
+    "targets": "Quiver",
+    "description": "Existing importer source; verify terms and current state",
+    "status": "verify"
+  },
+  {
+    "name": "OpenFreeMap",
+    "category": "Maps",
+    "description": "World vector basemap via MapLibre, already used",
+    "status": "existing",
+    "targets": "Go Anywhere",
+    "docs": "https://openfreemap.org/tos/",
+    "auth_method": "None",
+    "quota": "No published request ceiling",
+    "cost": "Free public instance",
+    "licence": "Keep OpenFreeMap, OpenMapTiles and OSM attribution. Viewport visible to provider. No bulk cache.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Frankfurter",
+    "category": "Currency",
+    "description": "Daily reference FX from central banks, not card settlement",
+    "status": "research",
+    "targets": "Go Anywhere",
+    "docs": "https://frankfurter.dev/",
+    "auth_method": "No key",
+    "quota": "Confirm fair-use constraints before rollout",
+    "cost": "Free public API",
+    "licence": "Check underlying rate licences before redistribution. Retain no responses pending review.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  },
+  {
+    "name": "Booking.com Demand",
+    "category": "Accommodation",
+    "description": "Partner accommodation search",
+    "status": "research",
+    "targets": "Go Anywhere",
+    "docs": "https://developers.booking.com/demand/docs/",
+    "auth_method": "Partner API key and affiliate ID",
+    "quota": "Contract specific, unverified",
+    "cost": "Partner terms unconfirmed",
+    "licence": "No cache, resale or booking until agreement reviewed. Supplier links only.",
+    "notes": "Go Anywhere review on 12 December 2026. No new connections or private trip transfers approved."
+  }
+]
