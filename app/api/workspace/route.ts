@@ -2,12 +2,13 @@ import { elsewhereJourneys } from '@/lib/elsewhere-journeys.mjs';
 import { elsewhereWorkspace } from '@/lib/elsewhere-workspace.mjs';
 import { isMoshFeedAction, moshWorkspace } from '@/lib/mosh-workspace.mjs';
 import { bulletTaskChange } from '@/lib/bullet-tasks.mjs';
+import { playWithWorkspace } from '@/lib/playwith-workspace.mjs';
 import { bulletJournal } from '@/lib/bullet-journal.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { projectFiles } from '@/lib/project-files.server';
 import { createEmptyWorkspace, validateWorkspace } from '@/lib/local-core.mjs';
-import { BULLET_ORIGIN, MOSH_ORIGIN, ELSEWHERE_ORIGIN, corsHeaders } from '@/lib/origins.mjs';
+import { BULLET_ORIGIN, MOSH_ORIGIN, ELSEWHERE_ORIGIN, PLAY_WITH_ORIGIN, corsHeaders } from '@/lib/origins.mjs';
 
 const accessCookie = 'hyper_access';
 const refreshCookie = 'hyper_refresh';
@@ -92,6 +93,24 @@ async function sessionFor(config: Provider, request: NextRequest) {
 
 async function handle(request: NextRequest) {
   const config = provider();
+  const fromPlayWith = request.headers.get('origin') === PLAY_WITH_ORIGIN;
+  const playWith = request.nextUrl.searchParams.get('playwith') === '1';
+  if (fromPlayWith || playWith) {
+    if (!fromPlayWith || !playWith || request.nextUrl.searchParams.size !== 1) {
+      return json({ error: 'Use the Play With account endpoint.' }, 403);
+    }
+    if (!config || process.env.HYPER_PLAYWITH_SYNC_ENABLED !== '1') {
+      return json({ error: 'Play With account sync is unavailable.' }, 503);
+    }
+    const { access, refresh } = await sessionFor(config, request);
+    const user = access && claims(access);
+    if (!access || !user) return sessionCookies(json({ mode: 'sign-in' }, 401));
+    const respond = (payload: unknown, status = 200) =>
+      refresh ? sessionCookies(json(payload, status), refresh) : json(payload, status);
+    const body: unknown = request.method === 'POST' ? await request.json().catch(() => null) : null;
+    const send = (path: string, options?: RequestInit) => requestProvider(config, path, options, access);
+    return playWithWorkspace(request.method, body, send, respond, user);
+  }
   const fromElsewhere = request.headers.get('origin') === ELSEWHERE_ORIGIN;
   const elsewhere = request.nextUrl.searchParams.get('elsewhere') === '1';
   if (fromElsewhere || elsewhere) {
@@ -340,7 +359,7 @@ async function handle(request: NextRequest) {
 }
 
 function withCors(response: NextResponse, request: NextRequest) {
-  for (const [name, value] of Object.entries(corsHeaders(request.headers.get('origin')))) {
+  for (const [name, value] of Object.entries(corsHeaders(request.headers.get('origin'), process.env.HYPER_PLAYWITH_SYNC_ENABLED === '1'))) {
     response.headers.set(name, value);
   }
   return response;
@@ -354,4 +373,3 @@ async function workspace(request: NextRequest) {
   }
 }
 export { workspace as GET, workspace as POST };
-
