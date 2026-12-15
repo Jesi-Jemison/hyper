@@ -133,7 +133,7 @@ async function handle(request: NextRequest) {
   const body = request.method === 'POST' ? await request.json().catch(() => null) : null;
   const action = request.method === 'GET' ? 'read' : body?.action;
   if (isMoshFeedAction(action) && (!fromMosh || !mosh)) return json({error:'Use the Mosh Moth endpoint.'},403);
-  if(fromMosh && !isMoshFeedAction(action) && !['read','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({error:'Open Jesicat account settings in HYPER for this action.'},403);
+  if(fromMosh && !isMoshFeedAction(action) && !['read','mosh-catalogue','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({error:'Open Jesicat account settings in HYPER for this action.'},403);
   if (fromBullet && !['read','bullet-complete','bullet-sync','bullet-disconnect','bullet-journal-write'].includes(action)) return json({error:'This operation is unavailable to Bullet.'},403);
   if (action === 'sign-out') {
     const access = config ? (await sessionFor(config, request)).access : undefined;
@@ -233,7 +233,7 @@ async function handle(request: NextRequest) {
     return sessionCookies(json({ ok: true }), await result.json());
   }
 
-  if (!isMoshFeedAction(action) && !['read','write','bullet-complete','bullet-sync','bullet-disconnect','bullet-journal-write','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({ error: 'Unknown workspace action.' }, 400);
+  if (!isMoshFeedAction(action) && !['read','write','bullet-complete','bullet-sync','bullet-disconnect','bullet-journal-write','mosh-catalogue','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({ error: 'Unknown workspace action.' }, 400);
   const { access, refresh } = await sessionFor(config, request);
   const user = access && claims(access);
   if (!access || !user) {
