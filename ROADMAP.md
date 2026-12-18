@@ -29,3 +29,6 @@ Implemented in the feature branch:
 - Existing private revision-aware account and local workspace storage, including backups. Bullet retains its original explicit two-list sharing boundary.
 
 Follow-up: cross-app Feed Me and This, Please import actions, Tempus scheduling, richer IRL material/expense/gallery records, recurring tasks, notifications, and longer-term productivity analytics. Do not mark live until deployment and account acceptance are verified.
+
+### Play With integration
+Scoped shared-account adapter for Play With: verified Hyper session, owner-scoped progress snapshots and revision-aware writes, and explicit guitar-practice quest creation (one per Sydney day). No general Hyper read/write access or notes sharing. Live signed-in acceptance pending.

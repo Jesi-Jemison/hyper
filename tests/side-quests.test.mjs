@@ -76,3 +76,10 @@ test('Bullet sharing does not expose new personal lists or private details',asyn
  assert.equal(feed[0].notes,undefined);
  assert.throws(()=>bulletTaskChange(s,{action:'bullet-complete',source:'checklist',id:privateItem.id,done:true,expectedDone:false}),/no longer shared/);
 });
+test('weekly summary uses Sydney local dates and counts each retained completion once',async()=>{
+ const {questHistory,defaults}=await import('../lib/side-quests.mjs');
+ const settings=defaults();settings.history=[{id:'focus-1',minutes:25,completedAt:'2026-12-17T15:30:00Z'}];
+ const items=[{id:'q',title:'Test',list:'quick',done:true,estimate:20,completedAt:'2026-12-17T15:00:00Z'},{id:'x',title:'Test',list:'buy',done:true,completedAt:'2026-12-17T15:00:00Z'}];
+ const week=questHistory(settings,items,Date.parse('2026-12-18T01:00:00Z'));
+ assert.equal(week.length,7);assert.deepEqual(week.at(-1),{date:'2026-12-18',completed:1,estimatedMinutes:20,focusMinutes:25,sessions:1,xp:15});
+});

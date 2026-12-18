@@ -17,3 +17,4 @@ export type QuestAction =
  | {type:'start-timer';kind:'focus'|'break';minutes:number;taskId?:string}
  | {type:'pause-timer'|'resume-timer'|'reset-timer'|'finish-timer';id:string};
 export function applyQuestAction(data:DataState,action:QuestAction,now?:number):DataState;
+export function questHistory(settings:QuestSettings,items:ChecklistItem[],now?:number,days?:number):{date:string;completed:number;estimatedMinutes:number;focusMinutes:number;sessions:number;xp:number}[];

@@ -17,3 +17,8 @@ Next: direct cross-app imports, history analytics, richer project tracker and re
 - Registration smoke: 13 synthetic route/security checks passed.
 - Headless Chromium at 1440×900 and 390×844: added preset and custom quest, edited estimate/deadline, reordered, started pacing, started/paused timer, added groceries, reloaded, confirmed timer and checklist persisted, checked a quest, checked mobile drawer overflow; no page errors. Existing icon binaries were not materialized locally, but are unchanged in the repository.
 - Live signed-in account acceptance remains separate from local verification.
+
+## Play With integration follow-up
+Play With may use only the scoped `?playwith=1` endpoint from its exact production origin. The Hyper session is validated by Supabase Auth before returning identity; read/write is confined to the owner's Play With row. Explicit practice handoff creates one quick quest per Sydney date, and never returns a Hyper snapshot. All saves retain conditional revisions. No database migration required.
+
+Side Quests now also derives seven-day completion, estimated effort, recorded focus minutes and optional XP (10 per retained completed daily quest, 5 per recorded focus session). Historical charts exclude deleted/unrecorded completions; no claim of complete time tracking.
