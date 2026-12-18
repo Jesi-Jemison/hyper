@@ -1,3 +1,4 @@
+import { playwithWorkspace } from '@/lib/playwith-workspace.mjs';
 import { elsewhereJourneys } from '@/lib/elsewhere-journeys.mjs';
 import { elsewhereWorkspace } from '@/lib/elsewhere-workspace.mjs';
 import { isMoshFeedAction, moshWorkspace } from '@/lib/mosh-workspace.mjs';
@@ -7,7 +8,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { projectFiles } from '@/lib/project-files.server';
 import { createEmptyWorkspace, validateWorkspace } from '@/lib/local-core.mjs';
-import { BULLET_ORIGIN, MOSH_ORIGIN, ELSEWHERE_ORIGIN, corsHeaders } from '@/lib/origins.mjs';
+import { BULLET_ORIGIN, MOSH_ORIGIN, ELSEWHERE_ORIGIN, PLAYWITH_ORIGIN, corsHeaders } from '@/lib/origins.mjs';
 
 const accessCookie = 'hyper_access';
 const refreshCookie = 'hyper_refresh';
@@ -92,6 +93,18 @@ async function sessionFor(config: Provider, request: NextRequest) {
 
 async function handle(request: NextRequest) {
   const config = provider();
+  const fromPlayWith = request.headers.get('origin') === PLAYWITH_ORIGIN;
+  const playwith = request.nextUrl.searchParams.get('playwith') === '1';
+  if (fromPlayWith || playwith) {
+    if (!fromPlayWith || !playwith || request.nextUrl.searchParams.size !== 1) return json({error:'Use the Play With account endpoint.'},403);
+    if (!config) return json({error:'Jesicat account sync is temporarily unavailable.'},503);
+    const {access,refresh} = await sessionFor(config,request);
+    const user = access && claims(access);
+    if (!access || !user) return sessionCookies(json({mode:'sign-in'},401));
+    const respond = (payload:unknown,status=200) => refresh ? sessionCookies(json(payload,status),refresh) : json(payload,status);
+    const body = request.method === 'POST' ? await request.json().catch(()=>null) : null;
+    return playwithWorkspace(request.method,body,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond,user);
+  }
   const fromElsewhere = request.headers.get('origin') === ELSEWHERE_ORIGIN;
   const elsewhere = request.nextUrl.searchParams.get('elsewhere') === '1';
   if (fromElsewhere || elsewhere) {

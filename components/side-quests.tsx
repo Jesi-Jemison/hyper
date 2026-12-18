@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {changeChecklist} from '@/lib/local-store';
 import type {ChecklistItem,DataState,QuestList,QuestPreset} from '@/lib/models';
-import {defaults,pace,remainingMs,todaysQuest,type QuestAction} from '@/lib/side-quests.mjs';
+import {defaults,pace,remainingMs,todaysQuest,questHistory,type QuestAction} from '@/lib/side-quests.mjs';
 
 const tabs:{id:QuestList;label:string}[]=[{id:'quick',label:'Quests'},{id:'blockers',label:'Blockers'},{id:'buy',label:'To buy'},{id:'groceries',label:'Groceries'},{id:'irl',label:'IRL projects'},{id:'inbox',label:'Brain dump'},{id:'mistress',label:'Mistress'}];
 const clock=(ms:number)=>{const s=Math.ceil(ms/1000);return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');};
@@ -16,6 +16,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  const rows=data.checklist.filter(i=>i.list===tab||(tab==='quick'&&i.today&&i.list!=='quick'));
  const active=data.checklist.filter(i=>todaysQuest(i)&&!i.done);
  const todayDone=data.checklist.filter(i=>todaysQuest(i)&&i.done&&i.completedAt&&day(i.completedAt)===day(now));
+ const week=questHistory(settings,data.checklist,now),todayXP=week.at(-1)?.xp??0;
  const todayFocus=settings.history.filter(h=>day(h.completedAt)===day(now)).reduce((n,h)=>n+h.minutes,0);
  useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id);},[]);
  useEffect(()=>{const node=dialog.current;if(open&&!node?.open)node?.showModal();else if(!open&&node?.open)node.close();},[open]);
@@ -42,7 +43,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  <section className="sq-hud">
   <div className="sq-line"><strong>Daily pacing</strong><label className="sq-inline"><input type="checkbox" checked={settings.gamify} disabled={saving} onChange={e=>void save({type:'gamify',enabled:e.target.checked})}/> HP</label></div>
   {settings.gamify&&<div className="sq-health" role="img" aria-label={`${hud.hp} out of 100 HP`}>{Array.from({length:10},(_,i)=><span className="sq-heart" key={i} style={{background:`linear-gradient(90deg,#f65b93 ${Math.max(0,Math.min(100,(hud.hp-i*10)*10))}%,var(--line) 0%)`}}/>)}<b>{hud.hp} HP</b></div>}
-  <div className="sq-line"><span>{!hud.active?'No active pace plan':hud.paused?'Pacing paused':hud.lag>=1?`${Math.floor(hud.lag)} min behind`:'On track'}</span><small>{todayDone.length} done · {todayFocus}m focus</small></div>
+  <div className="sq-line"><span>{!hud.active?'No active pace plan':hud.paused?'Pacing paused':hud.lag>=1?`${Math.floor(hud.lag)} min behind`:'On track'}</span><small>{todayDone.length} done · {todayFocus}m focus{settings.gamify?` · ${todayXP} XP`:''}</small></div>
   {hud.active&&<><progress max={Math.max(1,hud.planned)} value={hud.completed}/><small>{hud.completed} / {hud.planned} estimated minutes complete · {Math.floor(hud.expected)} expected</small></>}
   <div className="sq-actions">
    {!hud.active?<button className="button secondary small" disabled={saving} onClick={()=>void save({type:'plan'})}>Start pacing</button>:<><button className="button secondary small" disabled={saving} onClick={()=>void save({type:hud.paused?'resume-plan':'pause-plan'})}>{hud.paused?'Resume pace':'Pause pace'}</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'plan'})}>Replan</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'reset-plan'})}>End plan</button></>}
@@ -84,6 +85,12 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
   </li>;
  })}</ul>
  {!rows.length&&<p className="muted">Nothing here yet. Add an item or tap a preset.</p>}
+ <details className="sq-focus">
+  <summary><strong>Last 7 days</strong><span>{week.reduce((n,d)=>n+d.completed,0)} quests · {week.reduce((n,d)=>n+d.focusMinutes,0)}m focus</span></summary>
+  <div className="sq-history"><p className="muted small-text">Counts from retained completed quests and recorded focus sessions; estimated effort is not actual elapsed time.</p>
+  {week.map(d=><div className="sq-history-row" key={d.date}><strong>{d.date.slice(5)}</strong><span>{d.completed} done</span><span>{d.estimatedMinutes}m est.</span><span>{d.focusMinutes}m focus</span>{settings.gamify&&<span>{d.xp} XP</span>}</div>)}
+  <p className="muted small-text">XP: 10 per completed daily quest, 5 per recorded focus session.</p></div>
+ </details>
  </div></dialog></>;
 }
 function QuestEditor({item,saving,onSave,onDelete}:{item:ChecklistItem;saving:boolean;onSave:(patch:Partial<{[K in keyof ChecklistItem]:ChecklistItem[K]|null}>)=>Promise<void>;onDelete:()=>Promise<void>}) {
