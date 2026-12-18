@@ -209,7 +209,9 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
  };
  const pack=(p:Project)=>makeResumePack(p,data);
  const download=(name:string,body:string,type='text/plain')=>{
-  const blob=new Blob([body],{type});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();URL.revokeObjectURL(url);
+  const blob=new Blob([body],{type});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;
+  document.body.appendChild(link);
+  try { link.click(); } finally { link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),60000); }
  };
  const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);setMessage('Copied to clipboard.');}catch{setError('Clipboard unavailable. Download instead.');}};
  const projectCard=(p:Project)=>{
@@ -612,6 +614,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
    <details className="paste-import top-gap">
     <summary>Copy or paste backup JSON</summary>
     <button className="button secondary small" onClick={()=>void copy(JSON.stringify(makeBackup(data)))}>Copy workspace backup</button>
+    <button className="button secondary small" onClick={()=>{try{setBackupText(JSON.stringify(makeBackup(data),null,2));setBackup(null);setMessage('Backup JSON is ready below. Save it securely before changing records.');}catch(error){setError(error instanceof Error?error.message:'Could not prepare backup.');}}}>Show workspace backup</button>
     <label>Backup JSON<textarea rows={4} value={backupText} onChange={event=>{setBackupText(event.target.value);setBackup(null);}}/></label>
     <button className="button secondary small" disabled={!backupText.trim()} onClick={()=>void previewBackupText(backupText,'Pasted Hyper backup')}>Review pasted backup</button>
    </details>
