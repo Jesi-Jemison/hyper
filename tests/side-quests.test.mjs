@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEmptyWorkspace,changeChecklistSnapshot,validateWorkspace,parseBackup,makeBackup} from '../lib/local-core.mjs';
+import {applyQuestAction,defaults,pace,remainingMs} from '../lib/side-quests.mjs';
+const act=(state,action)=>changeChecklistSnapshot(state,{type:'quest',action});
+const add=(state,title,list='quick',estimate=undefined)=>act(state,{type:'add',title,list,estimate});
+test('all personal lists and details share the existing checklist and backup',()=>{
+ let state=createEmptyWorkspace();
+ for(const list of ['quick','mistress','blockers','buy','groceries','irl','inbox'])state=add(state,list,list);
+ const craft=state.checklist.find(i=>i.list==='irl');
+ state=act(state,{type:'edit',id:craft.id,patch:{today:true,estimate:45,deadline:'2026-12-20T03:00:00Z',subtasks:[{id:'step',title:'Finish knots',done:false}]}});
+ const restored=parseBackup(makeBackup(state));
+ assert.equal(restored.checklist.length,7);
+ assert.equal(restored.checklist.find(i=>i.id===craft.id).estimate,45);
+ assert.equal(restored.checklist.find(i=>i.id===craft.id).today,true);
+ assert.throws(()=>act(state,{type:'edit',id:craft.id,patch:{estimate:-1}}),/estimate/);
+ assert.throws(()=>act(state,{type:'edit',id:craft.id,patch:{id:'new'}}),/Unsupported/);
+});
+test('drag after and before, move between lists, and existing toggle operate on the same ID',()=>{
+ let s=add(add(add(createEmptyWorkspace(),'A'),'B'),'C');
+ const [a,b,c]=s.checklist;
+ s=act(s,{type:'move',id:a.id,beforeId:c.id,after:true});
+ assert.deepEqual(s.checklist.map(i=>i.title),['B','C','A']);
+ s=act(s,{type:'move',id:a.id,beforeId:b.id});
+ assert.deepEqual(s.checklist.map(i=>i.title),['A','B','C']);
+ s=act(s,{type:'edit',id:a.id,patch:{list:'buy'}});
+ assert.throws(()=>act(s,{type:'move',id:a.id,beforeId:b.id}),/drop target/);
+ s=changeChecklistSnapshot(s,{type:'toggle',id:a.id});
+ assert.equal(s.checklist[0].done,true);
+ assert.ok(s.checklist[0].completedAt);
+});
+test('pacing weights by duration, freezes on pause, excludes blockers and recovers',()=>{
+ let s=add(add(createEmptyWorkspace(),'A','quick',20),'B','quick',40);
+ const [a,b]=s.checklist, t=Date.parse('2026-12-18T00:00:00Z');
+ s=applyQuestAction(s,{type:'plan'},t);
+ assert.equal(pace(s.quest_settings[0],s.checklist,t+30*60000).hp,50);
+ s=applyQuestAction(s,{type:'pause-plan'},t+30*60000);
+ assert.equal(pace(s.quest_settings[0],s.checklist,t+90*60000).hp,50);
+ s=applyQuestAction(s,{type:'resume-plan'},t+90*60000);
+ s=changeChecklistSnapshot(s,{type:'toggle',id:a.id});
+ assert.equal(pace(s.quest_settings[0],s.checklist,t+90*60000).hp,83);
+ s=act(s,{type:'edit',id:b.id,patch:{blocked:true}});
+ assert.equal(pace(s.quest_settings[0],s.checklist,t+90*60000).hp,100);
+});
+test('timer survives backup roundtrip, pause/resume and completion is idempotent',()=>{
+ const t=Date.parse('2026-12-18T00:00:00Z');
+ let s=applyQuestAction(createEmptyWorkspace(),{type:'start-timer',kind:'focus',minutes:25},t);
+ const id=s.quest_settings[0].timer.id;
+ s=parseBackup(JSON.stringify(makeBackup(s)));
+ assert.equal(remainingMs(s.quest_settings[0].timer,t+5*60000),20*60000);
+ s=applyQuestAction(s,{type:'pause-timer',id},t+5*60000);
+ assert.equal(remainingMs(s.quest_settings[0].timer,t+30*60000),20*60000);
+ s=applyQuestAction(s,{type:'resume-timer',id},t+30*60000);
+ assert.throws(()=>applyQuestAction(s,{type:'finish-timer',id},t+49*60000),/not finished/);
+ s=applyQuestAction(s,{type:'finish-timer',id},t+50*60000);
+ s=applyQuestAction(s,{type:'finish-timer',id},t+51*60000);
+ assert.equal(s.quest_settings[0].history.length,1);
+ assert.equal(s.quest_settings[0].history[0].minutes,25);
+});
+test('break pauses plan and invalid settings cannot be imported',()=>{
+ let s=add(createEmptyWorkspace(),'A','quick',30);
+ s=applyQuestAction(s,{type:'plan'},1000);
+ s=applyQuestAction(s,{type:'start-timer',kind:'break',minutes:5},61000);
+ assert.equal(s.quest_settings[0].plan.pausedAt,61000);
+ assert.throws(()=>validateWorkspace({...s,quest_settings:[{...defaults(),gamify:'yes'}]}),/settings/);
+});
+test('Bullet sharing does not expose new personal lists or private details',async()=>{
+ const {sharedChecklist,bulletTaskChange}=await import('../lib/bullet-tasks.mjs');
+ let s=add(add(add(createEmptyWorkspace(),'Shared','quick'),'Private','buy'),'Mistress','mistress');
+ const [shared,privateItem]=s.checklist;
+ s=act(s,{type:'edit',id:shared.id,patch:{notes:'private details'}});
+ const grant={id:'grant',bullet_connection:true,bullet_write:true,bullet_quick:true,bullet_mistress:true};
+ s.user_preferences=[grant];
+ const feed=sharedChecklist(s.checklist,grant);
+ assert.equal(feed.length,2);
+ assert.equal(feed[0].notes,undefined);
+ assert.throws(()=>bulletTaskChange(s,{action:'bullet-complete',source:'checklist',id:privateItem.id,done:true,expectedDone:false}),/no longer shared/);
+});

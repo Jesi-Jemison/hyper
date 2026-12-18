@@ -1,0 +1,19 @@
+import type { ChecklistItem, DataState, QuestList, QuestPreset, QuestSettings, QuestTimer } from './models';
+export const LISTS: QuestList[];
+export function defaults(): QuestSettings;
+export function validateQuestItem(item:ChecklistItem):void;
+export function validateQuestSettings(settings:QuestSettings):void;
+export function remainingMs(timer:QuestTimer|null,now?:number):number;
+export function todaysQuest(item:ChecklistItem):boolean;
+export function pace(settings:QuestSettings,items:ChecklistItem[],now?:number):{planned:number;completed:number;elapsed:number;expected:number;lag:number;hp:number;paused:boolean;active:boolean};
+export type QuestAction =
+ | {type:'add';title:string;list:QuestList;estimate?:number}
+ | {type:'edit';id:string;patch:Partial<{[K in keyof ChecklistItem]:ChecklistItem[K]|null}>}
+ | {type:'remove';id:string}
+ | {type:'move';id:string;beforeId:string;after?:boolean}
+ | {type:'presets';presets:QuestPreset[]}
+ | {type:'gamify';enabled:boolean}
+ | {type:'plan'|'pause-plan'|'resume-plan'|'reset-plan'}
+ | {type:'start-timer';kind:'focus'|'break';minutes:number;taskId?:string}
+ | {type:'pause-timer'|'resume-timer'|'reset-timer'|'finish-timer';id:string};
+export function applyQuestAction(data:DataState,action:QuestAction,now?:number):DataState;

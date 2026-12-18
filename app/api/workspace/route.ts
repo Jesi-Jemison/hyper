@@ -1,7 +1,7 @@
 import { elsewhereJourneys } from '@/lib/elsewhere-journeys.mjs';
 import { elsewhereWorkspace } from '@/lib/elsewhere-workspace.mjs';
 import { isMoshFeedAction, moshWorkspace } from '@/lib/mosh-workspace.mjs';
-import { bulletTaskChange } from '@/lib/bullet-tasks.mjs';
+import { bulletTaskChange, sharedChecklist } from '@/lib/bullet-tasks.mjs';
 import { bulletJournal } from '@/lib/bullet-journal.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -272,8 +272,7 @@ async function handle(request: NextRequest) {
         projects: projects.map(({id,name,next_action,slug}) => ({id,name,next_action,slug})),
         tasks: workspace.tasks.filter(task => selected.has(task.project_id))
           .map(({id,title,status,due_date,project_id}) => ({id,title,status,due_date,project_id})),
-        checklist: (workspace.checklist ?? []).filter(item =>
-          item.list === 'quick' ? grant.bullet_quick === true : grant.bullet_mistress === true),
+        checklist: sharedChecklist(workspace.checklist, grant),
       });
     }
     return respond({
