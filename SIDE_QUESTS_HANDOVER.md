@@ -9,3 +9,11 @@ Pacing is opt-in; a plan snapshots unfinished, estimated daily tasks. Expected e
 Verification: run `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `node scripts/smoke-registration.mjs`. Browser smoke: add items, presets, edit deadline, reorder, complete, reload, navigate, restart/pause timer, verify mobile. Account acceptance: sign in on two devices, make a synthetic quest, confirm revision-safe sync and delete the synthetic quest. Do not test against real private records without owner authorization.
 
 Next: direct cross-app imports, history analytics, richer project tracker and recurring tasks. No separate app or service key.
+
+## Verification evidence
+
+- Local Node 24: typecheck and production build passed; ESLint passed with one pre-existing dependency warning in the Bullet connection page.
+- 93 Node tests passed, including six Side Quests and sharing-isolation tests.
+- Registration smoke: 13 synthetic route/security checks passed.
+- Headless Chromium at 1440×900 and 390×844: added preset and custom quest, edited estimate/deadline, reordered, started pacing, started/paused timer, added groceries, reloaded, confirmed timer and checklist persisted, checked a quest, checked mobile drawer overflow; no page errors. Existing icon binaries were not materialized locally, but are unchanged in the repository.
+- Live signed-in account acceptance remains separate from local verification.

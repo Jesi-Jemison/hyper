@@ -42,15 +42,16 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  <section className="sq-hud">
   <div className="sq-line"><strong>Daily pacing</strong><label className="sq-inline"><input type="checkbox" checked={settings.gamify} disabled={saving} onChange={e=>void save({type:'gamify',enabled:e.target.checked})}/> HP</label></div>
   {settings.gamify&&<div className="sq-health" role="img" aria-label={`${hud.hp} out of 100 HP`}>{Array.from({length:10},(_,i)=><span className="sq-heart" key={i} style={{background:`linear-gradient(90deg,#f65b93 ${Math.max(0,Math.min(100,(hud.hp-i*10)*10))}%,var(--line) 0%)`}}/>)}<b>{hud.hp} HP</b></div>}
-  <div className="sq-line"><span>{!hud.active?'No active pace plan':hud.paused?'Pacing paused':hud.lag>0?`${Math.ceil(hud.lag)} min behind`:'On track'}</span><small>{todayDone.length} done · {todayFocus}m focus</small></div>
+  <div className="sq-line"><span>{!hud.active?'No active pace plan':hud.paused?'Pacing paused':hud.lag>=1?`${Math.floor(hud.lag)} min behind`:'On track'}</span><small>{todayDone.length} done · {todayFocus}m focus</small></div>
   {hud.active&&<><progress max={Math.max(1,hud.planned)} value={hud.completed}/><small>{hud.completed} / {hud.planned} estimated minutes complete · {Math.floor(hud.expected)} expected</small></>}
   <div className="sq-actions">
    {!hud.active?<button className="button secondary small" disabled={saving} onClick={()=>void save({type:'plan'})}>Start pacing</button>:<><button className="button secondary small" disabled={saving} onClick={()=>void save({type:hud.paused?'resume-plan':'pause-plan'})}>{hud.paused?'Resume pace':'Pause pace'}</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'plan'})}>Replan</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'reset-plan'})}>End plan</button></>}
   </div>
   {!hud.active&&<small>Set estimates on quests, then start pacing when ready. Breaks and blocked tasks do not cost HP when paused or excluded.</small>}
  </section>
- <section className="sq-focus">
-  <div className="sq-line"><strong>Focus timer</strong><small>{timer?timer.kind==='break'?'Break':'Focus':'Pomodoro'}</small></div>
+ <details className="sq-focus">
+  <summary><strong>Focus timer</strong><span>{clock(timer?left:duration*60000)} · {timer?(left===0?'Finished':timer.endsAt===null?'Paused':timer.kind==='break'?'Break':'Focus'):'Pomodoro'}</span></summary>
+  <div className="sq-focus-body">
   <div className="sq-clock" role="timer">{clock(timer?left:duration*60000)}</div>
   {timer?<><small>{data.checklist.find(i=>i.id===timer.taskId)?.title??(timer.kind==='break'?'Rest and recharge':'Unlinked focus session')}</small><div className="sq-actions">
    {left===0?<button className="button primary small" disabled={saving} onClick={()=>void save({type:'finish-timer',id:timer.id})}>Record completion</button>:<button className="button primary small" disabled={saving} onClick={()=>void save({type:timer.endsAt===null?'resume-timer':'pause-timer',id:timer.id})}>{timer.endsAt===null?'Resume':'Pause'}</button>}
@@ -60,7 +61,8 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
    <select aria-label="Link focus timer to quest" value={taskId} onChange={e=>setTaskId(e.target.value)}><option value="">No linked quest</option>{active.map(i=><option key={i.id} value={i.id}>{i.title}</option>)}</select>
    <div className="sq-actions"><button className="button primary small" disabled={saving||!Number.isInteger(duration)||duration<1||duration>1440} onClick={()=>void save({type:'start-timer',kind:'focus',minutes:duration,taskId:active.some(i=>i.id===taskId)?taskId:undefined})}>Start focus</button><button className="button secondary small" disabled={saving} onClick={()=>void save({type:'start-timer',kind:'break',minutes:5})}>5m break</button></div>
   </>}
- </section>
+  </div>
+ </details>
  <nav className="sq-tabs" aria-label="Personal lists">{tabs.map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setEdit('');}}>{t.label}</button>)}</nav>
  <form className="sq-add" onSubmit={async e=>{e.preventDefault();if(entry.trim()&&await add(entry))setEntry('');}}><input aria-label="Quick add item" placeholder={`Add to ${tabs.find(t=>t.id===tab)?.label.toLowerCase()}…`} value={entry} onChange={e=>setEntry(e.target.value)} maxLength={240}/><button type="submit" className="button primary small" disabled={saving||!entry.trim()}>+ Add</button></form>
  <div className="sq-presets">{settings.presets.filter(p=>p.list===tab).map((p,i)=><button key={i} type="button" disabled={saving} onClick={()=>preset(p)}>+ {p.title}{p.estimate?` · ${p.estimate}m`:''}</button>)}</div>
