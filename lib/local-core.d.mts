@@ -15,6 +15,7 @@ export function previewBackupMerge(current:DataState,incoming:DataState):{
 export function moveTaskSnapshot(data:DataState,taskId:string,status:import('./models').TaskStatus,beforeId?:string|null):DataState;
 
 export type ChecklistChange =
+  | { type:'quest';action:import('./side-quests.mjs').QuestAction }
   | { type: 'add'; title: string; list: 'quick' | 'mistress' }
   | { type: 'toggle' | 'mistress'; id: string }
   | { type: 'reorder'; id: string; direction: -1 | 1 }
