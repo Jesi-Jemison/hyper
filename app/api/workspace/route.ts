@@ -1,4 +1,5 @@
 import { habitatWorkspace } from '@/lib/habitat-workspace.mjs';
+import { habitatTransitLookup } from '@/lib/habitat-transit-endpoint.mjs';
 import { playwithWorkspace } from '@/lib/playwith-workspace.mjs';
 import { elsewhereJourneys } from '@/lib/elsewhere-journeys.mjs';
 import { elsewhereWorkspace } from '@/lib/elsewhere-workspace.mjs';
@@ -105,6 +106,7 @@ async function handle(request: NextRequest) {
     if (!access || !user || user.is_anonymous === true) return sessionCookies(json({app:'habitat',mode:'sign-in'},401));
     const respond = (payload:unknown,status=200) => refresh ? sessionCookies(json(payload,status),refresh) : json(payload,status);
     const body = request.method === 'POST' ? await request.json().catch(()=>null) : null;
+    if (body?.operation === 'transit-lookup') return habitatTransitLookup(body,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond,process.env.TFNSW_API_KEY);
     return habitatWorkspace(request.method,body,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond,user);
   }
   const fromPlayWith = request.headers.get('origin') === PLAYWITH_ORIGIN;
