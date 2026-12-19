@@ -37,3 +37,23 @@ test('Central stop resolution rejects ambiguity and request URL has no key',()=>
  assert.equal(stopFinderURL('Central Station').searchParams.get('type_sf'),'any');
  assert.throws(()=>stopFinderURL(''));
 });
+
+test('selects a valid planned alternative after a late first result, using Sydney time',async()=>{
+ const workspace={properties:[{id:'p1',address:'3/10 Example St, Miranda, NSW 2228',suburb:'Miranda'}]};
+ const trip=(departure,arrival)=>({legs:[{origin:{departureTimePlanned:departure},destination:{arrivalTimePlanned:arrival},transportation:{product:{class:1}}}]});
+ const late=trip('2026-12-20T21:00:00Z','2026-12-20T21:31:00Z');
+ const valid=trip('2026-12-21T07:40:00+11:00','2026-12-21T08:20:00+11:00');
+ const earlier=trip('2026-12-20T20:15:00Z','2026-12-20T21:00:00Z');
+ let trips=0;
+ const fetchImpl=async(url)=>url.pathname.endsWith('/stop_finder')?{ok:true,json:async()=>({locations:url.searchParams.get('name_sf')==='Central Station'?[{type:'stop',id:'123',name:'Central Station'}]:[house]})}:{ok:true,json:async()=>({journeys:++trips===1?[late,earlier,valid]:[]})};
+ const result=await calculateJourney({workspace,propertyId:'p1',date:'20261221',apiKey:'example-key',fetchImpl,checkedAt:new Date('2026-12-19T00:00:00Z')});
+ assert.equal(result.minutes,40);assert.equal(result.arrival,'2026-12-20T21:20:00.000Z');assert.equal(trips,1);
+});
+test('bounded earlier search never relaxes reference cutoff and rejects ambiguous timezone',async()=>{
+ const workspace={properties:[{id:'p1',address:'10 Example St, Miranda',suburb:'Miranda'}]};
+ const trip=(departure,arrival)=>({legs:[{origin:{departureTimePlanned:departure},destination:{arrivalTimePlanned:arrival},transportation:{product:{class:1}}}]});
+ const times=[];
+ const fetchImpl=async(url)=>url.pathname.endsWith('/stop_finder')?{ok:true,json:async()=>({locations:url.searchParams.get('name_sf')==='Central Station'?[{type:'stop',id:'123',name:'Central Station'}]:[house]})}:{ok:true,json:async()=>{const t=url.searchParams.get('itdTime');times.push(t);assert.equal(url.searchParams.get('TfNSWTR'),'false');return {journeys:t==='0830'?[trip('2026-12-20T21:00:00Z','2026-12-20T21:30:01Z'),trip('2026-12-21T07:00:00','2026-12-21T08:00:00')]:[trip('2026-12-20T20:00:00Z','2026-12-20T20:45:00Z')]}}};
+ const result=await calculateJourney({workspace,propertyId:'p1',date:'20261221',apiKey:'example-key',fetchImpl,checkedAt:new Date('2026-12-19T00:00:00Z')});
+ assert.equal(result.minutes,45);assert.equal(result.referenceTime,'08:30');assert.deepEqual(times,['0830','0800']);
+});
