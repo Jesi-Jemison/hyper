@@ -1,4 +1,5 @@
 import { habitatWorkspace } from '@/lib/habitat-workspace.mjs';
+import { calculateJourney } from '@/lib/habitat-transport.mjs';
 import { playwithWorkspace } from '@/lib/playwith-workspace.mjs';
 import { elsewhereJourneys } from '@/lib/elsewhere-journeys.mjs';
 import { elsewhereWorkspace } from '@/lib/elsewhere-workspace.mjs';
@@ -105,6 +106,20 @@ async function handle(request: NextRequest) {
     if (!access || !user || user.is_anonymous === true) return sessionCookies(json({app:'habitat',mode:'sign-in'},401));
     const respond = (payload:unknown,status=200) => refresh ? sessionCookies(json(payload,status),refresh) : json(payload,status);
     const body = request.method === 'POST' ? await request.json().catch(()=>null) : null;
+    if (body?.operation === 'transit-lookup') {
+      if (typeof body.propertyId !== 'string' || !/^[\da-f-]{36}$/i.test(body.propertyId) || typeof body.date !== 'string' || !/^\d{8}$/.test(body.date)) return respond({app:'habitat',error:'Invalid journey request.'},400);
+      // This RPC verifies the access token and applies owner RLS before any provider call.
+      const result = await requestProvider(config,'/rest/v1/rpc/habitat_workspace_read',{method:'POST',body:'{}'},access);
+      if (result.status===401 || result.status===403) return respond({app:'habitat',error:'Sign in through Hyper.'},401);
+      if (!result.ok) return respond({app:'habitat',error:'Workspace could not be loaded.'},502);
+      const rows=await result.json();
+      try {
+        const journey=await calculateJourney({workspace:rows?.[0]?.data,propertyId:body.propertyId,date:body.date,apiKey:process.env.TFNSW_API_KEY});
+        return respond({app:'habitat',journey});
+      } catch {
+        return respond({app:'habitat',error:'Transport provider is unavailable. Try again later.'},502);
+      }
+    }
     return habitatWorkspace(request.method,body,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond,user);
   }
   const fromPlayWith = request.headers.get('origin') === PLAYWITH_ORIGIN;
