@@ -21,3 +21,11 @@ test('provider is never contacted for a property outside the RLS-scoped workspac
  const result=await habitatTransitLookup({propertyId:id,date:date.toISOString().slice(0,10).replaceAll('-','')},send,respond,'dummy',async()=>{external++;throw Error('unexpected')});
  assert.equal(result.body.journey.reason,'property-not-found');assert.equal(external,0);
 });
+test('quota denial or failure stops provider requests',async()=>{
+ for(const quotaResponse of [{ok:true,status:200,json:async()=>false},{ok:false,status:500}]){
+  let external=0;
+  const send=async(path)=>path.endsWith('habitat_workspace_read')?{ok:true,status:200,json:async()=>[{data:{properties:[{id}]}}]}:quotaResponse;
+  const result=await habitatTransitLookup({propertyId:id,date:'20261221'},send,respond,'dummy',async()=>{external++;throw Error('unexpected')});
+  assert.equal(result.status,quotaResponse.ok?429:503);assert.equal(external,0);
+ }
+});
