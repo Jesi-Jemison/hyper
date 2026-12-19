@@ -22,6 +22,8 @@ test('journey lookup uses only an owned workspace property and fails closed on a
  assert(calls.every(c=>!c.url.href.includes('example-key')&&c.options.headers.Authorization==='apikey example-key'));
  assert.equal((await calculateJourney({workspace,propertyId:'other',date:'20261221',apiKey:'example-key',fetchImpl,checkedAt})).reason,'property-not-found');
  assert.equal(calls.length,3);
+ const lateFetch=async(url,options)=>url.pathname.endsWith('/stop_finder')?fetchImpl(url,options):({ok:true,json:async()=>({journeys:[{legs:[{origin:{departureTimePlanned:'2026-12-20T21:00:00Z'},destination:{arrivalTimePlanned:'2026-12-20T22:00:00Z'},transportation:{product:{class:1}}}]}]})});
+ assert.equal((await calculateJourney({workspace,propertyId:'p1',date:'20261221',apiKey:'example-key',fetchImpl:lateFetch,checkedAt})).reason,'journey-outside-reference');
 });
 test('reference date is a valid future Sydney weekday within the provider window',()=>{
  const now=new Date('2026-12-19T00:00:00Z');
