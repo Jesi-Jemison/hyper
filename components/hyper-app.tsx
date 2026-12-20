@@ -660,6 +660,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   </nav>
   <div className="sidebar-bottom">
    <div className="side-health"><span className="pulse-dot"/><div><strong>{account?.mode==='account'?'Account workspace':'Device workspace'}</strong><small>{account?.mode==='account'?'Account sync enabled':'Saved on this device'}</small></div></div>
+   <a className="nav-link" href="/reset.html">Life Reset</a>
    <Link href="/settings" className="nav-link logout" onClick={()=>setMenuOpen(false)}><Download size={18}/> Back up data</Link>
   </div>
   <button className="icon-button sidebar-close" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}><X size={20}/></button>

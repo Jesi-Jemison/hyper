@@ -32,3 +32,7 @@ Follow-up: cross-app Feed Me and This, Please import actions, Tempus scheduling,
 
 ### Play With integration
 Scoped shared-account adapter for Play With: verified Hyper session, owner-scoped progress snapshots and revision-aware writes, and explicit guitar-practice quest creation (one per Sydney day). No general Hyper read/write access or notes sharing. Live signed-in acceptance pending.
+
+## Life Reset
+
+See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private configuration is separate. Verify protected production before marking released.

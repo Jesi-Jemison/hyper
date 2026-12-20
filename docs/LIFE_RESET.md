@@ -1,0 +1,19 @@
+# Life Reset | Hyper checkpoint
+
+## Start
+Open /reset.html from the sidebar. Check the workspace label first. Sign in through Hyper before opening Reset for account storage. Device mode stays separate. Enter personal targets under Feed or restore a trusted v1 export on a fresh profile. Restore replaces Reset only. Back up first and keep that file private. Close the tab before switching accounts. Reload other Hyper tabs before editing.
+
+Plan day captures priorities and appointments. Edit beside a habit to move, skip or partially complete it. Choose a date after refresh, which defaults to Sydney today or the active timer date. Timer stacks use comma-separated labels and count elapsed time once. Finish explicitly. Check off the corresponding routine separately. Lift lets you change a week, edit exercises and log a set. Feed takes totals for each consumed portion. Meal plans stay separate. This Week shows planned ingredients and a manual shopping checklist. Review displays lifetime credits and raw history.
+
+## Ledger and ownership
+1. Checked standards, Hyper roadmap, workspace validation, protected live origin, existing Feed kitchen, Bullet, Tempus, Hire Me and Habitat. No separate Lift repository visible. No new automation, Actions workflow, paid service or schema required for this slice.
+2. Hyper owns routines and scheduling here. The v1 envelope lives in user_preferences[0].life_reset_v1 in the existing revision-checked private workspace. No DDL. Device storage uses hyper.reset.v1. No automatic merge. Export before switching. Stale saves fail and require reload.
+3. Lift training and wellness and Feed daily logs are provisional modules. Feed remains authoritative for recipes and batch inventory. No stock mutation. Tempus scheduling, Bullet history, Hire Me opportunities and Habitat listings remain with their owners. Manual links only. Personal configuration supplied separately.
+4. Chromium 360px synthetic scenarios passed for routine, fluids, stacked timer recovery, date boundary, rescheduling and kcal, previous set and meals. Mock account reads, task preservation and rejected stale user write passed. No live account acceptance. Production root returned Vercel Login. Lift host unreachable. No release claim.
+
+## Next session
+Verify current head and deployment for /reset.html. Preserve protection. Test two authorised accounts and two devices, conflict recovery, private exports, stale tabs and RLS. Check sibling workspace writers preserve the envelope. Validate import schema more deeply and add automated coverage. Use the private brief to continue Phase 1 before expanding.
+- Reconcile Lift hosting and private typed tables, equipment, assessment protocols and progress charts. XP is a basic daily credit log only.
+- Connect Feed recipe IDs, Australian composition references and label yields, supplement duplication review, stock and shopping generation. No verified recipe nutrition yet.
+- Add scheduling constraints, treatment conflicts, time budgets, daily briefings, history stamps and pipeline reads. Keep existing watches. For now use phone alarms and calendar, start music, lights and TV manually. Test each device individually before grouping actions into a native Home routine.
+- Confirm hours, commute, sleep, session frequency, devices and product labels with owner. Keep private data out of Git.
