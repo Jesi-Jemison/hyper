@@ -57,3 +57,13 @@ test('Sets on the same date stay with their selected workout',()=>{
  const run=sandbox()
  assert.equal(run("setSummary('A','Row ×2',[{date:day,kind:'Set A'},{date:day,kind:'Set C'}])"),'1 / 2 logged')
 })
+
+test('Feed repeats across week boundaries without duplicate dates or lost portions',()=>{
+ const run=sandbox()
+ run("day='2026-12-31';let fixtureMeal={id:'a',name:'Bowl'}")
+ assert.equal(run('repeatFeed(fixtureMeal,1.5,3)'),3)
+ assert.equal(run('repeatFeed(fixtureMeal,2,3)'),0)
+ assert.equal(run("get('2027-01-02').items[0].portions"),1.5)
+ assert.throws(()=>run('repeatFeed(fixtureMeal,1,1.5)'))
+ assert.equal(run('valid(data)'),true)
+})
