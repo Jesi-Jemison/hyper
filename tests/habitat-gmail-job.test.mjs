@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {authorizedCron,runHabitatGmailJob} from '../lib/habitat-gmail-job.mjs';
+const env={HYPER_SUPABASE_URL:'https://example.invalid',HYPER_SUPABASE_PUBLISHABLE_KEY:'fixture',HABITAT_GMAIL_OWNER_ID:'owner',HABITAT_GMAIL_JOB_USER_ID:'job',HABITAT_GMAIL_JOB_EMAIL:'job@example.invalid',HABITAT_GMAIL_JOB_PASSWORD:'secret'};
+const json=v=>new Response(JSON.stringify(v));
+test('schedule gate fails closed and exact constant-time comparison',()=>{const key='a'.repeat(64);assert(!authorizedCron('Bearer '+key,''));assert(!authorizedCron('Bearer '+key+'x',key));assert(authorizedCron('Bearer '+key,key));});
+test('scheduled intake uses scoped account, sender allowlist, receipt exclusion and candidate-only writes',async()=>{
+ const calls=[];const fetcher=async(url,options)=>{calls.push([url,JSON.parse(options.body),options.headers]);if(url.includes('/auth/'))return json({user:{id:'job'},access_token:'job-token'});if(url.endsWith('job_config'))return json([{owner_id:'owner',approved_senders:['alerts@example.invalid'],gmail_ids:['seen']}]);if(url.endsWith('job_write'))return json(1);if(url.endsWith('job_status'))return json(1);throw Error('unexpected');};
+ const result=await runHabitatGmailJob(env,fetcher,async(senders,receipts)=>{assert.deepEqual(senders,['alerts@example.invalid']);assert.deepEqual(receipts,[{gmailMessageId:'seen'}]);return {items:[{state:'Needs review',gmailMessageId:'new'},{state:'Retry',gmailMessageId:'retry'}]};});
+ assert.deepEqual(result,{ok:true,staged:1,retry:1,more:false});assert.deepEqual(calls[2][1],{payload:[{state:'Needs review',gmailMessageId:'new'}]});assert(calls.slice(1).every(c=>c[2].Authorization==='Bearer job-token'));assert(!calls.some(c=>c[0].includes('workspace')));
+});
+test('wrong login or owner never reads Gmail',async()=>{const never=()=>{throw Error('Gmail must not be accessed')};await assert.rejects(runHabitatGmailJob(env,async()=>json({user:{id:'owner'},access_token:'x'}),never),/identity mismatch/);await assert.rejects(runHabitatGmailJob(env,async url=>url.includes('/auth/')?json({user:{id:'job'},access_token:'x'}):json([{owner_id:'other',approved_senders:[]}]),never),/owner mismatch/);});

@@ -1,0 +1,1 @@
+{"crons":[{"path":"/api/habitat-gmail-cron","schedule":"0 0 * * *"}]}
