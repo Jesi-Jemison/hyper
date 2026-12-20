@@ -35,4 +35,4 @@ Scoped shared-account adapter for Play With: verified Hyper session, owner-scope
 
 ## Life Reset
 
-See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private configuration is separate. Verify protected production before marking released.
+See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private configuration is separate. Initial signed-in read and save verified. Follow-up includes repeated plans, training charts and Lift modes. Still open: physical device handoff, typed records, Feed kitchen link and deeper assessments.

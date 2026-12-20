@@ -17,3 +17,9 @@ Verify current head and deployment for /reset.html. Preserve protection. Test tw
 - Connect Feed recipe IDs, Australian composition references and label yields, supplement duplication review, stock and shopping generation. No verified recipe nutrition yet.
 - Add scheduling constraints, treatment conflicts, time budgets, daily briefings, history stamps and pipeline reads. Keep existing watches. For now use phone alarms and calendar, start music, lights and TV manually. Test each device individually before grouping actions into a native Home routine.
 - Confirm hours, commute, sleep, session frequency, devices and product labels with owner. Keep private data out of Git.
+
+## 20 December follow-up (supersedes earlier acceptance status)
+Verified signed-in production read and save on the previous release. Confirmed revision advance without fabricated logs. Rollback-only RLS check returned no workspace for a synthetic unrelated subject. Fresh authentication, second physical device and multi-user sign-out still need acceptance. Re-run browser tests for repeated meals, stale saves, invalid imports, previous sets, and Lift entry links before changes.
+Release checks passed 118 Node tests, typecheck, lint with existing warning, production build, Chromium 360px device and mock workspace flows. Added /reset.html?mode=train, adventure, data or feed. Private settings stay in the existing workspace. Repeat meal creates plans only. Use Log planned once to record consumption. Recovery credits never multiply with duration.
+
+Rebased with concurrent Habitat work. Combined suite passed 119 tests. Lift production alias is lift-weld-ten.vercel.app until external DNS resolves.
