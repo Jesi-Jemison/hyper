@@ -67,3 +67,18 @@ test('Feed repeats across week boundaries without duplicate dates or lost portio
  assert.throws(()=>run('repeatFeed(fixtureMeal,1,1.5)'))
  assert.equal(run('valid(data)'),true)
 })
+
+test('Wake planning includes commute, preparation and arrival margin',()=>{
+ const run=sandbox()
+ run("let profile={start:'09:00',wake:'07:00',travel:40,buffer:10,prep:55,days:['Mon']}")
+ assert.ok(run('validMorning(profile)'))
+ assert.equal(run("morningTimes(profile).leave"),'08:10')
+ assert.equal(run("morningTimes(profile).spare"),15)
+ assert.equal(run("morningTimes({...profile,travel:0}).leave"),'08:50')
+ assert.equal(run("morningTimes({...profile,wake:'07:30'}).spare"),-15)
+ assert.equal(run("validMorning({...profile,start:'25:00'})"),false)
+ assert.equal(run("validMorning({...profile,days:[]})"),false)
+ run('data.config.morning=profile')
+ assert.equal(run("morningPlan('2026-12-20')"),'')
+ assert.match(run("morningPlan('2026-12-21')"),/08:10 leave home/)
+})

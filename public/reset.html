@@ -61,6 +61,7 @@ function valid(x){
  if(!obj(x.weeks)||!Object.entries(x.weeks).every(([d,v])=>date(d)&&slots(v))||!obj(x.log))return false
  if(x.timer&&(!date(x.timer.day)||typeof x.timer.label!=='string'||![x.timer.ms,x.timer.start,x.timer.limit].every(num)))return false
  if(JSON.stringify(x).length>2000000||JSON.stringify(x).match(/"(?:__proto__|constructor|prototype)"\s*:/))return false
+ if(c.morning!==undefined&&!validMorning(c.morning))return false
  if(x.labels&&(!obj(x.labels)||!Object.values(x.labels).every(a=>num(a.basis)&&a.basis>0&&['g','mL','count'].includes(a.unit)&&strings(a.values)&&a.values.length===6&&a.values.every(v=>v===''||num(+v)))))return false
  if(x.cart&&(!obj(x.cart)||!Object.values(x.cart).every(v=>typeof v==='boolean')))return false
  let ids=new Set()
@@ -307,16 +308,60 @@ function food(){
 }
 function fluids(){return card('Fluids · '+get(day).items.reduce((s,x)=>s+(x.ml||0),0)+' mL',row([250,500,0].map(n=>btn(n?'+'+n+' mL':'Other',()=>n?add({kind:'Water',name:n+' mL',ml:n}):edit('Drink',[['Type','Water'],['mL','','number',true]],([name,m])=>add({kind:name,name:m+' mL',ml:+m})))).join(''))+checks('Supplement',data.config.supp)+btn('Edit supplements',()=>listEdit('supp','Products and doses')))}
 function listEdit(k,title){let c=data.config;edit(title,[['One per line',(c[k]||[]).join('\n'),'area']],([v])=>change(()=>c[k]=lines(v)))}
-function tasks(){let r=get(day);return card('My day',checks('Priority',r.tasks||[])+checks('Moved',r.extra||[])+'<pre>'+esc(r.notes)+'</pre>'+btn('Plan day',()=>edit('Daily brief',[['Top priorities',(r.tasks||[]).join('\n'),'area'],['Appointments, blockers and tomorrow',r.notes,'area']],([v,n])=>change(d=>{d.tasks=lines(v);d.notes=n})))+' '+btn('Schedule settings',()=>edit('Work, commute and sleep',[['Protected hours and time budgets',data.config.hours,'area']],([v])=>change(()=>data.config.hours=v)))+'<pre>'+esc(data.config.hours)+'</pre>')}
+function tasks(){let r=get(day);return card('My day',checks('Priority',r.tasks||[])+checks('Moved',r.extra||[])+'<pre>'+esc(r.notes)+'</pre>'+btn('Plan day',()=>edit('Daily brief',[['Top priorities',(r.tasks||[]).join('\n'),'area'],['Appointments, blockers and tomorrow',r.notes,'area']],([v,n])=>change(d=>{d.tasks=lines(v);d.notes=n})))+' '+btn('Schedule notes',()=>edit('Work, commute and sleep',[['Protected hours and time budgets',data.config.hours,'area']],([v])=>change(()=>data.config.hours=v)))+'<pre>'+esc(data.config.hours)+'</pre>')}
 function week(review){
  let days=names.map((n,i)=>shift(monday(day),i)),h=allLogs(),entries=h.filter(x=>days.includes(x.date))
  return card('Week of '+days[0],row(btn('Previous week',()=>{day=shift(day,-7);render()})+btn('Next week',()=>{day=shift(day,7);render()}))+'<b>'+Object.keys(data.xp||{}).length*5+' lifetime XP</b><p>5 each for routine, meal, assessment and recovery logs, once daily per category.</p>'+days.map((d,i)=>{let r=get(d),done=Object.values(r.checks).filter(v=>v==='✓').length;return row(btn(names[i],()=>{day=d;view=0;render()},day===d)+'<span>'+esc(strength(d).join(' + ')||'Flexible')+' · '+target(d)+' kcal<br><small>'+done+' done · '+r.items.length+' logs '+esc(r.items.filter(x=>x.kind==='Plan meal').map(x=>x.name).join(', '))+'</small></span>')}).join('')+schedule())+(review?card('Weekly review','<strong>'+entries.filter(x=>x.exercise).length+'</strong> sets · '+Math.round(entries.reduce((s,x)=>s+(x.seconds||0),0)/60)+' activity minutes<p>Stacks count once.</p>'+btn('Export history',backup))+trends(days)+performance()+records(h):tasks()+groceryPanel(entries)+card('Meal prep',repeatMeal()+entries.filter(x=>x.kind==='Plan meal').map(x=>'<p>'+esc(x.date+' · '+x.name+' · '+(x.note||''))+'</p><small>'+esc(data.config.food[x.name])+'</small>').join('')+checks('Shopping',data.config.shopping||[])+btn('Edit groceries',()=>listEdit('shopping','Grocery list'))))
 }
+const wakeDevices=['iPhone Clock','Google Home','Other device']
+const wakeOutcomes=['Rang clearly','Too quiet','Silent','Dismissed half asleep','Did not trigger','Unsure']
+function validMorning(p){
+ return p&&[p.start,p.wake].every(t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))&&
+ [p.travel,p.prep,p.buffer].every(n=>Number.isInteger(n)&&n>=0&&n<1440)&&p.travel+p.prep+p.buffer<1440&&
+ Array.isArray(p.days)&&p.days.length>0&&p.days.every(d=>names.includes(d))
+}
+function morningTimes(p){
+ const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3))
+ const clock=n=>n<0?'Previous day '+clock(n+1440):String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+ const start=mins(p.start),leave=start-p.travel-p.buffer,latest=leave-p.prep
+ return {leave:clock(leave),latest:clock(latest),spare:latest-mins(p.wake)}
+}
+function morningSetup(){
+ const p=data.config.morning||{}
+ edit('Plan a work morning',[
+ ['Workdays, e.g. Mon Tue Thu',p.days?.join(' ')||'','text',true],
+ ['Start work',p.start,'time',true],['Preferred wake time',p.wake,'time',true],
+ ['Getting ready, including breakfast (min)',p.prep,'number',true],
+ ['Travel (min) · 0 for home',p.travel,'number',true],
+ ['Arrival buffer (min)',p.buffer,'number',true]
+ ],([days,start,wake,prep,travel,buffer])=>{
+ const profile={days:[...new Set(days.split(/[, ]+/).map(w=>names.find(d=>d.toLowerCase()===w.toLowerCase())))],start,wake,prep:+prep,travel:+travel,buffer:+buffer}
+ if(!validMorning(profile)){$('msg').textContent='Use Mon Tue Wed Thu Fri Sat Sun and whole minutes totalling less than a day.';return}
+ change(()=>{data.config.morning=profile})
+ })
+}
+function morningPlan(d){
+ const p=data.config.morning
+ if(!p||!p.days.includes(names[index(d)]))return ''
+ const t=morningTimes(p)
+ return [p.wake+' wake',t.leave+(p.travel?' leave home':' ready'),p.start+' start work',t.spare<0?'Short by '+(-t.spare)+' min. Ready-up needs to start by '+t.latest:t.spare+' min spare'].join(' · ')
+}
+function wakePanel(){
+ const p=data.config.morning
+ const next=Array.from({length:7},(_,i)=>shift(day,i)).find(d=>morningPlan(d))
+ const logs=allLogs().filter(x=>x.kind==='Alarm test').slice(0,4)
+ return fold('Wake-up plan'+(p?' · '+p.wake:''),(next?'<p><b>'+names[index(next)]+' '+next+'</b></p><p>'+esc(morningPlan(next))+'</p>':'<p>Choose workdays and travel time to calculate when to leave.</p>')+
+ row(btn(p?'Edit work mornings':'Set work mornings',morningSetup)+(p?btn('Clear schedule',()=>{if(confirm('Clear the work morning schedule?'))change(()=>delete data.config.morning)}):''))+
+ '<p>Set and test alarms on your devices. This page cannot wake you or switch on the lights.</p><ol><li>Set a separate alarm two minutes ahead. Leave your usual alarm unchanged.</li><li>Lock the phone or step away from the speaker. Check how it sounds from bed.</li><li>Record what happened. Test a backup separately.</li></ol>'+
+ btn('Record alarm test',()=>edit('Alarm check · '+day,[['Device','iPhone Clock',wakeDevices],['Result','Unsure',wakeOutcomes],['What happened?']],([device,result,note])=>add({kind:'Alarm test',name:device+' · '+result,note})))+
+ logs.map(x=>'<p>'+esc([x.date,x.name,x.note].filter(Boolean).join(' · '))+'</p>').join(''))
+}
+
 function brief(){
  const r=get(day),tomorrow=get(shift(day,1))
  let list=(r.tasks||[]).filter(x=>r.checks['Priority / '+x]!=='✓').slice(0,3)
  let plans=r.items.filter(x=>x.kind==='Plan meal')
- let text=[day+' · Sydney',strength(day).map(k=>'Strength '+k).join(', ')||'Flexible day',target(day)+' kcal planned',...list,...plans.map(x=>x.name+' '+x.note),r.notes||'',data.config.hours||'','Completed '+Object.values(r.checks).filter(x=>x==='✓').length,'Tomorrow',...(tomorrow.tasks||[]),tomorrow.notes||''].join('\n')
+ let text=[day+' · Sydney',morningPlan(day),strength(day).map(k=>'Strength '+k).join(', ')||'Flexible day',target(day)+' kcal planned',...list,...plans.map(x=>x.name+' '+x.note),r.notes||'',data.config.hours||'','Completed '+Object.values(r.checks).filter(x=>x==='✓').length,'Tomorrow',morningPlan(shift(day,1)),...(tomorrow.tasks||[]),tomorrow.notes||''].join('\n')
  return fold('Daily briefing & evening review','<pre>'+esc(text)+'</pre>'+btn('Copy briefing',async()=>{try{await navigator.clipboard.writeText(text);$('msg').textContent='Briefing copied'}catch{$('msg').textContent='Select the briefing text to copy manually.'}}))
 }
 function performance(){
@@ -356,7 +401,7 @@ function render(){
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
  $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?train():view===4?food():view?week(view===2):
- card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+tasks()+brief()+
+ card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+wakePanel()+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  if($('recipeSearch'))filterRecipes(recipeQuery)
  document.querySelectorAll('details').forEach(d=>{if(opened.includes(d.firstElementChild.textContent)||view===5&&d.firstElementChild.textContent.startsWith('Quest ·'))d.open=true})
