@@ -25,3 +25,6 @@ Release checks passed 118 Node tests, typecheck, lint with existing warning, pro
 Rebased with concurrent Habitat work. Combined suite passed 119 tests. Lift production alias is lift-weld-ten.vercel.app until external DNS resolves.
 
 Feed bridge: authenticated GET /api/workspace?feed=1 from same origin or the production Feed origin. Only Feed may submit save-kitchen with kitchen id and revision. Provider RPCs enforce owner and version. No new table, token transfer or inventory mutation when planning. Test sign-out, browser selection, cross-user rejection and stale kitchen revisions. Deployment check pending.
+
+Production acceptance: Shared kitchen opened from Feed Vault. Refresh retained account. Scaled a recipe in preview without changing original. Verified private recipe save. Feed 15 tests, Hyper 122 combined tests, lint, types and builds passed. A synthetic unrelated authenticated subject returned zero kitchen rows, records and Habitat workspaces in a rollback transaction.
+Agenda: GET /api/workspace?reset-agenda=1 requires a same-origin browser read. Owner RPC returns workspace, projected to active totals, applications and scheduled visits. No inbox or contact fields. Daily career section references Hyper tasks only, not the server-only Hire Me application table.

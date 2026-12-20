@@ -99,6 +99,28 @@ async function handle(request: NextRequest) {
   const config = provider();
   const origin = request.headers.get('origin');
   const query = request.nextUrl.searchParams;
+  if(query.has('reset-agenda')){
+    if (request.method!=='GET'||origin||request.headers.get('sec-fetch-site')!=='same-origin'||query.size!==1)
+      return json({error:'Open Life Reset directly.'},403);
+    if(!config)return json({error:'Unavailable.'},503);
+    const {access,refresh}=await sessionFor(config,request);
+    const user=access&&claims(access);
+    if(!access||!user||user.is_anonymous)return json({error:'Sign in to Hyper.'},401);
+    const response=await requestProvider(config,'/rest/v1/rpc/habitat_workspace_read',{method:'POST',body:'{}'},access);
+    if(!response.ok)return json({error:'Habitat unavailable.'},502);
+    const [workspace]=await response.json();
+    type Visit={date:string;start:string;end:string;intention:string;availability:string};
+    type Property={id:string;address:string;suburb:string;favourite:boolean;listingStatus:string;application:string;inspections:Visit[]};
+    const properties:Property[]=workspace?.data?.properties??[];
+    const active=properties.filter(p=>!['leased','withdrawn','unavailable','archived','rejected'].includes(String(p.listingStatus).toLowerCase()));
+    const result=json({userId:user.sub,available:!!workspace,
+      count:active.length,favourites:active.filter(p=>p.favourite).length,
+      applications:active.filter(p=>p.application&&p.application!=='Not started').map(p=>({id:p.id,address:p.address,stage:p.application})),
+      visits:active.flatMap(p=>(p.inspections??[]).filter(i=>i.availability==='Scheduled'&&!['Declined','Skip','Not attending'].includes(i.intention)).map(i=>({
+        id:p.id,address:p.address,suburb:p.suburb,favourite:p.favourite,date:i.date,start:i.start,end:i.end,intention:i.intention
+      })))});
+    return refresh?sessionCookies(result,refresh):result;
+  }
   if (origin === feedOrigin || query.has('feed')) {
     const sharedRead = !origin && request.headers.get('sec-fetch-site') === 'same-origin' && request.method === 'GET';
     if ((!sharedRead && origin !== feedOrigin) || query.get('feed') !== '1' || query.size !== 1)

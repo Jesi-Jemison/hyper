@@ -25,7 +25,7 @@ async function openApp(){
  if(location.protocol!=='file:'){let a=await api();if(a.mode==='account'){account=a;data=a.data.user_preferences[0]?.life_reset_v1||data}else if(a.mode!=='device')throw Error('Unknown account mode')}
  if(!account)data=JSON.parse(localStorage.getItem(key)||'null')||data
  if(!valid(data))throw Error('Unexpected record format');if(data.timer)day=data.timer.day
- ready=true;render();status();if(view===4)void fetchKitchen()
+ ready=true;render();status();if(view===4)void fetchKitchen();else void loadAgenda()
  }catch(e){$('msg').textContent='Cannot load records. '+e.message}
 }
 async function change(fn){
@@ -89,7 +89,7 @@ async function refresh(){
  if(account&&a.revision!==account.revision){
  let fresh=a.data.user_preferences[0]?.life_reset_v1
  if(!valid(fresh)||$('dlg').open){$('msg').textContent='Workspace changed. Reload before editing.';return}
- account=a;data=fresh;kitchenState=null;render();if(view===4)void fetchKitchen();status()
+ account=a;data=fresh;kitchenState=null;agenda=null;render();if(view===4)void fetchKitchen();else void loadAgenda();status()
  }
  }catch{if(account){document.body.replaceChildren();location.reload();return}$('msg').textContent='Unable to refresh. Check your connection.'}
  finally{lock(false)}
@@ -122,6 +122,39 @@ function train(){
 }
 function records(items){return card('Log · '+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.exercise,i.name,i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
 function lines(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
+let agenda=null
+async function loadAgenda(){
+ if(!account||location.protocol==='file:')return
+ try{
+ let r=await fetch('/api/workspace?reset-agenda=1',{cache:'no-store'})
+ if(!r.ok)throw Error()
+ let payload=await r.json()
+ if(!Array.isArray(payload.visits))throw Error();if(payload.userId!==account.userId){location.reload();return}
+ agenda=payload
+ }catch{agenda={available:false}}
+ if(!busy&&!$('dlg').open&&view===0)render()
+}
+function sourceTasks(){
+ if(!account)return ''
+ const projects=account.data.projects||[],tasks=account.data.tasks||[]
+ const active=tasks.filter(t=>!['cancelled','done'].includes(t.status))
+ const career=active.filter(t=>/hire[- ]?me|recruiter|interview|job application/i.test([t.title,projects.find(p=>p.id===t.project_id)?.name].join(' ')))
+ const due=active.filter(t=>t.due_date&&t.due_date<=day)
+ const list=arr=>arr.slice().sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')).slice(0,6).map(t=>'<p>'+esc([t.due_date,t.title].filter(Boolean).join(' · '))+'</p>').join('')
+ return fold('Hyper deadlines · '+due.length,list(due)+'<a href="/attention">Open attention queue</a>')+
+ fold('Career tasks in Hyper · '+career.length,list(career)+'<p>Applications and correspondence stay in Hire Me.</p><a href="https://hire-me.jesicat.online/owner">Open Hire Me</a>')
+}
+function visits(){
+ if(!account)return ''
+ if(!agenda)return card('Habitat','Checking inspections…')
+ if(!agenda.available)return card('Habitat','No connected workspace available. '+btn('Retry',loadAgenda))
+ const now=day===today()?new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Australia/Sydney',hourCycle:'h23'}).format(new Date()):'00:00'
+ let upcoming=agenda.visits.filter(x=>x.date>=day&&x.date<shift(day,7)&&(x.date!==day||(x.end||x.start)>=now)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+ return card('Habitat · next 7 days','<small>'+agenda.count+' active listings · '+agenda.favourites+' favourites · '+upcoming.length+' scheduled times</small>'+
+ (upcoming.length?upcoming.slice(0,8).map(x=>'<p><b>'+esc(x.date+' · '+x.start+'–'+x.end)+'</b><br>'+esc((x.favourite?'★ ':'')+x.address+' · '+x.intention)+'</p>').join(''):'<p>No scheduled inspections in this window.</p>')+
+ fold('Application stages · '+agenda.applications.length,agenda.applications.map(p=>'<p>'+esc(p.address+' · '+p.stage)+'</p>').join(''))+
+ row('<a href="https://habitat.jesicat.online">Inspection planner</a>'+btn('Refresh listings',loadAgenda)))
+}
 let kitchenState=null,kitchenPending=false,kitchenError=false
 async function fetchKitchen(){
  if(!account||kitchenPending)return
@@ -199,12 +232,12 @@ function logPlan(){
 function render(){
  let opened=[...document.querySelectorAll('details[open] summary')].map(x=>x.textContent)
  actions=[];$('date').value=day
- $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i)day=today();render();if(i===4)void fetchKitchen()},view===i)).join('')
+ $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
  $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?train():view===4?food():view?week(view===2):
  card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+tasks()+brief()+
- ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Manual review · no inbox sync</small>')+records(get(day).items)
+ ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  document.querySelectorAll('details').forEach(d=>{if(opened.includes(d.firstElementChild.textContent)||view===5&&d.firstElementChild.textContent.startsWith('Quest ·'))d.open=true})
 }
 $('date').onchange=e=>{if(ready&&!busy&&e.target.value){day=e.target.value;render()}}
