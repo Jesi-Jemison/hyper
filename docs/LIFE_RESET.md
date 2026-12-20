@@ -23,3 +23,5 @@ Verified signed-in production read and save on the previous release. Confirmed r
 Release checks passed 118 Node tests, typecheck, lint with existing warning, production build, Chromium 360px device and mock workspace flows. Added /reset.html?mode=train, adventure, data or feed. Private settings stay in the existing workspace. Repeat meal creates plans only. Use Log planned once to record consumption. Recovery credits never multiply with duration.
 
 Rebased with concurrent Habitat work. Combined suite passed 119 tests. Lift production alias is lift-weld-ten.vercel.app until external DNS resolves.
+
+Feed bridge: authenticated GET /api/workspace?feed=1 from same origin or the production Feed origin. Only Feed may submit save-kitchen with kitchen id and revision. Provider RPCs enforce owner and version. No new table, token transfer or inventory mutation when planning. Test sign-out, browser selection, cross-user rejection and stale kitchen revisions. Deployment check pending.

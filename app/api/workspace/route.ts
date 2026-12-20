@@ -94,8 +94,32 @@ async function sessionFor(config: Provider, request: NextRequest) {
   return { access: refresh.access_token, refresh };
 }
 
+const feedOrigin='https://feed.jesicat.online';
 async function handle(request: NextRequest) {
   const config = provider();
+  const origin = request.headers.get('origin');
+  const query = request.nextUrl.searchParams;
+  if (origin === feedOrigin || query.has('feed')) {
+    const sharedRead = !origin && request.headers.get('sec-fetch-site') === 'same-origin' && request.method === 'GET';
+    if ((!sharedRead && origin !== feedOrigin) || query.get('feed') !== '1' || query.size !== 1)
+      return json({error:'Open the Feed kitchen.'},403);
+    if (!config) return json({error:'Account unavailable.'},503);
+    const {access,refresh}=await sessionFor(config,request);
+    const user=access && claims(access);
+    if (!access || !user || user.is_anonymous) return json({mode:'sign-in'},401);
+    const saving=request.method==='POST';
+    const body=saving ? await request.json().catch(()=>null) : null;
+    if (saving && (body?.action!=='save-kitchen' || typeof body.id!=='string' ||
+        !Number.isSafeInteger(body.revision) || body.revision<0 || body.state?.version!==1 ||
+        !['items','recipes','lots','meals','plans','events'].every(k=>Array.isArray(body.state[k]))))
+      return json({error:'Invalid kitchen update.'},400);
+    const reply=await requestProvider(config,saving?'/rest/v1/rpc/save_kitchen':'/rest/v1/rpc/open_kitchen',{
+      method:'POST',body:JSON.stringify(saving?{p_id:body.id,p_revision:body.revision,p_state:body.state}:{})
+    },access);
+    const result=reply.ok ? json(await reply.json()) :
+      json({error:'Kitchen unavailable or changed. Refresh before saving.'},reply.status===401?401:409);
+    return refresh?sessionCookies(result,refresh):result;
+  }
   // Exact origin + exact action: Habitat can never access general Hyper records.
   const fromHabitat = request.headers.get('origin') === HABITAT_ORIGIN;
   const habitat = request.nextUrl.searchParams.get('habitat') === '1';
@@ -370,6 +394,12 @@ async function handle(request: NextRequest) {
 }
 
 function withCors(response: NextResponse, request: NextRequest) {
+  if (request.headers.get('origin')===feedOrigin && request.nextUrl.searchParams.get('feed')==='1') {
+    response.headers.set('Access-Control-Allow-Origin',feedOrigin);
+    response.headers.set('Access-Control-Allow-Credentials','true');
+    response.headers.set('Vary','Origin');
+    return response;
+  }
   for (const [name, value] of Object.entries(corsHeaders(request.headers.get('origin')))) {
     response.headers.set(name, value);
   }

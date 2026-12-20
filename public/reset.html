@@ -25,7 +25,7 @@ async function openApp(){
  if(location.protocol!=='file:'){let a=await api();if(a.mode==='account'){account=a;data=a.data.user_preferences[0]?.life_reset_v1||data}else if(a.mode!=='device')throw Error('Unknown account mode')}
  if(!account)data=JSON.parse(localStorage.getItem(key)||'null')||data
  if(!valid(data))throw Error('Unexpected record format');if(data.timer)day=data.timer.day
- ready=true;render();status()
+ ready=true;render();status();if(view===4)void fetchKitchen()
  }catch(e){$('msg').textContent='Cannot load records. '+e.message}
 }
 async function change(fn){
@@ -89,7 +89,7 @@ async function refresh(){
  if(account&&a.revision!==account.revision){
  let fresh=a.data.user_preferences[0]?.life_reset_v1
  if(!valid(fresh)||$('dlg').open){$('msg').textContent='Workspace changed. Reload before editing.';return}
- account=a;data=fresh;render();status()
+ account=a;data=fresh;kitchenState=null;render();if(view===4)void fetchKitchen();status()
  }
  }catch{if(account){document.body.replaceChildren();location.reload();return}$('msg').textContent='Unable to refresh. Check your connection.'}
  finally{lock(false)}
@@ -122,10 +122,35 @@ function train(){
 }
 function records(items){return card('Log · '+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.exercise,i.name,i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
 function lines(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
+let kitchenState=null,kitchenPending=false,kitchenError=false
+async function fetchKitchen(){
+ if(!account||kitchenPending)return
+ kitchenPending=true
+ try{
+ const response=await fetch('/api/workspace?feed=1',{cache:'no-store'})
+ if(!response.ok)throw Error()
+ const payload=await response.json()
+ if(!Array.isArray(payload.state?.recipes)||!Array.isArray(payload.state?.items))throw Error()
+ const access=await api()
+ if(access.userId!==account.userId){location.reload();return}
+ kitchenState=payload.state;kitchenError=false
+ }catch{kitchenState=null;kitchenError=true}
+ finally{kitchenPending=false;if(!busy&&!$('dlg').open&&view===4)render()}
+}
+function kitchenPanel(){
+ if(!account)return ''
+ const link='<a href="https://feed.jesicat.online/vault">Open Recipe Vault ↗</a>'
+ if(!kitchenState)return card('Private Feed kitchen',(kitchenError?'Kitchen unavailable.':'Loading kitchen…')+row(link+btn('Refresh kitchen',fetchKitchen)))
+ const names=new Map(kitchenState.items.map(i=>[i.id,i.name]))
+ return card('Feed recipes · '+kitchenState.recipes.length,row(link+btn('Refresh kitchen',fetchKitchen))+
+ kitchenState.recipes.map(recipe=>fold(recipe.name,'<p>'+esc(recipe.summary)+'</p><p>'+esc(recipe.servings)+' servings</p><ul>'+recipe.ingredients.map(l=>'<li>'+esc([l.quantity,l.unit,names.get(l.itemId)].join(' '))+'</li>').join('')+'</ul><ol>'+recipe.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
+ btn('Plan from Feed',()=>edit('Plan '+recipe.name,[['Servings',1,'number',true]],([n])=>{if(+n>0)add({kind:'Plan meal',name:recipe.name,feedId:recipe.id,portions:+n,note:n+' servings'})})))).join('')+
+ fold('Kitchen stock · '+kitchenState.lots.length,kitchenState.lots.map(l=>'<p>'+esc([names.get(l.itemId),l.quantity,l.unit,l.location,l.date].join(' · '))+'</p>').join('')||'No lots recorded.'))
+}
 function food(){
  let c=data.config,r=get(day),[a,b,p,f,g]=c.targets,goals=[target(day),p,f,(Number(target(day))-4*p-9*f)/4||'—',g],meals=r.items.filter(i=>i.values),list=Object.keys(c.food)
  return card('Feed · '+(strength(day).length?'Strength':'Regular')+' day','<strong>'+target(day)+' kcal</strong> planned'+metrics.map((x,j)=>{let known=meals.filter(i=>i.values[j]!==''),sum=known.reduce((s,i)=>s+Number(i.values[j]),0);return row('<span>'+x+'</span><b>'+(known.length?Math.round(sum*10)/10:'?')+(known.length<meals.length?' + ?':'')+' / '+goals[j]+'</b>')}).join('')+'<small>Personal estimates. ? means missing. Enter label totals for the whole portion.</small>'+row(['Breakfast','Dinner','Snack','Plan meal'].map(x=>btn(x,()=>edit(x,[['Recipe',list[0],[...list,'Other']],['Portion or description'],...(x==='Plan meal'?[]:metrics.map(y=>[y,'','number']))],([name,note,...values])=>add({kind:x,name,note,...(values.length?{values}:{})})))).join(''))+btn('Change targets',()=>edit('Daily estimates',['Regular kcal','Strength kcal','Protein g','Fat g','Fibre g'].map((x,i)=>[x,c.targets[i],'number',true]),v=>change(()=>c.targets=v.map(Number)))))+
- card('Meal prep',repeatMeal()+logPlan())+fold('Cookbook · '+list.length,btn('Add recipe',()=>edit('New recipe',[['Name','','text',true],['Ingredients and method','','area']],([n,v])=>{if(n&&!(n in c.food))change(()=>c.food[n]=v)}))+list.map(x=>fold(x,'<pre>'+esc(c.food[x])+'</pre>'+btn('Edit recipe',()=>edit(x,[['Ingredients, yield and instructions',c.food[x],'area']],([v])=>change(()=>c.food[x]=v))))).join(''))+fluids()+records(r.items)
+ kitchenPanel()+card('Meal prep',repeatMeal()+logPlan())+fold('Cookbook · '+list.length,btn('Add recipe',()=>edit('New recipe',[['Name','','text',true],['Ingredients and method','','area']],([n,v])=>{if(n&&!(n in c.food))change(()=>c.food[n]=v)}))+list.map(x=>fold(x,'<pre>'+esc(c.food[x])+'</pre>'+btn('Edit recipe',()=>edit(x,[['Ingredients, yield and instructions',c.food[x],'area']],([v])=>change(()=>c.food[x]=v))))).join(''))+fluids()+records(r.items)
 }
 function fluids(){return card('Fluids · '+get(day).items.reduce((s,x)=>s+(x.ml||0),0)+' mL',row([250,500,0].map(n=>btn(n?'+'+n+' mL':'Other',()=>n?add({kind:'Water',name:n+' mL',ml:n}):edit('Drink',[['Type','Water'],['mL','','number',true]],([name,m])=>add({kind:name,name:m+' mL',ml:+m})))).join(''))+checks('Supplement',data.config.supp)+btn('Edit supplements',()=>listEdit('supp','Products and doses')))}
 function listEdit(k,title){let c=data.config;edit(title,[['One per line',(c[k]||[]).join('\n'),'area']],([v])=>change(()=>c[k]=lines(v)))}
@@ -169,16 +194,16 @@ function repeatMeal(){
  }))
 }
 function logPlan(){
- return get(day).items.filter(x=>x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>row(btn('Log planned · '+x.name,()=>edit(x.name,[['Meal','Breakfast',['Breakfast','Dinner','Snack']],['Portion',x.note],...metrics.map(y=>[y,'','number'])],([kind,note,...values])=>add({kind,name:x.name,values,note,planId:x.id}))))).join('')
+ return get(day).items.filter(x=>x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>row(btn('Log planned · '+x.name,()=>edit(x.name,[['Meal','Breakfast',['Breakfast','Dinner','Snack']],['Portion',x.note],...metrics.map(y=>[y,'','number'])],([kind,note,...values])=>add({kind,name:x.name,values,note,feedId:x.feedId,planId:x.id}))))).join('')
 }
 function render(){
  let opened=[...document.querySelectorAll('details[open] summary')].map(x=>x.textContent)
  actions=[];$('date').value=day
- $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i)day=today();render()},view===i)).join('')
+ $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i)day=today();render();if(i===4)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
  $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?train():view===4?food():view?week(view===2):
- card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+tasks()+brief()+
+ card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Manual review · no inbox sync</small>')+records(get(day).items)
  document.querySelectorAll('details').forEach(d=>{if(opened.includes(d.firstElementChild.textContent)||view===5&&d.firstElementChild.textContent.startsWith('Quest ·'))d.open=true})
 }
