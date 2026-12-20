@@ -35,3 +35,25 @@ test('Reset exports preserve unknown food values and zero separately',()=>{
  assert.equal(run('JSON.parse(JSON.stringify(data)).log[day].items[0].values[0]'),'0');
  assert.equal(run('JSON.parse(JSON.stringify(data)).log[day].items[0].values[1]'),'');
 });
+
+test('Meal totals scale metric units and preserve zero versus unknown',()=>{
+ const run=sandbox()
+ run("let recipe={servings:2,ingredients:[{itemId:'a',quantity:0.4,unit:'kg'}]},labels={a:{basis:100,unit:'g',values:['125','0','','10','2','1.25']}}")
+ assert.equal(run("JSON.stringify(calculate(recipe,1,labels))"),'["250","0","","20","4","2.5"]')
+ assert.ok(run("calculate(recipe,1,{}).every(v=>v==='')"))
+ assert.ok(run("calculate(recipe,1,{a:{...labels.a,unit:'mL'}}).every(v=>v==='')"))
+})
+test('Groceries combine plans and subtract only available amounts',()=>{
+ const run=sandbox()
+ run(`let line={itemId:'a',quantity:500,unit:'mL'},lot={...line,id:'lot',quantity:1,unit:'L'}
+ let kitchen={recipes:[{id:'r',servings:2,ingredients:[line]}],items:[{id:'a',name:'Milk'}],lots:[lot,{...lot,id:'bad',questionable:true},{...lot,id:'past',date:'2026-12-19'}],plans:[{status:'planned',allocations:[{lotId:'lot',quantity:0.6}]}]}
+ let p={kind:'Plan meal',date:'2026-12-21',feedId:'r',portions:1,id:'a'}
+ let result=shopping([p,{...p,id:'b'},{...p,id:'c'},{planId:'c'},{...p,id:'d',date:'2026-12-19'},{...p,id:'e',feedId:'gone'}],kitchen,'2026-12-20')`)
+ assert.equal(run('result.rows[0].buy'),100)
+ assert.equal(run('result.skipped'),1)
+ assert.equal(run('result.rows[0].uses'),2)
+})
+test('Sets on the same date stay with their selected workout',()=>{
+ const run=sandbox()
+ assert.equal(run("setSummary('A','Row ×2',[{date:day,kind:'Set A'},{date:day,kind:'Set C'}])"),'1 / 2 logged')
+})

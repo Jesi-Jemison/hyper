@@ -25,7 +25,7 @@ async function openApp(){
  if(location.protocol!=='file:'){let a=await api();if(a.mode==='account'){account=a;data=a.data.user_preferences[0]?.life_reset_v1||data}else if(a.mode!=='device')throw Error('Unknown account mode')}
  if(!account)data=JSON.parse(localStorage.getItem(key)||'null')||data
  if(!valid(data))throw Error('Unexpected record format');if(data.timer)day=data.timer.day
- ready=true;render();status();if(view===4)void fetchKitchen();else void loadAgenda()
+ ready=true;render();status();if(view===4||view===1)void fetchKitchen();else void loadAgenda()
  }catch(e){$('msg').textContent='Cannot load records. '+e.message}
 }
 async function change(fn){
@@ -61,11 +61,14 @@ function valid(x){
  if(!obj(x.weeks)||!Object.entries(x.weeks).every(([d,v])=>date(d)&&slots(v))||!obj(x.log))return false
  if(x.timer&&(!date(x.timer.day)||typeof x.timer.label!=='string'||![x.timer.ms,x.timer.start,x.timer.limit].every(num)))return false
  if(JSON.stringify(x).length>2000000||JSON.stringify(x).match(/"(?:__proto__|constructor|prototype)"\s*:/))return false
+ if(x.labels&&(!obj(x.labels)||!Object.values(x.labels).every(a=>num(a.basis)&&a.basis>0&&['g','mL','count'].includes(a.unit)&&strings(a.values)&&a.values.length===6&&a.values.every(v=>v===''||num(+v)))))return false
+ if(x.cart&&(!obj(x.cart)||!Object.values(x.cart).every(v=>typeof v==='boolean')))return false
  let ids=new Set()
  for(let [d,r] of Object.entries(x.log)){
  if(!date(d)||!obj(r.checks)||!strings(Object.values(r.checks))||!strings(r.tasks??[])||!strings(r.extra??[])||!Array.isArray(r.items))return false
  for(let i of r.items){
  if(!obj(i)||!i.id||typeof i.id!=='string'||ids.has(i.id)||typeof i.kind!=='string'||typeof i.name!=='string'||!num(i.ml??0)||!num(i.seconds??0))return false
+ if(i.feedId&&i.kind==='Plan meal'&&(!num(i.portions)||!i.portions))return false
  if(i.exercise&&typeof i.at!=='string')return false
  if(i.kind==='Practice'&&!num(Number(i.reps)))return false
  if(i.values&&(!Array.isArray(i.values)||i.values.length!==5||!i.values.every(v=>v===''||num(Number(v)))))return false
@@ -89,7 +92,7 @@ async function refresh(){
  if(account&&a.revision!==account.revision){
  let fresh=a.data.user_preferences[0]?.life_reset_v1
  if(!valid(fresh)||$('dlg').open){$('msg').textContent='Workspace changed. Reload before editing.';return}
- account=a;data=fresh;kitchenState=null;agenda=null;render();if(view===4)void fetchKitchen();else void loadAgenda();status()
+ account=a;data=fresh;kitchenState=null;agenda=null;render();if(view===4||view===1)void fetchKitchen();else void loadAgenda();status()
  }
  }catch{if(account){document.body.replaceChildren();location.reload();return}$('msg').textContent='Unable to refresh. Check your connection.'}
  finally{lock(false)}
@@ -115,8 +118,8 @@ function train(){
  let c=data.config,h=allLogs(),active=strength(day)
  return card('Lift · '+(active.join(' + ')||'Flexible day'),'<small>Use comfortable ranges and controlled reps. Reduce sets as needed. Confirm equipment before starting.</small>'+schedule())+
  [...new Set([...active,...ABC])].map(k=>fold('Workout '+k,c.work[k].map(x=>{
- let sets=h.filter(a=>a.exercise===x&&a.date<=day),prev=sets.filter(a=>a.date<day).sort((a,b)=>b.at.localeCompare(a.at))[0]
- return row('<span>'+esc(x)+'<br><small>'+sets.filter(a=>a.date===day).length+' logged'+(prev?' · Last '+esc(prev.name):'')+'</small></span>'+btn('+ Set',()=>edit(x,[['Weight kg',sets[0]?.kg,'number'],['Reps','','number',true],['Reps in reserve','','number'],['Quality, discomfort, settings or substitution']],([kg,reps,rir,note])=>{if(+reps>0)add({kind:'Set '+k,exercise:x,name:(kg?kg+' kg':'Unweighted')+' × '+reps,kg,reps,rir,note})})))
+ let sets=h.filter(a=>a.exercise===x&&a.date<=day).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at)),prev=sets.find(a=>a.date<day)
+ return row('<span>'+esc(x)+'<br><small>'+setSummary(k,x,sets)+(prev?' · Last '+esc(prev.name):'')+'</small></span>'+btn('+ Set',()=>edit(x,[['Weight kg',sets[0]?.kg,'number'],['Reps','','number',true],['Reps in reserve','','number'],['Quality, discomfort, settings or substitution']],([kg,reps,rir,note])=>{if(+reps>0)add({kind:'Set '+k,exercise:x,name:(kg?kg+' kg':'Unweighted')+' × '+reps,kg,reps,rir,note})})))
  }).join('')+btn('Edit exercises',()=>edit('One per line',[['Programme',c.work[k].join('\n'),'area']],([v])=>change(()=>c.work[k]=lines(v)))))).join('')+
  card('Wellness',btn('Log activity',()=>edit('Manual entry',[['Activity','','text',true],['Minutes','','number',true],['Recovery notes']],([name,m,note])=>add({kind:'Activity',name,seconds:m*60,note})))+' '+btn('Assessment',()=>edit('Baseline',[['Movement or test','','text',true],['Result and side'],['Evidence','Self',['Self','Logged','Video','Professional']]],([name,note,evidence])=>add({kind:'Baseline',name,note,evidence}))))+performance()+records(get(day).items)
 }
@@ -151,7 +154,7 @@ function visits(){
  const now=day===today()?new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Australia/Sydney',hourCycle:'h23'}).format(new Date()):'00:00'
  let upcoming=agenda.visits.filter(x=>x.date>=day&&x.date<shift(day,7)&&(x.date!==day||(x.end||x.start)>=now)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
  return card('Habitat · next 7 days','<small>'+agenda.count+' active listings · '+agenda.favourites+' favourites · '+upcoming.length+' scheduled times</small>'+
- (upcoming.length?upcoming.slice(0,8).map(x=>'<p><b>'+esc(x.date+' · '+x.start+'–'+x.end)+'</b><br>'+esc((x.favourite?'★ ':'')+x.address+' · '+x.intention)+'</p>').join(''):'<p>No scheduled inspections in this window.</p>')+
+ (upcoming.length?upcoming.map(x=>'<p><b>'+esc(x.date+' · '+x.start+'–'+x.end)+'</b><br>'+esc((x.favourite?'★ ':'')+x.address+' · '+x.intention)+'</p>').join(''):'<p>No scheduled inspections in this window.</p>')+
  fold('Application stages · '+agenda.applications.length,agenda.applications.map(p=>'<p>'+esc(p.address+' · '+p.stage)+'</p>').join(''))+
  row('<a href="https://habitat.jesicat.online">Inspection planner</a>'+btn('Refresh listings',loadAgenda)))
 }
@@ -168,7 +171,94 @@ async function fetchKitchen(){
  if(access.userId!==account.userId){location.reload();return}
  kitchenState=payload.state;kitchenError=false
  }catch{kitchenState=null;kitchenError=true}
- finally{kitchenPending=false;if(!busy&&!$('dlg').open&&view===4)render()}
+ finally{kitchenPending=false;if(!busy&&!$('dlg').open&&(view===4||view===1))render()}
+}
+function standard(q,u){
+ const scale={kg:1000,L:1000,g:1,mL:1,count:1}
+ if(!Object.hasOwn(scale,u)||!Number.isFinite(+q)||+q<0)throw Error('Check ingredient units and quantities.')
+ return [Number(q)*scale[u],u==='kg'?'g':u==='L'?'mL':u]
+}
+const round2=n=>Math.round(n*100)/100
+function portions(recipe,n){
+ if(!(recipe.servings>0&&n>0))throw Error('Missing serving size.')
+ return recipe.ingredients.map(l=>{
+  const [qty,unit]=standard(l.quantity,l.unit)
+  return {id:l.itemId,qty:qty*n/recipe.servings,unit}
+ })
+}
+function calculate(recipe,n,labels){
+ const lines=portions(recipe,n)
+ return [...metrics,'Cost'].map((_,j)=>{
+  if(!lines.length)return ''
+  let total=0
+  for(const l of lines){
+   const a=labels?.[l.id]
+   if(!a||a.unit!==l.unit||!(a.basis>0)||a.values[j]===''||!Number.isFinite(+a.values[j]))return ''
+   total+=l.qty/a.basis*Number(a.values[j])
+  }
+  return String(round2(total))
+ })
+}
+function labelEditor(recipe){
+ const ingredients=[...new Set(recipe.ingredients.map(x=>x.itemId))]
+ const values=calculate(recipe,1,data.labels)
+ return fold('Nutrition & cost per serving', [...metrics,'AUD'].map((x,j)=>row('<span>'+x+'</span><b>'+esc(values[j]||'?')+'</b>')).join('')+
+ '<small>Enter the label totals and price for the same quantity. Leave unknown fields blank. Totals cover listed ingredients only.</small>'+
+ ingredients.map(id=>{
+ const item=kitchenState.items.find(x=>x.id===id)
+ if(!item)return '<p>Ingredient unavailable</p>'
+ const unit=standard(1,item.unit)[1],a=data.labels?.[id]
+ return row(btn((a?'Edit · ':'Label · ')+item.name,()=>edit(item.name,[['Quantity in '+unit,a?.basis||(unit==='count'?1:100),'number',true],...[...metrics,'Price AUD'].map((x,i)=>[x,a?.values[i]??'','number']),['Source or product',a?.source]],([basis,...v])=>{
+ if(!(Number(basis)>0)){$('msg').textContent='Use a positive quantity.';return}
+ const source=v.pop()
+ change(()=>{data.labels??={};data.labels[id]={basis:+basis,unit,values:v,source,at:new Date().toISOString()}})
+ })))
+ }).join(''))
+}
+function shopping(entries,kitchen,asOf){
+ const bought=new Set(entries.map(e=>e.planId).filter(Boolean)),needs=new Map()
+ let skipped=0
+ for(let p of entries){
+  if(p.kind!=='Plan meal'||bought.has(p.id)||p.date<asOf)continue
+  const recipe=kitchen.recipes.find(x=>x.id===p.feedId)
+  if(!recipe?.ingredients.length||!p.portions){skipped++;continue}
+  for(const l of portions(recipe,p.portions)){
+   const key=JSON.stringify([l.id,l.unit])
+   let need=needs.get(key)||{...l,key,qty:0,stock:0,uses:0}
+   need.qty+=l.qty;need.uses++;needs.set(key,need)
+  }
+ }
+ for(let lot of kitchen.lots){
+  if(lot.questionable||lot.date&&lot.date<asOf)continue
+  let reserved=kitchen.plans.filter(p=>p.status==='planned').flatMap(p=>p.allocations||[]).filter(a=>a.lotId===lot.id).reduce((n,a)=>n+Number(a.quantity),0)
+  const [q,u]=standard(Math.max(0,lot.quantity-reserved),lot.unit)
+  const need=needs.get(JSON.stringify([lot.itemId,u]))
+  if(need)need.stock+=q
+ }
+ return {skipped,rows:[...needs.values()].map(l=>({...l,name:kitchen.items.find(x=>x.id===l.id)?.name||'Missing ingredient',buy:round2(Math.max(0,l.qty-l.stock))}))}
+}
+function groceryPanel(entries){
+ if(!account)return ''
+ if(!kitchenState)return card('Weekly groceries',kitchenError?btn('Retry kitchen',fetchKitchen):'Loading stock…')
+ const start=monday(day),{skipped,rows}=shopping(entries,kitchenState,today())
+ const missing=rows.filter(x=>x.buy>0)
+ return card('Weekly groceries · '+missing.length,'<small>Remaining Feed meals this week. Reserved, flagged and past-date stock excluded. Check dates before use. Ticks do not change inventory.</small>'+
+ (skipped?'<p>'+skipped+' plans need manual ingredients.</p>':'')+
+ (rows.length?rows.map(x=>{
+ const key=JSON.stringify([start,x.key,x.buy]),done=data.cart?.[key]===true
+ return row(x.buy?btn((done?'✓ ':'○ ')+x.name+' · '+x.buy+' '+x.unit,()=>change(()=>{data.cart??={};data.cart[key]=!done}),done,'task'):'<b>'+esc(x.name)+' · in stock</b>')+
+ '<small>'+esc(round2(x.qty)+' '+x.unit+' needed · '+round2(x.stock)+' available')+'</small>'
+ }).join(''):'<p>Choose Plan from Feed on a recipe to calculate ingredients.</p>')+
+ row(btn('Refresh stock',fetchKitchen)+btn('Plan meals',()=>{view=4;render();void fetchKitchen()})))
+}
+function estimates(x){
+ const recipe=kitchenState?.recipes.find(r=>r.id===x.feedId)
+ return recipe?calculate(recipe,x.portions,data.labels):[]
+}
+function setSummary(k,x,sets){
+ const target=Number(x.match(/×\s*(\d+)\s*$/)?.[1]||0)
+ const logged=sets.filter(a=>a.date===day&&a.kind==='Set '+k).length
+ return (target&&logged>=target?'✓ ':'')+logged+(target?' / '+target:'')+' logged'
 }
 function kitchenPanel(){
  if(!account)return ''
@@ -177,7 +267,7 @@ function kitchenPanel(){
  const names=new Map(kitchenState.items.map(i=>[i.id,i.name]))
  return card('Feed recipes · '+kitchenState.recipes.length,row(link+btn('Refresh kitchen',fetchKitchen))+
  kitchenState.recipes.map(recipe=>fold(recipe.name,'<p>'+esc(recipe.summary)+'</p><p>'+esc(recipe.servings)+' servings</p><ul>'+recipe.ingredients.map(l=>'<li>'+esc([l.quantity,l.unit,names.get(l.itemId)].join(' '))+'</li>').join('')+'</ul><ol>'+recipe.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
- btn('Plan from Feed',()=>edit('Plan '+recipe.name,[['Servings',1,'number',true]],([n])=>{if(+n>0)add({kind:'Plan meal',name:recipe.name,feedId:recipe.id,portions:+n,note:n+' servings'})})))).join('')+
+ labelEditor(recipe)+btn('Plan from Feed',()=>edit('Plan '+recipe.name,[['Servings',1,'number',true]],([n])=>{if(+n>0)add({kind:'Plan meal',name:recipe.name,feedId:recipe.id,portions:+n,note:n+' servings'})})))).join('')+
  fold('Kitchen stock · '+kitchenState.lots.length,kitchenState.lots.map(l=>'<p>'+esc([names.get(l.itemId),l.quantity,l.unit,l.location,l.date].join(' · '))+'</p>').join('')||'No lots recorded.'))
 }
 function food(){
@@ -190,7 +280,7 @@ function listEdit(k,title){let c=data.config;edit(title,[['One per line',(c[k]||
 function tasks(){let r=get(day);return card('My day',checks('Priority',r.tasks||[])+checks('Moved',r.extra||[])+'<pre>'+esc(r.notes)+'</pre>'+btn('Plan day',()=>edit('Daily brief',[['Top priorities',(r.tasks||[]).join('\n'),'area'],['Appointments, blockers and tomorrow',r.notes,'area']],([v,n])=>change(d=>{d.tasks=lines(v);d.notes=n})))+' '+btn('Schedule settings',()=>edit('Work, commute and sleep',[['Protected hours and time budgets',data.config.hours,'area']],([v])=>change(()=>data.config.hours=v)))+'<pre>'+esc(data.config.hours)+'</pre>')}
 function week(review){
  let days=names.map((n,i)=>shift(monday(day),i)),h=allLogs(),entries=h.filter(x=>days.includes(x.date))
- return card('Week of '+days[0],row(btn('Previous week',()=>{day=shift(day,-7);render()})+btn('Next week',()=>{day=shift(day,7);render()}))+'<b>'+Object.keys(data.xp||{}).length*5+' lifetime XP</b><p>5 each for routine, meal, assessment and recovery logs, once daily per category.</p>'+days.map((d,i)=>{let r=get(d),done=Object.values(r.checks).filter(v=>v==='✓').length;return row(btn(names[i],()=>{day=d;view=0;render()},day===d)+'<span>'+esc(strength(d).join(' + ')||'Flexible')+' · '+target(d)+' kcal<br><small>'+done+' done · '+r.items.length+' logs '+esc(r.items.filter(x=>x.kind==='Plan meal').map(x=>x.name).join(', '))+'</small></span>')}).join('')+schedule())+(review?card('Weekly review','<strong>'+entries.filter(x=>x.exercise).length+'</strong> sets · '+Math.round(entries.reduce((s,x)=>s+(x.seconds||0),0)/60)+' activity minutes<p>Stacks count once.</p>'+btn('Export history',backup))+trends(days)+performance()+records(h):tasks()+card('Meal prep',repeatMeal()+entries.filter(x=>x.kind==='Plan meal').map(x=>'<p>'+esc(x.date+' · '+x.name)+'</p><small>'+esc(data.config.food[x.name])+'</small>').join('')+checks('Shopping',data.config.shopping||[])+btn('Edit groceries',()=>listEdit('shopping','Grocery list'))))
+ return card('Week of '+days[0],row(btn('Previous week',()=>{day=shift(day,-7);render()})+btn('Next week',()=>{day=shift(day,7);render()}))+'<b>'+Object.keys(data.xp||{}).length*5+' lifetime XP</b><p>5 each for routine, meal, assessment and recovery logs, once daily per category.</p>'+days.map((d,i)=>{let r=get(d),done=Object.values(r.checks).filter(v=>v==='✓').length;return row(btn(names[i],()=>{day=d;view=0;render()},day===d)+'<span>'+esc(strength(d).join(' + ')||'Flexible')+' · '+target(d)+' kcal<br><small>'+done+' done · '+r.items.length+' logs '+esc(r.items.filter(x=>x.kind==='Plan meal').map(x=>x.name).join(', '))+'</small></span>')}).join('')+schedule())+(review?card('Weekly review','<strong>'+entries.filter(x=>x.exercise).length+'</strong> sets · '+Math.round(entries.reduce((s,x)=>s+(x.seconds||0),0)/60)+' activity minutes<p>Stacks count once.</p>'+btn('Export history',backup))+trends(days)+performance()+records(h):tasks()+groceryPanel(entries)+card('Meal prep',repeatMeal()+entries.filter(x=>x.kind==='Plan meal').map(x=>'<p>'+esc(x.date+' · '+x.name)+'</p><small>'+esc(data.config.food[x.name])+'</small>').join('')+checks('Shopping',data.config.shopping||[])+btn('Edit groceries',()=>listEdit('shopping','Grocery list'))))
 }
 function brief(){
  const r=get(day),tomorrow=get(shift(day,1))
@@ -227,12 +317,12 @@ function repeatMeal(){
  }))
 }
 function logPlan(){
- return get(day).items.filter(x=>x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>row(btn('Log planned · '+x.name,()=>edit(x.name,[['Meal','Breakfast',['Breakfast','Dinner','Snack']],['Portion',x.note],...metrics.map(y=>[y,'','number'])],([kind,note,...values])=>add({kind,name:x.name,values,note,feedId:x.feedId,planId:x.id}))))).join('')
+ return get(day).items.filter(x=>x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>row(btn('Log planned · '+x.name,()=>edit(x.name,[['Meal','Breakfast',['Breakfast','Dinner','Snack']],['Portion',x.note],...metrics.map((y,j)=>[y,estimates(x)[j]??'','number'])],([kind,note,...values])=>add({kind,name:x.name,values,note,feedId:x.feedId,planId:x.id}))))).join('')
 }
 function render(){
  let opened=[...document.querySelectorAll('details[open] summary')].map(x=>x.textContent)
  actions=[];$('date').value=day
- $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4)void fetchKitchen()},view===i)).join('')
+ $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
  $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?train():view===4?food():view?week(view===2):
