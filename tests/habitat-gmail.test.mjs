@@ -19,3 +19,13 @@ test('checks exact mailbox and skips processed message IDs, reads approved metad
  assert.equal(res.status,200);assert.equal(res.body.items.length,1);assert.equal(res.body.items[0].records.length,1);assert(!calls.some(u=>u.includes('/seen?')||u.includes('bad?format=full')));
  assert(!JSON.stringify(res).includes(env.HABITAT_GMAIL_REFRESH_TOKEN));
 });
+
+test('HTML-only alert tables expose text facts but never link targets, scripts or tracking attributes',async()=>{
+ const {visibleAlertText}=await import('../lib/habitat-gmail.mjs');
+ const input='<html><head><style>.x{display:none}</style></head><body><script>$900 per week 12 Evil Street, Sydney 2 beds 1 bath</script><table><tr><td><a href="https://tracker.example/secret">$750 per week</a></td></tr><tr><td>15/38-40 Sample Street, Peakhurst</td></tr><tr><td>2</td><td>beds</td><td>2</td><td>baths</td><td>1</td><td>car</td></tr></table><table><tr><td>$650&nbsp;per week</td></tr><tr><td>14/69 Example Street, Rockdale</td></tr><tr><td>2</td><td>beds</td><td>1</td><td>bath</td></tr></table></body></html>';
+ const text=visibleAlertText(input),rows=alertCandidates(text);
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows.map(r=>[r.rent,r.beds,r.baths,r.parking]),[[750,2,2,1],[650,2,1,null]]);
+ assert(!text.includes('tracker.example'));assert(!text.includes('Evil Street'));assert(rows.every(r=>!r.url));
+ assert.equal(alertCandidates('$750 per week text with no real property 2 beds 1 bath').length,0);
+});
