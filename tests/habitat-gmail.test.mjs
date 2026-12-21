@@ -29,3 +29,10 @@ test('HTML-only alert tables expose text facts but never link targets, scripts o
  assert(!text.includes('tracker.example'));assert(!text.includes('Evil Street'));assert(rows.every(r=>!r.url));
  assert.equal(alertCandidates('$750 per week text with no real property 2 beds 1 bath').length,0);
 });
+
+test('featured home subject yields review-only address, never fabricated listing facts',async()=>{
+ const {singleListingCandidate}=await import('../lib/habitat-gmail.mjs');
+ const rows=singleListingCandidate('7/20 Example Road, Miranda NSW 2228 nsw: For rent','noreply@domain.com.au');
+ assert.equal(rows.length,1);assert.equal(rows[0].address,'7/20 Example Road, Miranda, NSW 2228');assert.equal(rows[0].rent,null);assert.equal(rows[0].beds,null);assert.equal(rows[0].listingStatus,'Review');assert.equal(rows[0].url,'');
+ assert.deepEqual(singleListingCandidate('7/20 Example Road, Miranda NSW 2228 nsw: For rent','unknown@example.com'),[]);assert.deepEqual(singleListingCandidate('Status change on 7/20 Example Road, Miranda NSW 2228','noreply@domain.com.au'),[]);
+});
