@@ -37,9 +37,9 @@ Scoped shared-account adapter for Play With: verified Hyper session, owner-scope
 
 See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private configuration is separate. Initial signed-in read and save verified. Follow-up includes repeated plans, training charts and Lift modes. Still open: physical device handoff, typed records, Feed kitchen link and deeper assessments.
 
-## 28 December daily execution sprint (in progress, not released)
+## 28 December daily execution sprint (code and synthetic acceptance, release gated)
 
 - Isolated branch: `sprint/hyper-daily-work-20261228`, based on `00c3b94279ffc5d4935a8b7ca9fd26a639402790`.
-- Implemented preliminary P0: account hydration gate and retry, grouped Sydney-day project priorities, existing completion/reopen path, checkpoint evidence and Resume Pack identifiers, stale record edit/delete/move guard and serialized client writes.
-- Unit tests, lint (existing Bullet hook warning only), types and production build pass. Browser, protected preview, real-account/device, backup UI and Life Reset acceptance remain open; do not merge or deploy until approved.
-- Next: run the synthetic browser journeys in the [sprint checkpoint](docs/DAILY_EXECUTION_SPRINT_2026-12-28.md), then P1 mobile accessibility and Life Reset verification. No shared interfaces or owner records changed.
+- Implemented P0 workflow and P1 Life Reset/client accessibility changes: account hydration gate and retry, grouped Sydney-day project priorities, existing completion/reopen path, checkpoint evidence and Resume Pack identifiers, stale record edit/delete/move guard and serialized client writes.
+- 133 Node tests; successful local synthetic browser checks on Command Centre, backup and Life Reset at 320/390/430/768/1440 widths. Protected preview and independent authenticated account/physical-device acceptance remain open.
+- Next: obtain authenticated protected preview, review with owner, confirm backup and rollback receipt; do not merge/publish before explicit approval. Repeat the browser scripts in the [sprint checkpoint](docs/DAILY_EXECUTION_SPRINT_2026-12-28.md). No shared interfaces or owner records changed.

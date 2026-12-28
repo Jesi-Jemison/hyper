@@ -4,51 +4,62 @@
 body[aria-busy=true] #msg{position:fixed;top:12px;right:12px;background:#181c24;padding:12px;border:1px solid;border-radius:12px;z-index:10}body[aria-busy=true] main{opacity:.65}
 </style>
 <header><div><b>HYPER / DAILY</b><h1>Life Reset</h1></div><input aria-label="Selected date" id=date type=date></header>
-<div id=msg role=status>Opening…</div><nav id=nav></nav><div id=timer></div><main id=main></main>
+<div id=msg role=status>Opening…</div><button id=reloadRecords hidden onclick="location.reload()">Reload records</button><nav id=nav></nav><div id=timer></div><main id=main></main>
 <footer><a target="_top" href="https://lift-weld-ten.vercel.app">Lift studio</a> <a target="_top" href="https://hyper.jesicat.online/settings">Hyper account</a> <a href="https://feed.jesicat.online">Feed kitchen</a> <button onclick="backup()">Export JSON</button><details><summary>Restore or set up</summary>Import a trusted Life Reset JSON file. Export first. Browser copies are unencrypted and visible to anyone using this browser profile.<input type=file accept=".json" onchange="restore(this)"></details></footer>
 <dialog id=dlg><form id=form></form></dialog>
 <script>
 const seed={"am":["Water","Breakfast","Review priorities"],"pm":["Review tomorrow","Prepare for sleep"],"days":[0,2,4],"targets":[0,0,0,0,0],"supp":[],"work":{"A":["Hip thrust","Leg curl","Dead bug"],"B":["Leg press","Seated row"],"C":["Chest press","Push-up"]},"food":{"Custom meal":"Edit your ingredients or import your private setup."}}
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Sydney'}).format(new Date()),shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),monday=d=>shift(d,-((new Date(d).getUTCDay()+6)%7)),names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],ABC=['A','B','C'],metrics=['kcal','Protein g','Fat g','Carbs g','Fibre g'],key='hyper.reset.v1'
-let data={version:1,config:seed,log:{},weeks:{}},account=null,day=today(),view=({train:3,adventure:5,data:6,feed:4})[new URLSearchParams(location.search).get('mode')]||0,mini=false,busy=false,ready=false,actions=[]
+let data={version:1,config:seed,log:{},weeks:{}},account=null,day=today(),view=({train:3,adventure:5,data:6,feed:4})[new URLSearchParams(location.search).get('mode')]||0,mini=false,busy=false,ready=false,reloadRequired=false,deviceSnapshot=null,actions=[]
 const get=d=>data.log[d]||{checks:{},items:[]},plan=d=>data.weeks[monday(d)]||data.config.days,index=d=>names.indexOf(names[(new Date(d).getUTCDay()+6)%7]),strength=d=>ABC.filter((k,i)=>plan(d)[i]===index(d)),target=d=>data.config.targets[strength(d).length?1:0]||'Unset'
-const btn=(label,fn,on=false,cls='')=>'<button class="'+cls+(on?' on':'')+'" onclick="run('+(actions.push(fn)-1)+')">'+esc(label)+'</button>',run=i=>{if(!busy)actions[i]()},card=(title,body)=>'<section><h2>'+esc(title)+'</h2>'+body+'</section>',fold=(title,body)=>'<details><summary>'+esc(title)+'</summary>'+body+'</details>',row=s=>'<div class=row>'+s+'</div>'
+const btn=(label,fn,on=false,cls='')=>'<button class="'+cls+(on?' on':'')+'" onclick="run('+(actions.push(fn)-1)+')">'+esc(label)+'</button>',run=i=>{if(ready&&!busy&&!reloadRequired)actions[i]?.()},card=(title,body)=>'<section><h2>'+esc(title)+'</h2>'+body+'</section>',fold=(title,body)=>'<details><summary>'+esc(title)+'</summary>'+body+'</details>',row=s=>'<div class=row>'+s+'</div>'
 function edit(title,fields,save){
  $('form').innerHTML='<h2>'+esc(title)+'</h2>'+fields.map(([label,val='',type='text',req=false],i)=>'<label>'+esc(label)+(Array.isArray(type)?'<select name=f'+i+'>'+type.map(x=>'<option '+(x===val?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':type==='area'?'<textarea name=f'+i+'>'+esc(val)+'</textarea>':'<input name=f'+i+' type='+type+' value="'+esc(val)+'" '+(type==='number'?'min=0 step=any ':'')+(req?'required':'')+'>')+'</label>').join('')+'<p><button class=on>Save</button> <button type=button onclick="$(\'dlg\').close()">Cancel</button></p>'
  $('form').onsubmit=e=>{e.preventDefault();let vals=[...new FormData(e.target).values()].map(x=>x.trim());$('dlg').close();save(vals)};$('dlg').showModal()
 }
-async function api(body){let r=await fetch('/api/workspace',{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});if(!r.ok)throw Error(r.status===409?'Workspace changed. Reload before editing.':r.status===401?'Sign in again.':'Account unavailable. Reload before editing.');return r.json()}
-function status(){ $('msg').textContent=account?'Private Hyper workspace · '+(account.email||'signed in'):'Device only · use a private browser profile and export regularly'}
+async function api(body){
+ try{let r=await fetch('/api/workspace',{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});if(!r.ok)throw Error(r.status===409?'Workspace changed. Reload before editing.':r.status===401?'Sign in again.':'Account unavailable. Reload before editing.');return await r.json()}
+ catch(e){let error=Error(e.message||'Account unavailable. Reload before editing.');error.recover=true;throw error}
+}
+function status(){ $('reloadRecords').hidden=true;$('msg').textContent=account?'Private Hyper workspace · '+(account.email||'signed in'):'Device only · use a private browser profile and export regularly'}
+function recover(message){reloadRequired=true;$('msg').textContent=message;$('reloadRecords').hidden=false;lock(true);if($('dlg').open)$('dlg').close()}
+function verifiedAccess(a){return a?.mode==='device'&&typeof a.configured==='boolean'||a?.mode==='account'&&typeof a.userId==='string'&&a.userId&&(a.revision===null||Number.isSafeInteger(a.revision)&&a.revision>=1)&&Array.isArray(a.data?.user_preferences)}
 async function openApp(){
  try{
- if(location.protocol!=='file:'){let a=await api();if(a.mode==='account'){account=a;data=a.data.user_preferences[0]?.life_reset_v1||data}else if(a.mode!=='device')throw Error('Unknown account mode')}
- if(!account)data=JSON.parse(localStorage.getItem(key)||'null')||data
+ if(location.protocol!=='file:'){let a=await api();if(!verifiedAccess(a))throw Error('Workspace access could not be verified.');if(a.mode==='account'){account=a;data=a.data.user_preferences[0]?.life_reset_v1||data}}
+ if(!account){deviceSnapshot=localStorage.getItem(key);data=JSON.parse(deviceSnapshot||'null')||data}
  if(!valid(data))throw Error('Unexpected record format');if(data.timer)day=data.timer.day
  ready=true;render();status();if(view===4||view===1)void fetchKitchen();else void loadAgenda()
- }catch(e){$('msg').textContent='Cannot load records. '+e.message}
+ }catch(e){recover('Cannot load records. '+e.message)}
 }
-async function change(fn){
- if(!ready||busy)return
+function awardCredits(date){
+ const r=data.log[date];if(!r)return
+ data.xp??={}
+ for(let [source,yes] of [['routine',Object.entries(r.checks).some(([k,v])=>v==='✓'&&/^(am|pm) /.test(k))],['meal',r.items.some(x=>x.values)],['assessment',r.items.some(x=>x.kind==='Baseline')],['recovery',r.items.some(x=>x.kind==='Activity'&&x.seconds>=60&&/meditation|stretch/i.test(x.name))]]){
+ if(yes)data.xp[date+'-'+source]??={day:date,source,version:1,points:5,at:new Date().toISOString()}
+ }
+}
+async function change(fn,creditDay=day){
+ if(!ready||busy||reloadRequired)return
  busy=true;lock(true);let old=structuredClone(data);$('msg').textContent='Saving…'
  try{
  let r=data.log[day]??=get(day);fn(r)
- if(data.log[day]===r){
- data.xp??={}
- for(let [source,yes] of [['routine',Object.entries(r.checks).some(([k,v])=>v==='✓'&&/^(am|pm) /.test(k))],['meal',r.items.some(x=>x.values)],['assessment',r.items.some(x=>x.kind==='Baseline')],['recovery',r.items.some(x=>x.kind==='Activity'&&x.seconds>=60&&/meditation|stretch/i.test(x.name))]]){
- if(yes)data.xp[day+'-'+source]??={day,source,version:1,points:5,at:new Date().toISOString()}
- }
- }
+ if(data.log[day]===r)awardCredits(creditDay)
  if(!valid(data))throw Error('Check values and dates. Your previous records are intact.')
  if(account){
  let next=structuredClone(account.data);next.user_preferences[0]??={id:crypto.randomUUID()};next.user_preferences[0].life_reset_v1=data
  await api({action:'write',userId:account.userId,revision:account.revision,data:next});account.data=next;account.revision=(account.revision||0)+1
- }else{if(localStorage.getItem(key)&&JSON.stringify(old)!==localStorage.getItem(key))throw Error('Another tab changed these records. Reload.');localStorage.setItem(key,JSON.stringify(data))}
+ }else{
+ if(location.protocol!=='file:'){let access=await api();if(!verifiedAccess(access)||access.mode!=='device'){data=old;reloadRequired=true;busy=false;document.body.style.visibility='hidden';location.reload();return}}
+ if(localStorage.getItem(key)!==deviceSnapshot){let error=Error('Another tab changed these records. Reload.');error.recover=true;throw error}
+ let next=JSON.stringify(data);localStorage.setItem(key,next);deviceSnapshot=next
+ }
  status()
- }catch(e){data=old;$('msg').textContent='Not saved. '+e.message}
- busy=false;lock(false);render()
+ }catch(e){data=old;if(e.recover)recover('Not saved. '+e.message+' Reload records before retrying.');else $('msg').textContent='Not saved. '+e.message}
+ finally{busy=false;lock(reloadRequired);render()}
 }
-function backup(){if(!ready||busy)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Reset-'+today()+'.json';a.click()}
+function backup(){if(!ready||busy||reloadRequired)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Reset-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function valid(x){
  try{
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
@@ -79,24 +90,25 @@ function valid(x){
  }catch{return false}
 }
 function lock(locked){
- for(let id of ['main','nav','timer','date'])$(id).inert=locked
- document.querySelector('footer').inert=locked
- document.body.setAttribute('aria-busy',String(locked))
+ for(let id of ['main','nav','timer','date','form'])if($(id))$(id).inert=locked
+ const footer=document.querySelector('footer');if(footer)footer.inert=locked
+ document.body.setAttribute('aria-busy',String(locked&&!reloadRequired))
 }
 async function refresh(){
- if(!ready||location.protocol==='file:')return
+ if(!ready||reloadRequired||location.protocol==='file:')return
  if(busy){await new Promise(resolve=>setTimeout(resolve,200));return refresh()}
- lock(true)
+ busy=true;lock(true)
  try{
- let a=await api()
- if(a.userId!==account?.userId||a.mode!==(account?'account':'device')){document.body.replaceChildren();location.reload();return}
+ let a=await api();if(!verifiedAccess(a))throw Error('Workspace access could not be verified.')
+ if(a.userId!==account?.userId||a.mode!==(account?'account':'device')){busy=false;document.body.replaceChildren();location.reload();return}
  if(account&&a.revision!==account.revision){
  let fresh=a.data.user_preferences[0]?.life_reset_v1
- if(!valid(fresh)||$('dlg').open){$('msg').textContent='Workspace changed. Reload before editing.';return}
+ if(fresh===undefined&&account.data.user_preferences[0]?.life_reset_v1===undefined)fresh=data
+ if(!valid(fresh)||$('dlg').open){recover('Workspace changed. Reload before editing.');return}
  account=a;data=fresh;kitchenState=null;agenda=null;render();if(view===4||view===1)void fetchKitchen();else void loadAgenda();status()
  }
- }catch{if(account){document.body.replaceChildren();location.reload();return}$('msg').textContent='Unable to refresh. Check your connection.'}
- finally{lock(false)}
+ }catch{if(account){busy=false;document.body.replaceChildren();location.reload();return}recover('Unable to verify device access. Reload records before editing.')}
+ finally{busy=false;lock(reloadRequired)}
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&account)document.body.style.visibility='hidden'
@@ -104,14 +116,14 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=true}})
-async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!valid(x)||!ready||busy)throw Error();if(confirm('Replace all Life Reset settings and logs with '+Object.keys(x.log).length+' days from this file? Export first.'))change(()=>data=x)}catch{$('msg').textContent='Invalid backup.'}el.value=''}
+async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!valid(x)||!ready||busy||reloadRequired)throw Error();if(confirm('Replace all Life Reset settings and logs with '+Object.keys(x.log).length+' days from this file? Export first.'))change(()=>data=x)}catch{$('msg').textContent='Invalid backup.'}el.value=''}
 function add(item){change(r=>r.items.push({...item,id:crypto.randomUUID(),at:new Date().toISOString()}))}
 function checks(group,list){return list.map(x=>{let k=group+' / '+x,v=get(day).checks[k];return row(btn((v||'○')+'  '+x,()=>change(r=>r.checks[k]=v==='✓'?'':'✓'),v==='✓','task')+btn('Edit',()=>edit(x,[['Status',v,['Open','✓','Partial','Skip']],['Move to another date','','date']],([s,d])=>change(r=>{r.checks[k]=d?'Moved':s==='Open'?'':s;if(d)(data.log[d]??=get(d)).extra=[...(get(d).extra||[]),x]}))))}).join('')}
 function schedule(){return ABC.map((k,i)=>row('<span>Strength '+k+'</span>'+btn(names[plan(day)[i]]||'Rest week',()=>edit('Strength '+k,[['Day',names[plan(day)[i]]||'Rest week',[...names,'Rest week']]],([x])=>change(()=>{let p=[...plan(day)];p[i]=names.indexOf(x);data.weeks[monday(day)]=p}))))).join('')}
 const elapsed=t=>t.ms+(t.start?Math.max(0,Date.now()-t.start):0)
 function clock(){let t=data.timer;if(!t||!$('clock'))return;let n=Math.floor(elapsed(t)/1000),s=t.limit?Math.max(0,t.limit-n):n;$('clock').textContent=t.limit&&s===0?'Time up':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 setInterval(clock,500)
-function timers(){let t=data.timer;if(t)return card(t.label+' · '+t.day,row('<strong id=clock></strong>'+btn(t.start?'Pause':'Resume',()=>change(()=>{t.ms=elapsed(t);t.start=t.start?0:Date.now()}))+btn('Finish',()=>change(()=>{let seconds=Math.round(elapsed(t)/1000);(data.log[t.day]??=get(t.day)).items.push({kind:'Activity',name:t.label,activities:t.label.split(',').map(x=>x.trim()),seconds,partial:seconds<t.limit,id:crypto.randomUUID()});delete data.timer}),true)))
+function timers(){let t=data.timer;if(t)return card(t.label+' · '+t.day,row('<strong id=clock></strong>'+btn(t.start?'Pause':'Resume',()=>change(()=>{t.ms=elapsed(t);t.start=t.start?0:Date.now()}))+btn('Finish',()=>change(()=>{let seconds=Math.round(elapsed(t)/1000);(data.log[t.day]??=get(t.day)).items.push({kind:'Activity',name:t.label,activities:t.label.split(',').map(x=>x.trim()),seconds,partial:seconds<t.limit,id:crypto.randomUUID()});delete data.timer},t.day),true)))
  return fold('Start a timer',row([["Stretching",10],["Meditation, Acupressure mat",20],["Cardio",20],["Rest",1],["Sauna",20],["Vibration plate",20],["Custom",0]].map(([x,n])=>btn(x,()=>edit('Activity stack',[['Activities, comma separated',x,'text',true],['Minutes · 0 for stopwatch',n,'number']],([label,m])=>change(()=>data.timer={label,day,start:Date.now(),limit:+m*60,ms:0})))).join('')))}
 
 function allLogs(){return Object.keys(data.log).sort().reverse().flatMap(d=>get(d).items.map(i=>({...i,date:d})))}
@@ -406,6 +418,6 @@ function render(){
  if($('recipeSearch'))filterRecipes(recipeQuery)
  document.querySelectorAll('details').forEach(d=>{if(opened.includes(d.firstElementChild.textContent)||view===5&&d.firstElementChild.textContent.startsWith('Quest ·'))d.open=true})
 }
-$('date').onchange=e=>{if(ready&&!busy&&e.target.value){day=e.target.value;render()}}
+$('date').onchange=e=>{if(ready&&!busy&&!reloadRequired&&e.target.value){day=e.target.value;render()}}
 openApp()
 </script></html>

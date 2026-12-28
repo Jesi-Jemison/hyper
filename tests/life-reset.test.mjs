@@ -82,3 +82,18 @@ test('Wake planning includes commute, preparation and arrival margin',()=>{
  assert.equal(run("morningPlan('2026-12-20')"),'')
  assert.match(run("morningPlan('2026-12-21')"),/08:10 leave home/)
 })
+
+test('Reset validates an explicit account or device scope and rejects ambiguous access',()=>{
+ const run=sandbox();
+ assert.ok(run("verifiedAccess({mode:'device',configured:true})"));
+ assert.ok(run("verifiedAccess({mode:'account',userId:'test',revision:1,data:{user_preferences:[]}})"));
+ assert.equal(run("Boolean(verifiedAccess({mode:'account',revision:1,data:{user_preferences:[]}}))"),false);
+ assert.equal(run("Boolean(verifiedAccess({mode:'unknown'}))"),false);
+});
+test('Reset credits a completed routine and stacked activity once against their original date',()=>{
+ const run=sandbox();
+ run("day='2026-12-29';data.log['2026-12-28']={checks:{'am / Water':'✓'},items:[{kind:'Activity',name:'Stretching, Meditation',seconds:90,id:'activity'}]};awardCredits('2026-12-28');awardCredits('2026-12-28')");
+ assert.equal(run("Object.keys(data.xp).length"),2);
+ assert.equal(run("data.xp['2026-12-28-recovery'].points"),5);
+ assert.equal(run("data.xp['2026-12-29-recovery']"),undefined);
+});

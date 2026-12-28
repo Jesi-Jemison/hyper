@@ -28,3 +28,20 @@ Synthetic browser test attempted with Playwright Chromium, but system browser ex
 - **Source/implementation:** preliminary daily workflow and stale-edit safety implemented on sprint branch; base SHA above; candidate commit/PR reference to be taken from branch after commit.
 - **Verification:** baseline 128 tests, candidate 131; typecheck/lint/build pass; protected production login observed; synthetic browser and real owner acceptance incomplete. No release claim.
 - **Next action/blockers:** obtain isolated protected preview, finish browser acceptance & P1, owner approval/backup before production merge. Keep existing record ID, history, title, notes and status. Review with coordinator alongside independent Habitat/Hire Me notes, without changing their records.
+
+
+## Follow-up — local browser acceptance and Life Reset fixes
+The first draft PR #11 remote candidate `8b8b46479704b991ef5e5cfe8f842d77d1b3c1bd` had successful Vercel status. The connected Chrome still redirected the receipt to Vercel Login after the owner reported sign-in. No access protection was changed. A separate local Chromium 158 binary (installed outside the repository via the npm registry) made isolated browser acceptance possible. Playwright used the built app at loopback and intercepted workspace requests with synthetic records; this is **not** proof of real auth or deployment access.
+
+Changes: explicit accessible field names in modal controls; Life Reset verified-access guard, device scope check and original storage snapshot comparison, reload-required conflict gate, timer original-date recovery credit, export link lifetime. No schema/API/provider/other project changes.
+
+Synthetic browser acceptance:
+- Hydration no false empty counts or capture, five daily groups, unique task IDs, capture once/double submit, complete/reopen/reload, stale form rejection and simulated 409 failure, exact checkpoint and Resume Pack, unavailable/retry, account/device and second mocked account isolation.
+- Full backup download roundtrip and conflicting restore preview without writes; keyboard focus and reduced-motion environment.
+- Life Reset plan day, partial/skip/complete, pause/resume, explicit finish on different selected date with one original-date credit, reload, sibling records kept, 409 recovery, backup export and cancelled restore, separate device persistence and switched scope detected before writing.
+- Both pages verified at 320/390/430/768/1440 pixels without document-width overflow. Automated focus and reduced-motion checks are not a full manual WCAG audit.
+- 133 Node tests, lint (existing Bullet hook warning only), types, production build and diff check.
+
+Reproduce (separate terminal, local test data only): `npm ci`, `npm run build`, `npm run start -- --hostname 127.0.0.1 --port 3100`. With Playwright and Chromium available, run `node scripts/smoke-daily-work.cjs` and `node scripts/smoke-life-reset.cjs` from repository root. Optional `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` select an installed local test browser. Scripts reject non-loopback URLs and intercept all workspace API traffic. No package/lockfile changes needed.
+
+Release gate: local synthetic implementation and checks are ready for review; cannot mark real signed-in preview/second physical device/RLS acceptance as complete. Verify candidate SHA on Vercel, read-only owner smoke, approved isolated real-account procedure (no owner write without explicit consent and backup), then ask for merge/deploy approval. Roll back to the recorded baseline release if needed. Leave unrelated Play With/dependency PRs untouched; no bulk next-action reconciliation. P2 expansion remains deferred. Proposed existing Hyper note: code and synthetic browser acceptance complete, real preview/owner QA blocked on Vercel authentication — preserve record ID and owner edits.
