@@ -15,7 +15,7 @@ import { recoveryAccessToken, validateRecoveryPasswords } from '@/lib/password-r
 import {parseBackup, makeBackup, previewBackupMerge} from '@/lib/local-core.mjs';
 import type { DataState, Project, Task, ID, TaskStatus } from '@/lib/models';
 import { emptyData, nice, TASK_STATUSES, PRIORITIES, localDate, isSafeLink } from '@/lib/models';
-import { todayInZone, isOverdue, nextUp, wouldCreateCycle, makeResumePack, parseCsv, previewCandidates, exportProjectsCsv, shiftCalendarDate } from '@/lib/logic.mjs';
+import { todayInZone, isOverdue, dailyPriorities, wouldCreateCycle, makeResumePack, parseCsv, previewCandidates, exportProjectsCsv, shiftCalendarDate } from '@/lib/logic.mjs';
 
 type View = 'home'|'projects'|'project'|'board'|'timeline'|'roadmap'|'attention'|'log'|'settings'|'mistress'|'integrations';
 type ScheduleItem = 'task'|'feature'|'milestone'|'release';
@@ -65,17 +65,21 @@ function PasswordField({name, label, autoComplete, minLength}: {name:string;labe
 export function HyperApp({view, slug}:{view:View;slug?:string}) {
  const [data,setData]=useState<DataState>(emptyData); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false);
  const [error,setError]=useState('');const [message,setMessage]=useState('');
+ const [loadError,setLoadError]=useState('');
+ const latestRead=useRef(0);
+ const [reviewedRecord,setReviewedRecord]=useState<Record<string,unknown>|undefined>(undefined);
  const [account,setAccount]=useState<{mode:'device'|'account'; configured:boolean; email:string}|null>(null);
+ const workspaceReady=!!account&&!loadError;
  const [accountBusy,setAccountBusy]=useState(false);
  const [projectIcons,setProjectIcons]=useState<Record<string,string>>({});
  const refreshIcons=useCallback(async()=>{setProjectIcons(await readProjectIcons());},[]);
  useEffect(()=>{
-  if(account?.mode!=='account')return;
+  if(account?.mode!=='account'||loadError)return;
   const refresh=()=>{void refreshIcons().catch(()=>{});};
   refresh();
   window.addEventListener('focus',refresh);
   return ()=>window.removeEventListener('focus',refresh);
- },[account?.mode,refreshIcons]);
+ },[account?.mode,loadError,refreshIcons]);
  const [accountForm,setAccountForm]=useState<'sign-in'|'create'|'forgot'>('sign-in');
  const [recoveryToken,setRecoveryToken]=useState<string|null>(null);
  const recoveryLinkToken=useRef<string|null>(null);
@@ -98,7 +102,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
  const [taskDates,setTaskDates]=useState('all');
  const [projectTab,setProjectTab]=useState<'overview'|'tasks'|'roadmap'|'timeline'|'log'|'decisions'|'links'|'files'|'activity'>('overview');
  const modalDialog=useRef<HTMLDialogElement>(null);
- useEffect(()=>{if(modal){modalDialog.current?.showModal();}},[modal]);
+ useEffect(()=>{if(modal&&workspaceReady){modalDialog.current?.showModal();}},[modal,workspaceReady]);
  const [menuOpen,setMenuOpen]=useState(false);const [zoom,setZoom]=useState<'day'|'week'|'month'|'quarter'>('month');
  const timelineDrag=useRef<{type:ScheduleItem;id:string;fields:Record<string,string|null|undefined>;x:number}|null>(null);
  const [timelineOffset,setTimelineOffset]=useState(0);const [dragging,setDragging]=useState<string|null>(null);
@@ -121,47 +125,60 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
  const scoped = <T extends {project_id?:ID|null}>(items:T[]) => view==='project'&&project?items.filter(x=>x.project_id===project.id):items;
 
  const loadData=useCallback(async()=>{
+  const request=++latestRead.current;
   setLoading(true);
-  try{
+  try {
    const {data: workspace, ...access}=await readWorkspaceState();
-   setData(workspace);setAccount(access);setError('');
+   if(request!==latestRead.current)return;
+   setData(workspace);setAccount(access);setLoadError('');
+  } catch(e) {
+   if(request!==latestRead.current)return;
+   setLoadError(e instanceof Error?e.message:'Could not load workspace records.');
+   setAccount(null);setData(emptyData);setModal(null);setDraft({});setEditId(null);setReviewedRecord(undefined);
+   setProjectIcons({});setBackup(null);setBackupText('');setCandidateRows([]);setCandidateText('');setMessage('');setError('');
+  } finally {
+   if(request===latestRead.current){setLoading(false);if(!document.hidden)document.body.style.visibility='';}
   }
-  catch(e){setError(e instanceof Error?e.message:'Could not load workspace records.');}
-  finally{setLoading(false);}
- },[]);
+ },[setModal,setDraft,setEditId,setReviewedRecord,setBackup,setBackupText,setCandidateRows,setCandidateText]);
  useEffect(()=>{
-  let active=true;
-  readWorkspaceState().then(({data: workspace, ...access})=>{
-   if(active){setData(workspace);setAccount(access);}
-  }).catch(cause=>{
-   if(active)setError(cause instanceof Error?cause.message:'Could not load workspace records.');
-  }).finally(()=>{
-   if(active)setLoading(false);
-  });
-  return ()=>{active=false;};
- },[]);
+  const timeout=window.setTimeout(()=>void loadData(),0);
+  return ()=>window.clearTimeout(timeout);
+ },[loadData]);
  useEffect(()=>{
   const refresh=()=>{if(document.visibilityState==='visible')void loadData();};
+  const visibility=()=>{
+   if(document.hidden){document.body.style.visibility='hidden';}
+   else {void loadData();}
+  };
+  const restored=(event:PageTransitionEvent)=>{if(event.persisted)window.location.reload();};
   window.addEventListener('hyper-workspace-updated',refresh);
   window.addEventListener('focus',refresh);
-  return ()=>{window.removeEventListener('hyper-workspace-updated',refresh);window.removeEventListener('focus',refresh);};
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('pageshow',restored);
+  return ()=>{window.removeEventListener('hyper-workspace-updated',refresh);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pageshow',restored);document.body.style.visibility='';};
  },[loadData]);
  const change = (field:string,value:unknown) => setDraft(prev=>({...prev,[field]:value,...(field==='project_id'?{release_id:null,task_id:null,prerequisite_ids:[]}:{})}));
  const open = (type:Exclude<ModalType,null>,record?:Record<string,unknown>,projectId?:string)=>{
+  if(!workspaceReady||loading)return;
+  setReviewedRecord(record?{...record}:undefined);
   setError('');setModal(type);setEditId((record?.id as string)||null);
   setDraft(record?{...record}:{project_id:projectId||(view==='project'?project?.id:undefined)||'',priority:'medium',status:type==='task'?'backlog':undefined,is_blocking:false});
  };
- const mutate=async(table:string,values:Record<string,unknown>,id?:string|null)=>{
+ const mutate=async(table:string,values:Record<string,unknown>,id?:string|null,reviewed?:unknown)=>{
+  if(saving||!workspaceReady||loading)return false;
   setSaving(true);setError('');
   const cleaned=Object.fromEntries(Object.entries(values).filter(([key,v])=>key!=='id'&&key!=='user_id'&&key!=='created_at'&&key!=='updated_at'&&v!==undefined));
-  try{await upsertRecord(table,cleaned,id);await loadData();return true;}
+  try{await upsertRecord(table,cleaned,id,reviewed);await loadData();return true;}
   catch(e){setError(e instanceof Error?e.message:'Local save failed.');return false;}
   finally{setSaving(false);}
  };
  const remove=async(table:string,id:string)=>{
+  if(saving||!workspaceReady||loading)return false;
   if(!window.confirm('Delete this record permanently?'))return false;
-  try{await deleteRecord(table,id);setMessage('Record deleted from this device.');await loadData();return true;}
+  setSaving(true);
+  try{await deleteRecord(table,id,reviewedRecord);setMessage('Record deleted from this workspace.');await loadData();return true;}
   catch(e){setError(e instanceof Error?e.message:'Delete failed.');return false;}
+  finally{setSaving(false);}
  };
  const fields=():FormField[]=>{
   const projectField:FormField={key:'project_id',label:'Project',type:'select',options:[{value:'',label:'Unassigned'},...data.projects.map(p=>({value:p.id,label:p.name}))]};
@@ -199,13 +216,15 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   if(!['project','dependency'].includes(modal)&&!values.project_id&&['feature','session','note','decision','milestone','release'].includes(modal)){setError('Choose a project first.');return;}
   for(const key of ['project_id','start_date','due_date','follow_up_date','requested_at','target_date','release_id','milestone_id','task_id']) if(values[key]==='')values[key]=null;
   if(!editId){if(modal==='project'){values.lifecycle=values.lifecycle||'idea';values.priority=values.priority||'medium';} if(modal==='feature')values.status=values.status||'idea';if(modal==='blocker'){values.status=values.status||'open';values.severity=values.severity||'medium';}if(modal==='waiting')values.status=values.status||'waiting';if(modal==='milestone')values.status=values.status||'planned';if(modal==='release')values.status=values.status||'planned';}
-  const ok=await mutate(tableMap[modal],values,editId);
+  const ok=await mutate(tableMap[modal],values,editId,reviewedRecord);
   if(ok){setModal(null);setEditId(null);setMessage(`${nice(modal)} saved.`);}
  };
  const changeTask=async(task:Task,status:TaskStatus,beforeId?:string|null)=>{
-  if(status===task.status&&beforeId===undefined)return;
-  try{setData(await moveTask(task.id,status,beforeId));}
+  if(saving||!workspaceReady||loading||(status===task.status&&beforeId===undefined))return;
+  setSaving(true);setError('');
+  try{setData(await moveTask(task.id,status,beforeId,task));}
   catch(e){setError(e instanceof Error?e.message:'Could not move task.');}
+  finally{setSaving(false);}
  };
  const pack=(p:Project)=>makeResumePack(p,data);
  const download=(name:string,body:string,type='text/plain')=>{
@@ -220,6 +239,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   return <Link key={p.id} href={`/projects/${p.slug}`} className="project-card"><div className="card-head"><ProjectMark project={p} version={projectIcons[p.id]}/><Badge value={p.lifecycle}/></div><h3>{p.name}</h3><p className="truncate2">{p.purpose||p.description||'Add a one-line project purpose'}</p><div className="card-next"><span className="eyebrow">NEXT ACTION</span><div>{p.next_action||'Not yet recorded'}</div></div><div className="project-card-bottom"><span><ListTodo size={14}/>{active} open</span><span><AlertCircle size={14}/>{b} blockers</span><Badge value={p.verification_state}/></div></Link>;
  };
  const dashboard=()=>{
+  const today=todayInZone();
   const activeProjects=data.projects.filter(p=>!archived.has(p.id));
   const openTasks=data.tasks.filter(t=>isCurrent(t)&&!['done','cancelled'].includes(t.status));
   const attention=data.blockers.filter(b=>isCurrent(b)&&b.status!=='resolved');
@@ -231,7 +251,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   const milestones=data.milestones.filter(item=>isCurrent(item)&&['planned','active'].includes(item.status)&&item.due_date&&item.due_date>=today).sort((a,b)=>a.due_date!.localeCompare(b.due_date!)).slice(0,5);
   const completed=data.tasks.filter(task=>isCurrent(task)&&task.status==='done').sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,5);
   const overdue=openTasks.filter(t=>isOverdue(t.due_date,today)).length;
-  const next=nextUp(openTasks,today);
+  const daily=dailyPriorities(openTasks,today);
   const recent=[...activeProjects].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,4);
   const metrics = [
    {href:'/projects', label:'Projects', total:activeProjects.length, detail:`${activeProjects.filter(p=>p.lifecycle==='active').length} active`, icon:'projects'},
@@ -248,6 +268,9 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
     </div>
     <NeonIcon name="console" size={326} className="hero-art"/>
    </header>
+   <div className="dashboard-grid"><section className="panel"><div className="panel-heading"><div><h2>Daily priorities</h2><small className="muted">{localDate(today)} · Sydney</small></div><Link className="inline-link" href="/board">Full board <ArrowRight size={15}/></Link></div>{(['overdue','due','blocked','waiting','next'] as const).map(key=>{const items=daily[key];return <div className="daily-group" key={key}><h3>{({overdue:'Overdue',due:'Due today',blocked:'Blocked',waiting:'Waiting',next:'Next actions'})[key]} <span className="muted">({items.length})</span></h3>{items.length?items.slice(0,5).map(t=>{const p=data.projects.find(p=>p.id===t.project_id);return <div className="daily-task" key={t.id}><button className="task-check" disabled={saving||loading} aria-label={`Mark ${t.title} done`} onClick={()=>void changeTask(t,'done')}/><div className="action-main"><button className="daily-title" onClick={()=>open('task',t as unknown as Record<string,unknown>)}>{t.title}</button><span>{p?<Link href={`/projects/${p.slug}`}>{p.name}</Link>:'Unassigned'} · {t.due_date?localDate(t.due_date):'Unscheduled'}</span></div><Badge value={t.priority}/></div>}):<p className="muted small-text">None</p>}{items.length>5&&<Link className="inline-link" href="/board">View remaining {items.length-5} on board</Link>}</div>})}</section>
+   <section className="panel"><div className="panel-heading"><div><div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Resume work</h2></div><Link className="inline-link" href="/projects">All projects <ArrowRight size={15}/></Link></div>{recent.length?recent.map(p=>{const session=[...data.sessions].filter(s=>s.project_id===p.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];return <div className="resume-row" key={p.id}><ProjectMark project={p} version={projectIcons[p.id]} small/><div><Link href={`/projects/${p.slug}`} className="strong-link">{p.name}</Link><small>{session?.next_actions||p.next_action||'No next action recorded'}</small><small>{session?<Link href={`/projects/${p.slug}#checkpoint`}>View saved checkpoint</Link>:'No checkpoint recorded'} · {nice(p.verification_state)}</small></div><button className="icon-button" title="Copy Resume Pack" aria-label={`Copy resume pack for ${p.name}`} onClick={()=>void copy(pack(p))}><Clipboard size={17}/></button></div>}):<Empty title="Your workspace is clear" body="Create a project, then capture tasks and checkpoints."/>}</section></div>
+
    <BulletTasks preferences={data.user_preferences} onError={setError}/>
    <Checklist list="quick" items={data.checklist} projects={data.projects} onError={setError}/>
    <div className="stat-grid top-gap">
@@ -258,10 +281,8 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
      <NeonIcon name={metric.icon} size={40} className="stat-art"/>
     </Link>)}
    </div>
-   <div className="dashboard-grid"><section className="panel"><div className="panel-heading"><div><div className="eyebrow">FOCUS / TODAY</div><h2>Next up</h2></div><Link className="inline-link" href="/board">Full board <ArrowRight size={15}/></Link></div>{next.length?next.map(t=><div className="action-row" key={t.id}><div className={`priority-marker ${t.priority}`}/><div className="action-main"><strong>{t.title}</strong><span>{projectName(t.project_id)} · {t.due_date?`Due ${localDate(t.due_date)}`:nice(t.status)}</span></div><Badge value={t.priority}/><button className="icon-button" aria-label={`Edit ${t.title}`} onClick={()=>open('task',t as unknown as Record<string,unknown>)}><ArrowRight size={16}/></button></div>):<Empty title="Nothing queued yet" body="Capture your first task to make this dashboard actionable." action={<button className="button secondary small" onClick={()=>open('task')}>Add task</button>}/>}</section>
-   <section className="panel"><div className="panel-heading"><div><div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Resume work</h2></div><Link className="inline-link" href="/projects">All projects <ArrowRight size={15}/></Link></div>{recent.length?recent.map(p=>{const session=[...data.sessions].filter(s=>s.project_id===p.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];return <div className="resume-row" key={p.id}><ProjectMark project={p} version={projectIcons[p.id]} small/><div><Link href={`/projects/${p.slug}`} className="strong-link">{p.name}</Link><small>{session?.next_actions||p.next_action||'No next action recorded'}</small></div><button className="icon-button" title="Copy Resume Pack" aria-label={`Copy resume pack for ${p.name}`} onClick={()=>void copy(pack(p))}><Clipboard size={17}/></button></div>}):<Empty title="Your workspace is clear" body="Create a project, then capture tasks and checkpoints."/>}</section></div>
    <div className="two-col top-gap"><section className="panel"><h2>Upcoming milestones</h2>{milestones.length?milestones.map(item=><div key={item.id} className="data-row"><span className="data-primary"><strong>{item.title}</strong><small>{projectName(item.project_id)} · {localDate(item.due_date)}</small></span><button className="button ghost small" onClick={()=>open('milestone',item as unknown as Record<string,unknown>)}>Edit</button></div>):<p className="muted">No upcoming milestones.</p>}</section>
-    <section className="panel"><h2>Recently completed</h2>{completed.length?completed.map(item=><div key={item.id} className="data-row"><span className="data-primary"><strong>{item.title}</strong><small>{projectName(item.project_id)}</small></span><Badge value="done"/></div>):<p className="muted">No completed tasks.</p>}</section></div>
+    <section className="panel"><h2>Recently completed</h2>{completed.length?completed.map(item=><div key={item.id} className="data-row"><span className="data-primary"><strong>{item.title}</strong><small>{projectName(item.project_id)}</small></span><button className="button ghost small" disabled={saving||loading} onClick={()=>void changeTask(item,'ready')}>Reopen</button></div>):<p className="muted">No completed tasks.</p>}</section></div>
    <section className="panel top-gap"><div className="panel-heading"><div><div className="eyebrow">PORTFOLIO</div><h2>Projects to revisit</h2></div><button className="button secondary small" onClick={()=>open('project')}><Plus size={15}/> New project</button></div><div className="compact-projects">{activeProjects.filter(p=>!p.next_action).slice(0,5).map(p=><Link key={p.id} href={`/projects/${p.slug}`}><span>{p.name}</span><span>Needs a next action <ArrowRight size={14}/></span></Link>)}{activeProjects.length===0&&<p className="muted">No projects yet.</p>}{activeProjects.length>0&&activeProjects.every(p=>p.next_action)&&<p className="muted">Every project has a next action recorded. Nice.</p>}</div></section>
   </>;
  };
@@ -435,7 +456,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   const tasks=scoped(data.tasks), features=scoped(data.features), blockers=scoped(data.blockers), waiting=scoped(data.waiting),sessions=scoped(data.sessions),notes=scoped(data.notes);
   const tabs=[['overview','Overview'],['tasks','Tasks'],['roadmap','Roadmap'],['timeline','Timeline'],['log','Build log'],['decisions','Decisions'],['links','Links & assets'],['files','Files'],['activity','Activity']] as const;
   return <><div className="crumb"><Link href="/projects">Projects</Link><span>/</span>{project.name}</div><Header eyebrow={`${project.category||'PROJECT'} / ${nice(project.lifecycle)}`} title={project.name} description={project.current_focus||project.purpose||'Define the purpose and next action for this project.'} action={<div className="actions"><button className="button secondary" onClick={()=>open('project',project as unknown as Record<string,unknown>)}>Edit project</button><button className="button primary" onClick={()=>open('task',undefined,project.id)}><Plus size={16}/> Add task</button></div>}/><div className="project-statusbar"><ProjectMark project={project} version={projectIcons[project.id]} small/><Badge value={project.lifecycle}/><Badge value={project.verification_state}/><span>Priority: {nice(project.priority)}</span><span>Updated: {new Date(project.updated_at).toLocaleDateString('en-AU')}</span></div><nav className="tabstrip" aria-label="Project sections">{tabs.map(([key,label])=><button key={key} className={projectTab===key?'selected':''} onClick={()=>setProjectTab(key)}>{label}</button>)}</nav>
-   {projectTab==='overview'&&<><div className="detail-top"><section className="panel highlight-panel"><div className="eyebrow">NEXT SMALL ACTION</div><h2>{project.next_action||'No next action recorded'}</h2><p className="muted">Make it easy to restart this project weeks from now.</p><div className="actions"><button className="button secondary small" onClick={()=>open('project',project as unknown as Record<string,unknown>)}>Edit action</button><button className="button secondary small" onClick={()=>void copy(pack(project))}><Clipboard size={14}/> Copy Resume Pack</button><button className="button ghost small" onClick={()=>download(`hyper-${project.slug}-resume.md`,pack(project),'text/markdown')}>Download .md</button></div></section><section className="panel"><div className="eyebrow">AT A GLANCE</div><div className="mini-stats"><span><strong>{tasks.filter(t=>!['done','cancelled'].includes(t.status)).length}</strong>Open tasks</span><span><strong>{blockers.filter(b=>b.status!=='resolved').length}</strong>Blockers</span><span><strong>{waiting.filter(w=>w.status==='waiting').length}</strong>Waiting</span><span><strong>{features.filter(f=>f.status==='released').length}/{features.length}</strong>Released features</span></div><p className="muted small-text">Feature releases and task completion are independent states.</p></section></div><div className="two-col top-gap"><section className="panel"><div className="panel-heading"><h2>Current tasks</h2><button className="button ghost small" onClick={()=>open('task',undefined,project.id)}><Plus size={14}/> Add</button></div>{tasks.length?taskRows(tasks.filter(t=>t.status!=='cancelled').slice(0,8)):<Empty title="No tasks yet" body="Capture what is left to do, rather than relying on old chat history."/>}</section><section className="panel"><div className="panel-heading"><h2>Last build checkpoint</h2><button className="button ghost small" onClick={()=>open('session',undefined,project.id)}><Plus size={14}/> Add</button></div>{sessions.length?(()=>{const last=[...sessions].sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];return <div className="checkpoint"><small>{new Date(last.created_at).toLocaleDateString('en-AU')}</small><strong>{last.summary}</strong><p><b>Next:</b> {last.next_actions||'Not recorded'}</p><p><b>Known issues:</b> {last.broken||'Not recorded'}</p></div>})():<Empty title="No build sessions" body="Save a checkpoint to make handovers accurate."/>}</section></div></>}
+   {projectTab==='overview'&&<><div className="detail-top"><section className="panel highlight-panel"><div className="eyebrow">NEXT SMALL ACTION</div><h2>{project.next_action||'No next action recorded'}</h2><p className="muted">Make it easy to restart this project weeks from now.</p><div className="actions"><button className="button secondary small" onClick={()=>open('project',project as unknown as Record<string,unknown>)}>Edit action</button><button className="button secondary small" onClick={()=>void copy(pack(project))}><Clipboard size={14}/> Copy Resume Pack</button><button className="button ghost small" onClick={()=>download(`hyper-${project.slug}-resume.md`,pack(project),'text/markdown')}>Download .md</button></div></section><section className="panel"><div className="eyebrow">AT A GLANCE</div><div className="mini-stats"><span><strong>{tasks.filter(t=>!['done','cancelled'].includes(t.status)).length}</strong>Open tasks</span><span><strong>{blockers.filter(b=>b.status!=='resolved').length}</strong>Blockers</span><span><strong>{waiting.filter(w=>w.status==='waiting').length}</strong>Waiting</span><span><strong>{features.filter(f=>f.status==='released').length}/{features.length}</strong>Released features</span></div><p className="muted small-text">Feature releases and task completion are independent states.</p></section></div><div className="two-col top-gap"><section className="panel"><div className="panel-heading"><h2>Current tasks</h2><button className="button ghost small" onClick={()=>open('task',undefined,project.id)}><Plus size={14}/> Add</button></div>{tasks.length?taskRows(tasks.filter(t=>t.status!=='cancelled').slice(0,8)):<Empty title="No tasks yet" body="Capture what is left to do, rather than relying on old chat history."/>}</section><section className="panel" id="checkpoint"><div className="panel-heading"><h2>Last build checkpoint</h2><button className="button ghost small" onClick={()=>open('session',undefined,project.id)}><Plus size={14}/> Add</button></div>{sessions.length?(()=>{const last=[...sessions].sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];return <div className="checkpoint"><small>{new Date(last.created_at).toLocaleDateString('en-AU')}</small><strong>{last.summary}</strong><p><b>Next:</b> {last.next_actions||'Not recorded'}</p><p><b>Known issues:</b> {last.broken||'Not recorded'}</p><p><b>Blockers:</b> {last.blockers||'Not recorded'}</p><p><b>Tests / evidence:</b> {last.tests_evidence||'Not recorded — verification pending'}</p><p><b>Commit:</b> {last.commit_sha||'Not recorded'}</p><button className="button ghost small" onClick={()=>open('session',last as unknown as Record<string,unknown>)}>View / edit checkpoint</button></div>})():<Empty title="No build sessions" body="Save a checkpoint to make handovers accurate."/>}</section></div></>}
    {projectTab==='tasks'&&<section className="panel"><div className="panel-heading"><h2>Tasks <span className="muted">({tasks.length})</span></h2><button className="button secondary small" onClick={()=>open('task',undefined,project.id)}><Plus size={14}/> Add task</button></div>{taskRows(tasks)}</section>}
    {projectTab==='roadmap'&&<div><div className="panel"><div className="panel-heading"><h2>Features</h2><button className="button secondary small" onClick={()=>open('feature',undefined,project.id)}><Plus size={14}/> Add feature</button></div>{features.map(f=><div className="data-row" key={f.id}><div className="data-primary"><strong>{f.title}</strong><small>{f.phase||'No phase'} · {f.acceptance_criteria||'Acceptance not recorded'}</small></div><Badge value={f.status}/><button className="button ghost small" onClick={()=>open('feature',f as unknown as Record<string,unknown>)}>Edit</button></div>)}{!features.length&&<p className="muted">No features captured.</p>}</div><section className="panel top-gap"><div className="panel-heading"><h2>Releases & milestones</h2><div className="actions"><button className="button ghost small" onClick={()=>open('milestone',undefined,project.id)}>+ Milestone</button><button className="button ghost small" onClick={()=>open('release',undefined,project.id)}>+ Release</button></div></div>{scoped(data.releases).map(r=><div className="data-row" key={r.id}><strong>{r.name}</strong><span>{r.target_date?localDate(r.target_date):'No target date'}</span><Badge value={r.status}/><button className="button ghost small" onClick={()=>open('release',r as unknown as Record<string,unknown>)}>Edit</button></div>)}{scoped(data.milestones).map(m=><div className="data-row" key={m.id}><strong>{m.title}</strong><span>{localDate(m.due_date)}</span><Badge value={m.status}/><button className="button ghost small" onClick={()=>open('milestone',m as unknown as Record<string,unknown>)}>Edit</button></div>)}</section></div>}
    {projectTab==='timeline'&&ganttView(tasks.filter(task=>task.status!=='cancelled'),scoped(data.milestones),scoped(data.releases),features)}
@@ -516,11 +537,11 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
   let active=true;
   const interval=window.setInterval(()=>{
    if(document.visibilityState==='visible') {
-    void readWorkspaceState().then(workspace=>{if(active)setData(workspace.data);}).catch(()=>{});
+    if(active)void loadData();
    }
   },30000);
   return ()=>{active=false;window.clearInterval(interval);};
- },[account?.mode]);
+ },[account?.mode,loadData]);
 
  const changeAccount=async (form?: FormData)=>{
   setAccountBusy(true);setError('');setMessage('');
@@ -654,19 +675,19 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
      aria-current={active?'page':undefined} onClick={()=>setMenuOpen(false)}>
      <NeonIcon name={item.view==='mistress'?'actions':item.view==='integrations'?'settings':item.view} size={28} className="nav-art"/>
      {item.name}
-     {item.view==='attention'&&attentionCount>0&&<span className="nav-count">{attentionCount}</span>}
+     {workspaceReady&&item.view==='attention'&&attentionCount>0&&<span className="nav-count">{attentionCount}</span>}
     </Link>;
    })}
   </nav>
   <div className="sidebar-bottom">
-   <div className="side-health"><span className="pulse-dot"/><div><strong>{account?.mode==='account'?'Account workspace':'Device workspace'}</strong><small>{account?.mode==='account'?'Account sync enabled':'Saved on this device'}</small></div></div>
+   <div className="side-health"><span className="pulse-dot"/><div><strong>{loadError?'Workspace unavailable':loading?'Checking workspace':account?.mode==='account'?'Account workspace':account?'Device workspace':'Checking workspace'}</strong><small>{loadError?'Retry to restore access':loading?'Checking access':account?.mode==='account'?'Account sync enabled':account?'Saved on this device':'Loading records'}</small></div></div>
    <a className="nav-link" href="/reset.html">Life Reset</a>
    <Link href="/settings" className="nav-link logout" onClick={()=>setMenuOpen(false)}><Download size={18}/> Back up data</Link>
   </div>
   <button className="icon-button sidebar-close" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}><X size={20}/></button>
  </aside>
- <div className="main-column"><div className="topbar"><button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-sidebar" onClick={()=>setMenuOpen(v=>!v)}><Menu size={21}/></button><div className="topbar-breadcrumb">HYPER <span>/</span> {view==='project'?(project?.name||'Project'):nav.find(n=>n.view===view)?.name}</div><div className="topbar-right"><span className="connection"><span className="pulse-dot"/> {account?.mode==='account'?'Account sync':account?'This device':'Checking workspace'}</span><button className="icon-button" title="Refresh" aria-label="Refresh records" onClick={()=>void loadData()}><RefreshCw size={17} className={loading?'spin':''}/></button><button className="button primary small" onClick={()=>open('task',undefined,project?.id)}><Plus size={16}/> <span>Capture</span></button></div></div><main className="content">{error&&<div className="notice error" role="alert"><AlertCircle size={16}/>{error}<button className="icon-button" aria-label="Dismiss error" onClick={()=>setError('')}><X size={15}/></button></div>}{message&&<div className="notice success" role="status"><CheckCircle2 size={16}/>{message}<button className="icon-button" aria-label="Dismiss notice" onClick={()=>setMessage('')}><X size={15}/></button></div>}{loading&&<div className="loading-line"/>}{view==='home'&&dashboard()}{view==='projects'&&projectsView()}{view==='project'&&detailView()}{view==='board'&&boardView()}{view==='attention'&&attentionView()}{view==='roadmap'&&roadmapView()}{view==='timeline'&&timelineView()}{view==='log'&&logView()}{view==='settings'&&settingsView()}{view==='integrations'&&<IntegrationRegister records={data.integrations} accountReady={account?.mode==='account'} loading={loading} projects={data.projects.map(p=>p.name)} refresh={loadData}/>}{view==='mistress'&&<><Header title="Mistress" description="Your general to-do list."/><Checklist list="mistress" items={data.checklist} projects={data.projects} onError={setError}/></>}</main></div>
- <SideQuests data={data} ready={!!account} onUpdate={setData}/>
- {modal&&<div className="modal-scrim" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><dialog className="modal" ref={modalDialog} onCancel={()=>setModal(null)} aria-label={`${editId?'Edit':'Create'} ${modal}`}><div className="modal-title"><div><div className="eyebrow">HYPER / QUICK CAPTURE</div><h2>{editId?'Edit':'New'} {nice(modal)}</h2></div><button className="icon-button" aria-label="Close form" onClick={()=>setModal(null)}><X size={20}/></button></div><form onSubmit={e=>void submitModal(e)}><div className="form-fields">{fields().map(f=><label key={f.key} className={f.type==='textarea'?'full':''}>{f.type==='checkbox'?<span className="checkbox-wrap"><input type="checkbox" checked={Boolean(draft[f.key])} onChange={e=>change(f.key,e.target.checked)}/>{f.label}</span>:<>{f.label}{f.type==='textarea'?<textarea rows={4} required={f.required} value={String(draft[f.key]??'')} onChange={e=>change(f.key,e.target.value)} />:f.type==='multiselect'?<select multiple value={Array.isArray(draft[f.key])?draft[f.key] as string[]:[]} onChange={e=>change(f.key,Array.from(e.target.selectedOptions,option=>option.value))}>{f.options?.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select>:f.type==='select'?<select required={f.required} value={String(draft[f.key]??f.options?.[0]?.value??'')} onChange={e=>change(f.key,e.target.value)}>{f.options?.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select>:<input required={f.required} type={f.type==='date'?'date':f.type==='url'?'url':'text'} value={String(draft[f.key]??'')} onChange={e=>change(f.key,e.target.value)}/>}</>}{f.hint&&<small>{f.hint}</small>}</label>)}</div>{error&&<div className="notice error">{error}</div>}<div className="modal-footer">{editId&&<button type="button" className="button ghost danger-text" onClick={async()=>{if(editId&&modal){if(await remove(tableMap[modal],editId))setModal(null);}}}><Trash2 size={15}/> Delete</button>}<button className="button secondary" type="button" onClick={()=>setModal(null)}>Cancel</button><button className="button primary" type="submit" disabled={saving}>{saving?'Saving…':'Save record'} <Check size={16}/></button></div></form></dialog></div>}</div>;
+ <div className="main-column"><div className="topbar"><button className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-sidebar" onClick={()=>setMenuOpen(v=>!v)}><Menu size={21}/></button><div className="topbar-breadcrumb">HYPER <span>/</span> {view==='project'?(project?.name||'Project'):nav.find(n=>n.view===view)?.name}</div><div className="topbar-right"><span className="connection"><span className="pulse-dot"/> {loadError?'Unavailable':loading?'Checking workspace':account?.mode==='account'?'Account sync':account?'This device':'Checking workspace'}</span><button className="icon-button" title="Refresh" aria-label="Refresh records" onClick={()=>void loadData()}><RefreshCw size={17} className={loading?'spin':''}/></button><button className="button primary small" disabled={!workspaceReady||loading||saving} onClick={()=>open('task',undefined,project?.id)}><Plus size={16}/> <span>Capture</span></button></div></div><main className="content">{error&&<div className="notice error" role="alert"><AlertCircle size={16}/>{error}<button className="icon-button" aria-label="Dismiss error" onClick={()=>setError('')}><X size={15}/></button></div>}{message&&<div className="notice success" role="status"><CheckCircle2 size={16}/>{message}<button className="icon-button" aria-label="Dismiss notice" onClick={()=>setMessage('')}><X size={15}/></button></div>}{loading&&<div className="loading-line"/>}{!workspaceReady?<section className="panel" aria-busy={loading}><h1>{loadError?'Workspace unavailable':'Loading your workspace'}</h1><p role={loadError?'alert':'status'}>{loadError||'Checking account access before displaying records.'}</p>{loadError&&<><button className="button primary" onClick={()=>void loadData()} disabled={loading}>Retry workspace</button><p className="muted">No records are displayed or editable until access is verified. Your saved records have not been replaced.</p></>}</section>:<>{view==='home' &&dashboard()}{view==='projects'&&projectsView()}{view==='project'&&detailView()}{view==='board'&&boardView()}{view==='attention'&&attentionView()}{view==='roadmap'&&roadmapView()}{view==='timeline'&&timelineView()}{view==='log'&&logView()}{view==='settings'&&settingsView()}{view==='integrations'&&<IntegrationRegister records={data.integrations} accountReady={account?.mode==='account'} loading={loading} projects={data.projects.map(p=>p.name)} refresh={loadData}/>}{view==='mistress'&&<><Header title="Mistress" description="Your general to-do list."/><Checklist list="mistress" items={data.checklist} projects={data.projects} onError={setError}/></>}</>}</main></div>
+ {workspaceReady&&<SideQuests data={data} ready={!loading} onUpdate={setData}/>}
+ {workspaceReady&&modal&&<div className="modal-scrim" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><dialog className="modal" ref={modalDialog} onCancel={()=>setModal(null)} aria-label={`${editId?'Edit':'Create'} ${modal}`}><div className="modal-title"><div><div className="eyebrow">HYPER / QUICK CAPTURE</div><h2>{editId?'Edit':'New'} {nice(modal)}</h2></div><button className="icon-button" aria-label="Close form" onClick={()=>setModal(null)}><X size={20}/></button></div><form onSubmit={e=>void submitModal(e)}><div className="form-fields">{fields().map(f=><label key={f.key} className={f.type==='textarea'?'full':''}>{f.type==='checkbox'?<span className="checkbox-wrap"><input type="checkbox" checked={Boolean(draft[f.key])} onChange={e=>change(f.key,e.target.checked)}/>{f.label}</span>:<>{f.label}{f.type==='textarea'?<textarea rows={4} required={f.required} value={String(draft[f.key]??'')} onChange={e=>change(f.key,e.target.value)} />:f.type==='multiselect'?<select multiple value={Array.isArray(draft[f.key])?draft[f.key] as string[]:[]} onChange={e=>change(f.key,Array.from(e.target.selectedOptions,option=>option.value))}>{f.options?.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select>:f.type==='select'?<select required={f.required} value={String(draft[f.key]??f.options?.[0]?.value??'')} onChange={e=>change(f.key,e.target.value)}>{f.options?.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select>:<input required={f.required} type={f.type==='date'?'date':f.type==='url'?'url':'text'} value={String(draft[f.key]??'')} onChange={e=>change(f.key,e.target.value)}/>}</>}{f.hint&&<small>{f.hint}</small>}</label>)}</div>{error&&<div className="notice error" role="alert">{error}{/changed|refresh|reload/i.test(error)&&<button type="button" className="button secondary small" onClick={()=>{setModal(null);setError('');void loadData();}}>Close and refresh</button>}</div>}<div className="modal-footer">{editId&&<button type="button" className="button ghost danger-text" onClick={async()=>{if(editId&&modal){if(await remove(tableMap[modal],editId))setModal(null);}}}><Trash2 size={15}/> Delete</button>}<button className="button secondary" type="button" onClick={()=>setModal(null)}>Cancel</button><button className="button primary" type="submit" disabled={saving||loading}>{saving?'Saving…':'Save record'} <Check size={16}/></button></div></form></dialog></div>}</div>;
 }
 

@@ -8,3 +8,5 @@ export function previewCandidates(candidates: Record<string,unknown>[], existing
 export function parseCsv(input: string): Record<string,string>[];
 export function exportProjectsCsv(projects: import('./models').Project[]): string;
 export function shiftCalendarDate(date: string | null | undefined, days: number): string | null;
+
+export function dailyPriorities(tasks: import("./models").Task[], today: string): Record<"overdue"|"due"|"blocked"|"waiting"|"next", import("./models").Task[]>;

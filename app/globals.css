@@ -350,3 +350,18 @@ dialog.modal::backdrop{background:#020916d9;backdrop-filter:blur(5px)}
 @media(max-width:720px){.sq-launch{top:auto;bottom:14px;right:12px;border:1px solid var(--line);border-radius:24px;flex-direction:row;padding:10px 14px}.sq-launch>span:nth-child(2){writing-mode:horizontal-tb;transform:none}.sq-drawer{width:100vw}.sq-scroll{padding-bottom:calc(16px + env(safe-area-inset-bottom))}.sq-item button{width:34px;height:36px}.sq-heart{width:18px;height:18px}}
 .sq-focus summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;font-size:13px}.sq-focus summary::-webkit-details-marker{display:none}.sq-focus summary::before{content:'›';color:var(--blue);font-size:19px;line-height:1}.sq-focus[open] summary::before{transform:rotate(90deg)}.sq-focus summary strong{margin-right:auto}.sq-focus summary span{color:var(--blue);font-variant-numeric:tabular-nums;font-size:12px}.sq-focus-body{display:grid;gap:9px;margin-top:6px}
 .sq-history{display:grid;gap:7px;padding-top:9px}.sq-history-row{display:flex;gap:7px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0;font-size:11px;color:var(--muted)}.sq-history-row strong{color:var(--text)}
+
+/* Daily priorities use existing task records, including at narrow phone widths. */
+.daily-group { padding-block: .75rem; border-bottom: 1px solid var(--line); }
+.daily-group:last-child { border-bottom: 0; }
+.daily-group h3 { margin: 0 0 .45rem; font-size: .9rem; }
+.daily-task { display: flex; gap: .65rem; align-items: center; min-width: 0; padding: .45rem 0; }
+.daily-task .action-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.daily-task .badge { flex-shrink: 0; }
+.daily-title { border: 0; background: none; color: inherit; text-align: left; font: inherit; font-weight: 600; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
+.daily-title:focus-visible, .daily-task a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.daily-task .task-check { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .loading-line, .spin { animation: none !important; } }
+#checkpoint { scroll-margin-top: 90px; }
+.daily-task .task-check { width: 30px; height: 30px; color: var(--text); }
+.daily-task .task-check:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }

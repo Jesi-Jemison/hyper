@@ -18,7 +18,12 @@ async function workspaceRequest(body?: Record<string, unknown>) {
 
 export async function workspaceAccess(): Promise<WorkspaceAccess> {
   const access: WorkspaceAccess = await workspaceRequest();
-  return access.mode === 'account' ? { ...access, data: validateWorkspace(access.data) } : access;
+  if (access?.mode === 'account' && typeof access.userId === 'string' && access.userId
+      && (access.revision === null || (Number.isSafeInteger(access.revision) && access.revision >= 1))) {
+    return { ...access, data: validateWorkspace(access.data) };
+  }
+  if (access?.mode === 'device' && typeof access.configured === 'boolean') return access;
+  throw new Error('Workspace access could not be verified. Refresh before continuing.');
 }
 
 export const signInToWorkspace = (email: string, password: string) =>

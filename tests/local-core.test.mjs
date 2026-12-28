@@ -143,3 +143,17 @@ test('quick checklist ordering and transfers preserve completion through one wor
  assert.deepEqual(parseBackup(makeBackup(filed)).checklist.map(item=>item.list), ['mistress', 'mistress']);
  assert.deepEqual(validateWorkspace({}).checklist, []);
 });
+
+test('stale record edit guard fails closed and unrelated workspace collections survive a reviewed update',async()=>{
+ const {assertReviewedRecord,createEmptyWorkspace,upsertSnapshot,moveTaskSnapshot}=await import('../lib/local-core.mjs');
+ let state=upsertSnapshot(createEmptyWorkspace(),'tasks',{title:'Synthetic task',status:'ready'});
+ const original=state.tasks[0];
+ state.user_preferences.push({id:'prefs',life_reset_v1:{version:1,unknownField:'keep'},bullet_tasks:[{id:'sibling'}]});
+ assert.doesNotThrow(()=>assertReviewedRecord(state,'tasks',original.id,original));
+ const done=moveTaskSnapshot(state,original.id,'done');
+ assert.throws(()=>assertReviewedRecord(done,'tasks',original.id,original),/changed since you opened it/);
+ assert.throws(()=>assertReviewedRecord(done,'tasks','missing',original),/changed since you opened it/);
+ assert.deepEqual(done.user_preferences,state.user_preferences);
+ const reopened=moveTaskSnapshot(done,original.id,'ready');
+ assert.equal(reopened.tasks.length,1);assert.equal(reopened.tasks[0].id,original.id);
+});
