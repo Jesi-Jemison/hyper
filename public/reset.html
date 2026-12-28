@@ -209,7 +209,7 @@ function guidedLift(){
  const suggestion=!last||x.timed||x.goal||x.block==='Warm'?'':readyUp?(x.assist?'Reduce assistance a small step. Restart at 5.':'Try the smallest increase if comfortable. Restart at '+x.lo+'.'):'Repeat the load. Add a rep only if comfortable.'
  const select=a=>{if(!t){liftPick=a.name;render()}}
  const target=a=>a.lo+(a.hi>a.lo?'–'+a.hi:'')+(a.timed?' s':' reps')
- const nav=row(Object.keys(liftPlans).map(j=>btn(j+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){liftChoice=j;liftPick='';render()}},j===k)).join(''))
+ const nav=t?'':row(Object.keys(liftPlans).map(j=>btn(j+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){liftChoice=j;liftPick='';render()}},j===k)).join(''))
  const stamp='Lift '+k+' · '+day
  const share=account?.data.user_preferences.some(p=>p.bullet_connection===true&&p.bullet_quick===true)
  const shared=account?.data.checklist?.find(i=>i.list==='quick'&&i.title===stamp)
@@ -223,6 +223,7 @@ function guidedLift(){
  const field=(id,label,val,step=1)=>'<label>'+label+'<br><input style="width:88px" type=number min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></label>'
  const save=()=>{
  const input=$('liftReps'),reps=+input.value,kg=$('liftWeight')?.value?Number($('liftWeight').value):undefined,rir=$('liftRir')?.value,note=$('liftNote').value.trim()
+ if(x.assist&&!$('liftWeight').value){$('msg').textContent='Enter assistance in kg. Use 0 for unassisted.';return}
  if(![input,$('liftWeight'),$('liftRir')].every(f=>!f||f.reportValidity())||reps<1||+rir>10){$('msg').textContent='Check reps or seconds and reserve (0–10).';return}
  if(t&&day!==t.day)return
  const item={id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set '+k,exercise:x.name,note,name:x.timed?'Hold':(x.assist?(kg==null?'Assistance unspecified':kg+' kg assisted'):kg?kg+' kg':kg===0?'Bodyweight':'Load unspecified')+' × '+reps,...(x.timed?{seconds:reps}:{kg,reps,assist:x.assist,...(rir?{rir:+rir}:{})})}
@@ -234,7 +235,7 @@ function guidedLift(){
  const test=t?row('<strong id=liftTime></strong>'+btn(t.start?'Stop test':'Resume test',()=>change(()=>{if(t.start){t.ms+=Math.max(0,Date.now()-t.start);t.start=0}else t.start=Date.now()}))+btn('Discard test',()=>change(()=>delete data.holdTest))):x.timed?btn('Start test',()=>change(()=>{data.holdTest={day,k,name:x.name,start:Date.now(),ms:0}})):''
  const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+btn('Save set',save,true)
  const act=items.filter(i=>i.kind==='Set '+k)
- return card('Lift / '+k+' · '+(k<'D'?'45 min':'20 min'),nav+'<small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
+ return card('Lift / '+k+' · '+(k<'D'?'45 min':'20 min'),nav+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
  '<h3>'+esc(x.block+' · '+x.name)+'</h3><p>'+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
  (queue.length?'':'<p>All planned sets logged.</p>')+
  (act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):'')+
@@ -495,12 +496,17 @@ function brief(){
 function performance(){
  let all=allLogs().filter(a=>a.date<=day),sets=all.filter(a=>a.exercise)
  let best=new Map()
- for(let a of sets){let prev=best.get(a.exercise);if(!prev||+a.kg>+prev.kg||(+a.kg===+prev.kg&&+a.reps>+prev.reps))best.set(a.exercise,a)}
+ for(let a of sets){
+ if(a.assist&&!Number.isFinite(a.kg))continue
+ const prev=best.get(a.exercise)
+ const score=v=>v.seconds??((v.assist?-1:1)*(v.kg??0))
+ if(!prev||score(a)>score(prev)||(score(a)===score(prev)&&a.reps>prev.reps))best.set(a.exercise,a)
+ }
  let weeks=Array.from({length:6},(_,i)=>shift(monday(day),-7*i)).reverse()
  let bars=weeks.map(w=>[w,sets.filter(x=>monday(x.date)===w).length])
  let max=Math.max(1,...bars.map(x=>x[1]))
  return fold('Training history · six weeks',bars.map(([w,n])=>'<p>'+w+' · '+n+' sets</p><progress aria-label="Sets '+w+'" max="'+max+'" value="'+n+'"></progress>').join(''))+
- fold('Previous bests · '+best.size,'<small>Highest logged load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc(x.exercise)+'<br><b>'+esc(x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
+ fold('Previous bests · '+best.size,'<small>Longest hold, least assistance or highest load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc(x.exercise)+'<br><b>'+esc(x.seconds!=null?x.seconds+' s':x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
  fold('Quest · 20 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="20" value="'+Math.min(20,n)+'"></progress>'}).join(''))
 }
 function trends(days){
