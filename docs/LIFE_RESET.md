@@ -36,7 +36,9 @@ Local acceptance passed for label entry, scale, groceries, tick persistence and 
 Search the Feed section by recipe or ingredients. Plan from Feed supports 1–31 dates from the selected day, skipping existing plans for that recipe. Synthetic mobile tests verified 3 servings, stock subtraction, reload and removal of a consumed portion. 126 tests passed.
 
 
-## 28 December daily execution follow-up (unreleased)
+## 28 December daily execution follow-up (release approved)
 The client validates explicit account/device access before displaying records or switching scope. Device writes recheck the server mode and compare the loaded local-storage snapshot. Stale or ambiguous saves fail closed with a visible Reload records action; no automatic merge or retry. Timer finish records the activity and recovery credit against the timer's original date even when another day is selected. Export attaches its link and revokes the temporary URL later. Existing private v1 envelope and sibling collections are unchanged.
 
 Local synthetic Chromium checks: plan day, routine partial/skip/complete, paused/resumed stacked timer, reload and explicit finish on another selected date, one original-day recovery credit, untouched sibling task/preference, account 409 and reload, export and cancelled restore, device persistence, account/device separation and scope change detected before device save, 320/390/430/768/1440 widths. All data were synthetic. No new targets, provider changes, schema, inventory/messaging changes or real account writes. Browser scripts and exact release gate are in [daily execution checkpoint](DAILY_EXECUTION_SPRINT_2026-12-28.md). Actual protected preview and two real authorized accounts/physical devices still require acceptance.
+
+Owner authorized code release after backup on 28 December. The private logical backup includes the existing Life Reset envelope and project attachment, with no live writes. Vercel login still prevents fresh actual-account smoke; do not mark real user/device acceptance as passed. See [PR #11](https://github.com/Jesi-Jemison/hyper/pull/11) for exact production deployment status and the daily sprint checkpoint for rollback.
