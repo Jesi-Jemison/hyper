@@ -83,3 +83,56 @@ test('weekly summary uses Sydney local dates and counts each retained completion
  const week=questHistory(settings,items,Date.parse('2026-12-18T01:00:00Z'));
  assert.equal(week.length,7);assert.deepEqual(week.at(-1),{date:'2026-12-18',completed:1,estimatedMinutes:20,focusMinutes:25,sessions:1,xp:15});
 });
+
+test('maintenance records elapsed focus once at the real finish time, even after reopening next day',()=>{
+ const start=Date.parse('2026-12-29T12:55:00Z');
+ let s=applyQuestAction(createEmptyWorkspace(),{type:'start-timer',kind:'focus',minutes:2},start);
+ const id=s.quest_settings[0].timer.id;
+ const maintain={type:'maintain',timerId:id,repeatIds:[]};
+ s=applyQuestAction(s,maintain,start+60_000);
+ assert.equal(s.quest_settings[0].history.length,0);
+ s=applyQuestAction(s,maintain,start+86_400_000);
+ s=applyQuestAction(s,maintain,start+86_400_000);
+ assert.equal(s.quest_settings[0].timer,null);
+ assert.equal(s.quest_settings[0].history.length,1);
+ assert.equal(s.quest_settings[0].history[0].completedAt,'2026-12-29T12:57:00.000Z');
+});
+test('maintenance cannot finish paused or replaced timers; breaks earn no focus history',()=>{
+ const t=Date.parse('2026-12-29T00:00:00Z');
+ let s=applyQuestAction(createEmptyWorkspace(),{type:'start-timer',kind:'focus',minutes:1},t);
+ const id=s.quest_settings[0].timer.id;
+ s=applyQuestAction(s,{type:'pause-timer',id},t+10_000);
+ s=applyQuestAction(s,{type:'maintain',timerId:id,repeatIds:[]},t+600_000);
+ assert.equal(s.quest_settings[0].timer.id,id);
+ s=applyQuestAction(s,{type:'reset-timer',id},t+600_000);
+ s=applyQuestAction(s,{type:'start-timer',kind:'break',minutes:1},t+600_000);
+ const next=s.quest_settings[0].timer.id;
+ s=applyQuestAction(s,{type:'maintain',timerId:id,repeatIds:[]},t+660_000);
+ assert.equal(s.quest_settings[0].timer.id,next);
+ s=applyQuestAction(s,{type:'maintain',timerId:next,repeatIds:[]},t+660_000);
+ assert.equal(s.quest_settings[0].timer,null);
+ assert.equal(s.quest_settings[0].history.length,0);
+});
+test('daily and weekly repeats refresh after Sydney calendar boundary with no backlog, preserving completed history',async()=>{
+ const {pendingQuestMaintenance}=await import('../lib/side-quests.mjs');
+ const t=Date.parse('2026-12-29T12:59:00Z'); // 23:59 AEDT
+ let s=add(add(createEmptyWorkspace(),'Daily','quick',10),'Weekly','irl',25);
+ const [a,b]=s.checklist;
+ Object.assign(a,{done:true,completedAt:new Date(t).toISOString(),repeat:'daily',deadline:new Date(t).toISOString(),blocked:true,subtasks:[{id:'s',title:'Step',done:true}]});
+ Object.assign(b,{done:true,completedAt:new Date(t).toISOString(),repeat:'weekly',today:true});
+ assert.deepEqual(pendingQuestMaintenance(defaults(),s.checklist,t).repeatIds,[]);
+ const next=t+60_000;
+ assert.deepEqual(pendingQuestMaintenance(defaults(),s.checklist,next).repeatIds,[a.id]);
+ const action={type:'maintain',timerId:null,repeatIds:[a.id,b.id]};
+ s=applyQuestAction(s,action,next);
+ s=applyQuestAction(s,action,next);
+ assert.equal(s.checklist.length,3);
+ const fresh=s.checklist.at(-1);
+ assert.equal(fresh.repeat,'daily');assert.equal(fresh.done,false);assert.equal(fresh.deadline,undefined);assert.equal(fresh.blocked,false);assert.equal(fresh.subtasks[0].done,false);
+ assert.equal(s.checklist[0].completedAt,new Date(t).toISOString());assert.equal(s.checklist[0].repeat,undefined);
+ s=applyQuestAction(s,action,t+30*86400000);
+ assert.equal(s.checklist.length,4);
+ assert.equal(s.checklist.at(-1).repeat,'weekly');assert.equal(s.checklist.at(-1).today,true);
+ assert.equal(parseBackup(makeBackup(s)).checklist.length,4);
+ assert.throws(()=>act(s,{type:'edit',id:fresh.id,patch:{repeat:'hourly'}}),/repetition/);
+});
