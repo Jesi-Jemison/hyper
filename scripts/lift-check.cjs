@@ -1,3 +1,4 @@
+const {validateWorkspace}=require('../lib/local-core.mjs'),{sharedChecklist}=require('../lib/bullet-tasks.mjs')
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('public/reset.html','utf8').split('<script>')[1].split('</script>')[0];
 let conflict=false;
@@ -5,8 +6,8 @@ const db={};
 async function boot(user){
 const elements={},document={body:{setAttribute(){}},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>elements[id]??={value:'',reportValidity:()=>true,style:{}}};
 const ctx=vm.createContext({console,document,crypto:globalThis.crypto,window:{addEventListener(){}},URLSearchParams,location:{search:'?mode=train',protocol:'https:'},structuredClone,setInterval(){},fetch:async(url,opts)=>{
-const a=db[user]??={mode:'account',userId:user,revision:1,data:{checklist:[],user_preferences:[{bullet_connection:true,bullet_quick:true}]}};
-if(opts?.body){const v=JSON.parse(opts.body);if(conflict||v.userId!==user||v.revision!==a.revision)return {ok:false,status:409};a.data=v.data;a.revision++}
+const a=db[user]??={mode:'account',userId:user,revision:1,data:{checklist:[],user_preferences:[{id:'test',bullet_connection:true,bullet_quick:true}]}};
+if(opts?.body){const v=JSON.parse(opts.body);if(conflict||v.userId!==user||v.revision!==a.revision)return {ok:false,status:409};a.data=validateWorkspace(v.data);a.revision++}
 return {ok:true,json:async()=>structuredClone(a)}
 }})
 const run=s=>vm.runInContext(s,ctx)
@@ -38,6 +39,29 @@ await a.click('Stop test')
 a.run("$('liftReps').value='2'")
 await a.click('Save set')
 assert.ok(a.run('allLogs().some(i=>i.seconds===2)'))
+const shared=db.a.data
+assert.deepEqual(Object.keys(sharedChecklist(shared.checklist,shared.user_preferences[0])[0]).sort(),['done','id','list','title'])
+assert.equal(sharedChecklist(shared.checklist,{}).length,0)
+for(const l of ['A · Mon','B · Wed','C · Flex','D · Tue','E · Thu']){
+ const u=await boot(l)
+ await u.click(l)
+ const k=l[0], expected=u.run("liftPlans['"+k+"'].reduce((n,x)=>n+x.n,0)")
+ for(let i=0;i<expected;i++){
+ u.run("$('liftReps').value='10';$('liftWeight').value='30';$('liftRir').value='2'")
+ await u.click('Save set')
+ }
+ assert.ok(u.elements.main.innerHTML.includes('All planned sets logged.'))
+ assert.equal(u.run('allLogs().length'),expected)
+ if(k==='A')assert.deepEqual(Array.from(u.run('allLogs().slice(6,10).map(i=>i.exercise)')),['Abductor machine','Lateral raise','Abductor machine','Lateral raise'])
+ if(k==='B'){
+ await u.click('A · Assisted pull-up')
+ u.run("$('liftWeight').value='15'")
+ await u.click('Save set')
+ assert.match(u.run('performance()'),/15 kg assisted/)
+ }
+ if(k==='E')assert.ok(u.run('allLogs().every(i=>!i.exercise.includes("plank")||i.seconds===10)'))
+ await u.click('Undo last set')
+}
 a=await boot('b');assert.equal(a.run('allLogs().length'),0)
 conflict=true;a.run("$('liftReps').value='10'");await a.click('Save set')
 assert.equal(a.run('allLogs().length'),0)
