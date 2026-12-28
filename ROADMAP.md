@@ -87,3 +87,9 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 - Live Jesicat Platform policy metadata confirms RLS enabled on both workspace tables; SELECT/INSERT/UPDATE are owner-only, and the Play With delete policy is owner-only. No database or permission change.
 - Existing local build and lint/typecheck passed; the scripted browser acceptance could not launch because the installed Chromium wrapper points to an absent executable. Keep release approval, real two-account mutation/recovery and browser acceptance open. Follow [the takeover checkpoint](docs/HYPER_PLAYWITH_TAKEOVER_2026-12-29.md).
 - Next: independent synthetic account acceptance; complete browser smoke; then daily planning/rollover and task-specific focus history. Continue scoped integrations in separate reviewed batches. Do not merge until version-specific approval and applicable checks.
+
+## 29 December 2026 · Release and daily execution continuation
+
+- **Released:** PR #16 merged at `737b0604d26f18faf8f054bbca426ed1c223f45c`; [Vercel production receipt](https://vercel.com/jesicat/hyper/FPkquhGKzAUWw4LAmaWSqv6Uxj4m). Signed-in production Settings and Side Quests opened successfully without modifying personal data.
+- **Next review:** Sydney-date planning (today, overdue, upcoming, completed), independent plan and deadline dates, one-click rollover, idempotent quick-preset routine loading, per-task focus shortcut with retained actual versus estimated minutes. Existing recurring tasks and XP remain; no schema change. See [handover](docs/HYPER_PLAYWITH_TAKEOVER_2026-12-29.md).
+- **After release:** morning/end-of-day review, notification feasibility, configurable routine groups, personal bests/streaks, optional boss quests, project materials/budgets; then review each sibling-app integration scope separately. Physical-device and fresh account/password reset checks and record-level reconciliation still open.

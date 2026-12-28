@@ -22,3 +22,9 @@ Next: direct cross-app imports, history analytics, richer project tracker and re
 Play With may use only the scoped `?playwith=1` endpoint from its exact production origin. The Hyper session is validated by Supabase Auth before returning identity; read/write is confined to the owner's Play With row. Explicit practice handoff creates one quick quest per Sydney date, and never returns a Hyper snapshot. All saves retain conditional revisions. No database migration required.
 
 Side Quests now also derives seven-day completion, estimated effort, recorded focus minutes and optional XP (10 per retained completed daily quest, 5 per recorded focus session). Historical charts exclude deleted/unrecorded completions; no claim of complete time tracking.
+
+## 29 December release and planning continuation
+
+- PR #16 merged at 737b0604d26f18faf8f054bbca426ed1c223f45c ([Vercel](https://vercel.com/jesicat/hyper/FPkquhGKzAUWw4LAmaWSqv6Uxj4m)). The live signed-in drawer opened; no personal tasks were edited.
+- Added optional date-only `plannedFor` using Australia/Sydney. Existing deadlines remain timestamps; rollover moves only missed planned dates, never real deadlines. Today's pacing excludes explicitly future planned tasks. Routines are built from current list presets, skip unfinished matching titles and same-day completions, and save atomically. Linked focus uses the estimate or 25 minutes; recorded minutes count completed retained focus sessions, not passive wall-clock or partial sessions.
+- Run production build, lint, typecheck, Node tests, registration and Lift checks, and loopback synthetic browser smoke scripts. No real clock manipulation in production; synthetic fixture timer is expired in the intercepted test backend. Recheck mobile and physical device/account handoff; no background notification or separate schedule service added.

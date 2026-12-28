@@ -136,3 +136,30 @@ test('daily and weekly repeats refresh after Sydney calendar boundary with no ba
  assert.equal(parseBackup(makeBackup(s)).checklist.length,4);
  assert.throws(()=>act(s,{type:'edit',id:fresh.id,patch:{repeat:'hourly'}}),/repetition/);
 });
+
+test('Sydney day planning separates scheduled dates from deadlines and never rolls deadlines forward',async()=>{
+ const {questDay,questDayGroup,todaysQuest,taskFocusMinutes}=await import('../lib/side-quests.mjs');
+ const t=Date.parse('2026-12-29T13:30:00Z');assert.equal(questDay(t),'2026-12-30');
+ let s=add(add(add(createEmptyWorkspace(),'A','quick',20),'B','quick',40),'C','quick',15);
+ const [a,b,c]=s.checklist;
+ s=applyQuestAction(s,{type:'edit',id:a.id,patch:{plannedFor:'2026-12-29',deadline:'2026-12-28T12:00:00Z'}},t);
+ s=applyQuestAction(s,{type:'schedule',id:b.id,when:'tomorrow'},t);
+ assert.equal(questDayGroup(s.checklist[0],t),'overdue');assert.equal(questDayGroup(s.checklist[1],t),'upcoming');assert.equal(todaysQuest(s.checklist[1],t),false);
+ s=applyQuestAction(s,{type:'rollover'},t);assert.equal(s.checklist[0].plannedFor,'2026-12-30');assert.equal(s.checklist[0].deadline,'2026-12-28T12:00:00Z');
+ s=applyQuestAction(s,{type:'plan'},t);assert.deepEqual(s.quest_settings[0].plan.items.map(x=>x.id),[a.id,c.id]);
+ s=applyQuestAction(s,{type:'start-timer',kind:'focus',minutes:2,taskId:c.id},t);
+ s=applyQuestAction(s,{type:'finish-timer',id:s.quest_settings[0].timer.id},t+120000);
+ assert.equal(taskFocusMinutes(s.quest_settings[0],c.id),2);assert.equal(taskFocusMinutes(s.quest_settings[0],a.id),0);
+ assert.throws(()=>validateWorkspace({...s,checklist:[{...a,plannedFor:'2026-02-30'}]}),/planned date/);
+ assert.equal(parseBackup(makeBackup(s)).checklist[1].plannedFor,'2026-12-31');
+});
+test('routine loading is atomic and idempotent on the same Sydney day',()=>{
+ const t=Date.parse('2026-12-29T13:00:00Z');
+ let s=applyQuestAction(createEmptyWorkspace(),{type:'presets',presets:[{title:'Laundry',estimate:15,list:'quick'},{title:'Dishes',estimate:10,list:'quick'}]},t);
+ s=applyQuestAction(s,{type:'load-routine',list:'quick'},t);
+ s=applyQuestAction(s,{type:'load-routine',list:'quick'},t);assert.equal(s.checklist.length,2);
+ s.checklist[0].done=true;s.checklist[0].completedAt=new Date(t).toISOString();
+ s=applyQuestAction(s,{type:'load-routine',list:'quick'},t);assert.equal(s.checklist.length,2);
+ s=applyQuestAction(s,{type:'load-routine',list:'quick'},t+86400000);assert.equal(s.checklist.length,3);
+ assert.equal(s.checklist.filter(i=>!i.done&&i.title==='Laundry').length,1);
+});
