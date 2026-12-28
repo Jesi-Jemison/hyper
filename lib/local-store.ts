@@ -1,7 +1,7 @@
 /** Browser IndexedDB storage. Each change is an atomic read-modify-write transaction. */
 import type {DataState,TaskStatus} from './models';
 import { workspaceAccess, writeAccountWorkspace } from './workspace-account';
-import {createEmptyWorkspace,validateWorkspace,upsertSnapshot,deleteSnapshot,importCandidatesSnapshot,previewBackupMerge,moveTaskSnapshot,changeChecklistSnapshot,type ChecklistChange} from './local-core.mjs';
+import {createEmptyWorkspace,validateWorkspace,assertReviewedRecord,upsertSnapshot,deleteSnapshot,importCandidatesSnapshot,previewBackupMerge,moveTaskSnapshot,changeChecklistSnapshot,type ChecklistChange} from './local-core.mjs';
 const DB_NAME='hyper-local-first';const STORE_NAME='workspace';const KEY='hyper-v1';
 function openDb():Promise<IDBDatabase>{
  if(typeof indexedDB==='undefined')return Promise.reject(new Error('IndexedDB is unavailable. Use a normal browser window with storage enabled.'));
@@ -47,6 +47,7 @@ export async function readWorkspaceState() {
  const access = await workspaceAccess();
  const scope = access.mode === 'account' ? access.userId : 'device';
  if (workspaceScope && scope !== workspaceScope) {
+  document.body.style.visibility = 'hidden';
   window.location.reload();
   throw new Error('Your account changed. Reloading Hyper.');
  }
@@ -61,23 +62,38 @@ export async function readWorkspace() {
  return (await readWorkspaceState()).data;
 }
 
+let writeInProgress = false;
 async function updateWorkspace(mutator: (data: DataState) => DataState) {
- if (!workspaceScope) throw new Error('Wait for the workspace to load before saving.');
- if (workspaceScope === 'device') return updateDeviceWorkspace(mutator);
+ if (writeInProgress) throw new Error('A save is already in progress. Wait for it to finish before trying again.');
+ writeInProgress = true;
+ try { return await updateScopedWorkspace(mutator); }
+ finally { writeInProgress = false; }
+}
 
+async function updateScopedWorkspace(mutator: (data: DataState) => DataState) {
+ if (!workspaceScope) throw new Error('Wait for the workspace to load before saving.');
  const access = await workspaceAccess();
- if (access.mode !== 'account' || access.userId !== workspaceScope) {
+ const scope = access.mode === 'account' ? access.userId : 'device';
+ if (scope !== workspaceScope) {
+  document.body.style.visibility = 'hidden';
   window.location.reload();
   throw new Error('Your account changed. Reloading Hyper.');
  }
+ if (access.mode === 'device') return updateDeviceWorkspace(mutator);
  const updated = validateWorkspace(mutator(access.data));
  await writeAccountWorkspace(access, updated);
  changed();
  return updated;
 }
 
-export const upsertRecord=(table:string,values:Record<string,unknown>,id?:string|null)=>updateWorkspace(data=>upsertSnapshot(data,table,values,id));
-export const deleteRecord=(table:string,id:string)=>updateWorkspace(data=>deleteSnapshot(data,table,id));
+export const upsertRecord=(table:string,values:Record<string,unknown>,id?:string|null,reviewed?:unknown)=>updateWorkspace(data=>{
+ if(id && reviewed!==undefined)assertReviewedRecord(data,table,id,reviewed);
+ return upsertSnapshot(data,table,values,id);
+});
+export const deleteRecord=(table:string,id:string,reviewed?:unknown)=>updateWorkspace(data=>{
+ if(reviewed!==undefined)assertReviewedRecord(data,table,id,reviewed);
+ return deleteSnapshot(data,table,id);
+});
 export const mergeWorkspace = (incoming: DataState, reviewed: DataState) => updateWorkspace(current => {
  if (JSON.stringify(current) !== JSON.stringify(reviewed)) {
   throw new Error('Workspace changed since the backup preview. Review the file again.');
@@ -89,8 +105,11 @@ export async function importCandidateRows(rows:Record<string,unknown>[],source:s
  await updateWorkspace(data=>{const processed=importCandidatesSnapshot(data,rows,source,checksum);result={added:processed.added,skipped:processed.skipped,alreadyImported:processed.alreadyImported};return processed.data;});
  return result;
 }
-export const moveTask = (id: string, status: TaskStatus, beforeId?: string|null) =>
- updateWorkspace(data => moveTaskSnapshot(data,id,status,beforeId));
+export const moveTask = (id: string, status: TaskStatus, beforeId?: string|null, reviewed?:unknown) =>
+ updateWorkspace(data => {
+  if(reviewed!==undefined)assertReviewedRecord(data,'tasks',id,reviewed);
+  return moveTaskSnapshot(data,id,status,beforeId);
+ });
 
 export const changeChecklist = (change: ChecklistChange) =>
  updateWorkspace(data => changeChecklistSnapshot(data, change));

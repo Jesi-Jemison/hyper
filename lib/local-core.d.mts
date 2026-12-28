@@ -21,3 +21,5 @@ export type ChecklistChange =
   | { type: 'reorder'; id: string; direction: -1 | 1 }
   | { type: 'project'; id: string; projectId: string };
 export function changeChecklistSnapshot(data: DataState, change: ChecklistChange): DataState;
+
+export function assertReviewedRecord(data:DataState, table:string, id:string, reviewed:unknown):void;

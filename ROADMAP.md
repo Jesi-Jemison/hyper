@@ -36,3 +36,11 @@ Scoped shared-account adapter for Play With: verified Hyper session, owner-scope
 ## Life Reset
 
 See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private configuration is separate. Initial signed-in read and save verified. Follow-up includes repeated plans, training charts and Lift modes. Still open: physical device handoff, typed records, Feed kitchen link and deeper assessments.
+
+## 28 December daily execution sprint (release approved)
+
+- Isolated branch: `sprint/hyper-daily-work-20261228`, based on `00c3b94279ffc5d4935a8b7ca9fd26a639402790`.
+- Implemented P0 workflow and P1 Life Reset/client accessibility changes: account hydration gate and retry, grouped Sydney-day project priorities, existing completion/reopen path, checkpoint evidence and Resume Pack identifiers, stale record edit/delete/move guard and serialized client writes.
+- 133 Node tests; successful local synthetic browser checks on Command Centre, backup and Life Reset at 320/390/430/768/1440 widths. Protected preview and independent authenticated account/physical-device acceptance remain open.
+- Owner approved production merge/deploy on 28 December; pre-release code rollback branch and private HYPER-only logical data/attachment backup verified. Release status and exact deployment receipt are tracked in [PR #11](https://github.com/Jesi-Jemison/hyper/pull/11).
+- Next: fresh signed-in read-only production smoke, two independent authorized accounts and physical-device handoff remain open (Vercel login blocked browser access). P2 proposals remain deferred until acceptance. Repeat the browser scripts in the [sprint checkpoint](docs/DAILY_EXECUTION_SPRINT_2026-12-28.md). No shared interfaces or owner records changed.

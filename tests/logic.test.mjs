@@ -50,3 +50,19 @@ test('project CSV escapes commas, quotes and spreadsheet formula prefixes', asyn
  const csv = exportProjectsCsv([{name:'Hello, "World"',next_action:'=1+1'}]);
  assert.deepEqual(parseCsv(csv).map(({name,next_action})=>[name,next_action]),[['Hello, "World"',"'=1+1"]]);
 });
+
+test('daily priorities partition existing task IDs, with waiting and blocked overriding overdue dates', async()=>{
+ const {dailyPriorities}=await import('../lib/logic.mjs');
+ const make=(id,status,due_date,priority='medium')=>({id,status,due_date,priority});
+ const tasks=[make('a','ready','2026-12-27'),make('b','ready','2026-12-28'),make('c','blocked','2026-12-27'),make('d','waiting','2026-12-27'),make('e','ready',null),make('f','done','2026-12-28'),make('g','cancelled','2026-12-28')];
+ const groups=dailyPriorities(tasks,todayInZone(new Date('2026-12-27T13:00:00Z')));
+ assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([key,rows])=>[key,rows.map(t=>t.id)])),{overdue:['a'],due:['b'],blocked:['c'],waiting:['d'],next:['e']});
+ assert.equal(groups.due[0],tasks[1]);
+});
+test('resume pack binds the current exact project and checkpoint and identifies missing verification',()=>{
+ const p={id:'p1',name:'One',lifecycle:'active',verification_state:'unverified',next_action:'Review'};
+ const session=(id,project_id,created_at,summary)=>({id,project_id,created_at,summary});
+ const records={sessions:[session('old','p1','2026-12-20','old'),session('other','p2','2026-12-28','unrelated'),session('new','p1','2026-12-27','latest')]};
+ const pack=makeResumePack(p,records);
+ assert.match(pack,/Project ID: p1/);assert.match(pack,/Checkpoint ID: new/);assert.match(pack,/verification pending/);assert.doesNotMatch(pack,/unrelated|Checkpoint ID: old/);
+});
