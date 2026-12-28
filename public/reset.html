@@ -207,6 +207,8 @@ function liftCoach(x,k,logs,setup,step){
  const check=logs.slice().reverse().find(a=>a.date===day&&a.kind==='Readiness')
  const result={base,last,tip:'Record a comfortable set with 2–3 reps left to establish a starting load.'}
  if(check&&check.name!=='Ready')return {...result,tip:'Progression paused · '+check.name+'. Review your check-in before training.'}
+ const started=logs.some(i=>i.date===day&&i.kind==='Set '+k&&i.exercise===x.name&&(i.setup||'')===setup)
+ if(started)return {...result,tip:'Session underway · review today’s sets before changing the load.'}
  if(!last)return result
  if(x.assist&&sets.some(i=>!i.modified&&!i.note&&i.kg===0&&i.reps>=1))return {...result,tip:'Unassisted milestone reached.'}
  if(sets.some(a=>a.modified||a.note||a.rir==null||a.rir<2||!Number.isFinite(a.kg)||a.kg!==last.kg||a.reps<x.lo))
@@ -647,16 +649,16 @@ function performance(){
  let all=allLogs().filter(a=>a.date<=day),sets=all.filter(a=>a.exercise&&!a.modified&&a.kind!=='Baseline')
  let best=new Map()
  for(let a of sets){
- if(a.assist&&!Number.isFinite(a.kg))continue
- const prev=best.get(a.exercise)
+ if(a.note||(a.assist&&!Number.isFinite(a.kg)))continue
+ const key=JSON.stringify([a.exercise,a.setup||'',!!a.assist]),prev=best.get(key)
  const score=v=>v.seconds??((v.assist?-1:1)*(v.kg??0))
- if(!prev||score(a)>score(prev)||(score(a)===score(prev)&&a.reps>prev.reps))best.set(a.exercise,a)
+ if(!prev||score(a)>score(prev)||(score(a)===score(prev)&&a.reps>prev.reps))best.set(key,a)
  }
  let weeks=Array.from({length:6},(_,i)=>shift(monday(day),-7*i)).reverse()
  let bars=weeks.map(w=>[w,sets.filter(x=>monday(x.date)===w).length])
  let max=Math.max(1,...bars.map(x=>x[1]))
  return fold('Training history · six weeks',bars.map(([w,n])=>'<p>'+w+' · '+n+' sets</p><progress aria-label="Sets '+w+'" max="'+max+'" value="'+n+'"></progress>').join(''))+
- fold('Previous bests · '+best.size,'<small>Longest hold, least assistance or highest load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc(x.exercise)+'<br><b>'+esc(x.seconds!=null?x.seconds+' s':x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
+ fold('Previous bests · '+best.size,'<small>Longest hold, least assistance or highest load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc([x.exercise,x.setup].filter(Boolean).join(' · '))+'<br><b>'+esc(x.seconds!=null?x.seconds+' s':x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
  fold('Quest · 50 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="50" value="'+Math.min(50,n)+'"></progress>'}).join(''))
 }
 function trends(days){
