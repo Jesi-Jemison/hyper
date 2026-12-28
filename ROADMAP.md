@@ -60,3 +60,10 @@ See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private con
 10. Investigate Apple Health consent, supported device integration and minimal data sync.
 
 Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks cover all five selectors, persistence, hold recovery, Quick sharing, isolated fixtures and conflict handling. Full preview b56b03ae passed lint, typecheck, 133 repository tests, scripts/lift-check.cjs and Next build. All five workout sequences exercised with the real workspace validator and Bullet scope filter on synthetic fixtures. Verified live hyper_workspaces SELECT, INSERT and UPDATE policies are restricted to auth.uid() = user_id. Production device-only test verified timer persistence across reload and discard. Stages 5–7 preview passed typecheck, suite, expanded scripts/lift-check.cjs, Next build and lint with one pre-existing Bullet hook warning. Remaining acceptance covers mobile layout, signed-in persistence, concurrent tabs, account change, sign-out and Bullet refresh. Preserve existing records. Roll back UI by reverting the guided training patch without deleting logs.
+
+## Movement and kitchen notebook
+
+- Today and Lift provide a 20-minute Stretch sequence, a short optional Yin sequence, joint-position diagrams, movement and muscle search, and the existing activity timer. Yin opens on its own domain. Shared playlists and activity sync are future integration work.
+- Feed in Hyper adds private defaults, repeat shopping with clipboard export, monthly Sunday planning, dated freezer portions and stock use. Shopping ticks survive across dates until reset. Existing account settings take precedence. No store checkout or external account writes.
+- Next steps include cross-app exercise IDs, apparatus illustrations, optional full Yin programme import and shared kitchen inventory in Feed. Maintain explicit account consent for any cross-app data.
+- Acceptance: run node scripts/lift-check.cjs, verify search and timer state, preserve routine lists and existing recipes. Reverting UI code must leave private records intact.

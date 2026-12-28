@@ -73,6 +73,10 @@ function valid(x){
  if(x.holdTest&&(!date(x.holdTest.day)||!num(x.holdTest.start)||!num(x.holdTest.ms)||!Object.hasOwn(liftPlans,x.holdTest.k)||!liftPlans[x.holdTest.k].some(a=>a.timed&&a.name===x.holdTest.name)))return false
  if(x.timer&&(!date(x.timer.day)||typeof x.timer.label!=='string'||![x.timer.ms,x.timer.start,x.timer.limit].every(num)))return false
  if(JSON.stringify(x).length>2000000||JSON.stringify(x).match(/"(?:__proto__|constructor|prototype)"\s*:/))return false
+ if(c.kitchenLists!==undefined){
+ const p=c.kitchenLists
+ if(!obj(p)||!['basics','defaults','batch','extras'].every(k=>strings(p[k]))||!strings(p.picked??[])||typeof p.notes!=='string'||!Array.isArray(p.stock??[])||!(p.stock??[]).every(s=>obj(s)&&typeof s.food==='string'&&Number.isSafeInteger(s.portions)&&s.portions>=0&&date(s.date))||!obj(p.schedule??{})||!Object.values(p.schedule??{}).every(s=>obj(s)&&date(s.date)&&typeof s.dish==='string'))return false
+ }
  if(c.liftSettings!==undefined&&(!obj(c.liftSettings)||Object.values(c.liftSettings).some(v=>!obj(v)||!num(v.step)||v.step>100||typeof v.setup!=='string'||v.setup.length>70)))return false
  if(c.morning!==undefined&&!validMorning(c.morning))return false
  if(x.labels&&(!obj(x.labels)||!Object.values(x.labels).every(a=>num(a.basis)&&a.basis>0&&['g','mL','count'].includes(a.unit)&&strings(a.values)&&a.values.length===6&&a.values.every(v=>v===''||num(+v)))))return false
@@ -127,7 +131,7 @@ const elapsed=t=>t.ms+(t.start?Math.max(0,Date.now()-t.start):0)
 function clock(){let t=data.timer;if(!t||!$('clock'))return;let n=Math.floor(elapsed(t)/1000),s=t.limit?Math.max(0,t.limit-n):n;$('clock').textContent=t.limit&&s===0?'Time up':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 setInterval(clock,500)
 function timers(){let t=data.timer;if(t)return card(t.label+' · '+t.day,row('<strong id=clock></strong>'+btn(t.start?'Pause':'Resume',()=>change(()=>{t.ms=elapsed(t);t.start=t.start?0:Date.now()}))+btn('Finish',()=>change(()=>{let seconds=Math.round(elapsed(t)/1000);(data.log[t.day]??=get(t.day)).items.push({kind:'Activity',name:t.label,activities:t.label.split(',').map(x=>x.trim()),seconds,partial:seconds<t.limit,id:crypto.randomUUID()});delete data.timer},t.day),true)))
- return fold('Start a timer',row([["Stretching",10],["Meditation, Acupressure mat",20],["Cardio",20],["Rest",1],["Sauna",20],["Vibration plate",20],["Custom",0]].map(([x,n])=>btn(x,()=>edit('Activity stack',[['Activities, comma separated',x,'text',true],['Minutes · 0 for stopwatch',n,'number']],([label,m])=>change(()=>data.timer={label,day,start:Date.now(),limit:+m*60,ms:0})))).join('')))}
+ return fold('Start a timer',row([["Stretching",20],["Meditation, Acupressure mat",20],["Cardio",20],["Rest",1],["Sauna",20],["Vibration plate",20],["Custom",0]].map(([x,n])=>btn(x,()=>edit('Activity stack',[['Activities, comma separated',x,'text',true],['Minutes · 0 for stopwatch',n,'number']],([label,m])=>change(()=>data.timer={label,day,start:Date.now(),limit:+m*60,ms:0})))).join('')))}
 
 function allLogs(){return Object.keys(data.log).sort().reverse().flatMap(d=>get(d).items.map(i=>({...i,date:d})))}
 // Lift guided sessions. Row format: block | name | sets | low | high | setup | unit | goal
@@ -501,10 +505,85 @@ function kitchenPanel(){
  labelEditor(recipe)+btn('Plan from Feed',()=>planRecipe(recipe)))+'</div>').join('')+
  fold('Kitchen stock · '+kitchenState.lots.length,kitchenState.lots.map(l=>'<p>'+esc([names.get(l.itemId),l.quantity,l.unit,l.location,l.date].join(' · '))+'</p>').join('')||'No lots recorded.'))
 }
+// Movement diagrams use joint coordinates in a fixed 160 by 110 view.
+const lying='19,90 35,96 82,96 103,65 128,96 52,96 74,96'
+const tablePose='38,51 54,57 101,57 101,96 137,96 54,76 54,96'
+const tall='76,13 76,27 76,56 76,76 76,97 78,44 80,58'
+const restPose='12,91 26,96 73,96 107,96 146,96 45,96 64,96'
+const guides=[
+['Pelvic tilts','Core control','Deep abdominals, lower back','Lie with knees bent. Exhale and gently tip your pelvis until the small gap under your back narrows. Inhale to neutral. Keep your hips down.',lying,lying],
+['Cat–cow','Spinal mobility','Spinal extensors, abdominals','Start on hands and knees. Exhale into a small rounded arch, then inhale towards neutral and gently lift your chest. Keep elbows soft.',tablePose,'41,70 54,56 99,56 99,96 137,96 54,76 54,96','77,34 77,18'],
+['Open book','Rotation','Thoracic spine, chest','Lie on your side with knees stacked and bent. Follow the top hand as you open your chest. Keep knees together. Return slowly. Switch halfway. Top view.', '78,15 78,31 78,69 111,69 111,99 99,31 122,31','78,15 78,31 78,69 111,69 111,99 57,31 34,31 111,69 111,99 99,31 122,31'],
+['Wall slides','Shoulder mobility','Serratus anterior, lower trapezius','Stand with your back near a wall. Slide your forearms upwards without lifting your ribs. Lower slowly. Use only the height you can control.','80,24 80,38 80,66 70,81 70,99 54,38 54,18 90,81 90,99 106,38 106,18','80,24 80,38 80,66 70,81 70,99 63,24 65,6 90,81 90,99 97,24 95,6'],
+['Seated 90/90 switches','Hip rotation','Hip rotators, glutes','Sit with feet wide and knees bent. Support yourself with hands behind. Let both knees travel a short way to one side, then through centre to the other. No need to touch the floor.','80,22 80,37 80,78 52,53 33,95 99,58 119,84 108,53 127,95 61,58 41,84','80,22 80,37 80,78 46,85 33,95 99,58 119,84 98,60 127,95 61,58 41,84'],
+['Half-kneeling hip flexor','Hip extension','Hip flexors, glutes','Pad your back knee and use a chair for support. Gently tuck the pelvis and squeeze the rear glute. Shift forwards slightly without arching. Switch halfway.','76,19 76,35 76,69 110,69 110,97 90,55 110,67 76,97 43,97','84,19 84,35 84,69 117,69 110,97 98,55 117,67 76,97 43,97'],
+['Active hamstring extension','Knee extension','Hamstrings, quadriceps','Lie back. Support one thigh with your hands. Slowly straighten and rebend the knee, stopping short of locking. Switch halfway.','19,90 35,96 82,96 82,57 118,57 56,81 82,73 105,66 131,96','19,90 35,96 82,96 82,57 91,22 56,81 82,73 105,66 131,96'],
+['Glute bridge','Hip extension','Gluteus maximus, hamstrings','Press through both feet. Lift until shoulders, hips and knees form a comfortable line. Lower slowly without arching your back.',lying,'19,90 35,96 79,76 110,62 128,96 54,96 74,96'],
+['Supine heel slide','Core control','Abdominals, hip flexors','Keep your pelvis still. Slide one heel away, pause before your back arches and bring it back. Alternate legs.',lying,'19,90 35,96 82,96 115,87 149,96 52,96 74,96 103,65 128,96'],
+['Ankle rocks and balance','Balance','Calves, foot stabilisers, gluteus medius','Hold a stable support. Rock your knee gently over your toes with your heel down, then lift the other foot slightly. Alternate sides. Keep eyes open.',tall,'76,13 76,27 76,56 78,76 76,97 94,37 113,37 95,70 96,89'],
+['Supported butterfly','Supported hold','Inner thighs, hip rotators','Sit on a folded blanket, soles together and knees supported on cushions. Stay upright and let the legs rest. Bring knees together with your hands to exit.','80,24 80,39 80,81 57,59 78,92 60,58 48,84 103,59 82,92 100,58 112,84','80,24 80,39 80,81 39,76 78,92 61,61 50,86 121,76 82,92 99,61 110,86'],
+['Supported child’s pose','Supported hold','Back, glutes, shoulders','Kneel with a bolster under your chest. Ease hips towards heels and rest your forehead. If knees feel uncomfortable, rest on your back instead. Press up slowly.',tablePose,'32,66 49,66 98,74 76,96 118,96 32,82 13,95'],
+['Reclined twist','Rotation','Obliques, lower back','Lie on your back with knees bent. Move both knees a little to one side onto cushions. Keep shoulders relaxed. Return to centre before switching. Top view.','80,15 80,30 80,69 72,60 72,96 55,30 30,30 88,60 88,96 105,30 130,30','80,15 80,30 80,69 48,69 66,96 55,30 30,30 56,66 74,96 105,30 130,30'],
+['Savasana','Rest','Whole body','Rest on your back, arms relaxed. Support your knees if needed. Breathe normally, then roll to your side before sitting up.',lying,restPose]
+]
+function poseDiagram(g){
+ const draw=(str,i)=>{
+ const p=str.split(' '),path=(pts,col,width)=>'<polyline fill="none" stroke="'+col+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" points="'+pts.join(' ')+'"/>'
+ const [x,y]=p[0].split(',')
+ return '<svg viewBox="0 0 160 122" width="48%" role="img" aria-label="'+esc(g[0]+(i?' position':' setup'))+'">'+
+ (g[3].startsWith('78,')||g[3].startsWith('80,15')?'':path(['8,101','152,101'],'#455663',1))+
+ (p[7]?path([p[2],p[7],p[8]],'#6a849b',5):'')+(p[9]?path([p[1],p[9],p[10]],'#6a849b',4):'')+
+ (i&&g[0]==='Cat–cow'?'<path d="M54 56 Q77 20 99 56" fill="none" stroke="#85e5de" stroke-width="9"/>':path([p[1],p[2]],'#85e5de',9))+
+ path([p[0],p[1]],'#85e5de',5)+path([p[2],p[3],p[4]],'#bbf477',6)+path([p[1],p[5],p[6]],'#cebeff',5)+
+ (i&&g[0]==='Pelvic tilts'?'<path d="M61 83 Q74 65 88 80 L82 79 M88 80 L88 74" stroke="#ffaf7a" fill="none" stroke-width="2"/>':'')+
+ '<circle cx="'+x+'" cy="'+y+'" r="8" fill="#fff0dc"/>'+(i&&g[5]?path(g[5].split(' '),'#ffaf7a',3):'')+
+ '<text x="80" y="117" text-anchor="middle" font-size="10" fill="#d6dbea">'+(i?'Position':'Setup')+'</text></svg>'
+ }
+ return '<div style="max-width:480px;margin:auto">'+draw(g[3],0)+draw(g[4],1)+'</div>'
+}
+function movementPanel(){
+ const routine=(label,ids,mins)=>fold(label+' · '+ids.length*mins+' min',
+ '<p>Choose a comfortable range. Support your joints, avoid locking or forcing a stretch and stop if uncomfortable. Rest whenever needed.</p>'+
+ (label==='Yin'?'<p>Optional short sequence · <a href="https://yin.jesicat.online/" target="_blank" rel="noopener">Open Yin app ↗</a></p>':'')+
+ ids.map((id,j)=>{const g=guides[id]
+ return fold((j+1)+' · '+g[0]+' · '+mins+' min','<small>'+esc(g[1]+' · '+g[2])+'</small>'+poseDiagram(g)+'<p>'+esc(g[3])+'</p>'+
+ (data.timer?'<small>Finish the active timer before starting another movement.</small>':btn('Time '+g[0],()=>change(()=>{data.timer={label:label+' · '+g[0],day,start:Date.now(),ms:0,limit:mins*60}}))))
+ }).join(''))
+ return card('Movement',routine('Stretch',[0,1,2,3,4,5,6,7,8,9],2)+routine('Yin',[10,11,12,13],2)+
+ fold('Movement library · '+guides.length,'<input type="search" aria-label="Search movement or muscle" placeholder="Try hip, rotation or glutes" oninput="filterGuides(this.value)"><div id="guideList">'+guides.map(g=>'<div data-guide="'+esc(g.slice(0,3).join(' ').toLowerCase())+'">'+fold(g[0]+' · '+g[1],poseDiagram(g)+'<b>'+esc(g[2])+'</b><p>'+esc(g[3])+'</p>')+'</div>').join('')+'</div>'))
+}
+function filterGuides(value){
+ for(const item of document.querySelectorAll('#guideList [data-guide]'))item.hidden=!item.dataset.guide.includes(value.trim().toLowerCase())
+}
+function pantryPanel(){
+ const p=data.config.kitchenLists
+ if(!p)return account?'':'<small>Kitchen notebook · sign in to see saved lists.</small>'
+ const month=day.slice(0,7),stock=p.stock||[],cycle=p.cycle||0
+ const editList=(key,label)=>btn('Edit '+label,()=>edit('One per line',[[label,p[key].join('\n'),'area']],([v])=>change(()=>p[key]=[...new Set(lines(v))])))
+ const shopping=p.basics.map(item=>{
+ const done=(p.picked||[]).includes(item)
+ return row(btn((done?'✓ ':'○ ')+item,()=>change(()=>p.picked=done?p.picked.filter(n=>n!==item):[...(p.picked||[]),item]),done,'task'))
+ }).join('')
+ const freeze=name=>edit('Freeze portions',[['Food',name,'text',true],['Portions',1,'number',true],['Packed on',day,'date',true]],([food,n,date])=>{
+ if(!Number.isSafeInteger(+n)||+n<1||!food||date>today()){$('msg').textContent='Check food, portions and packing date.';return}
+ change(()=>{p.stock??=[];p.stock.push({id:crypto.randomUUID(),food,portions:+n,date})})
+ })
+ const sundays=Array.from({length:31},(_,j)=>shift(month+'-01',j)).filter(d=>d.startsWith(month)&&index(d)===6)
+ const prep=p.schedule?.[month]
+ return card('Kitchen notebook',fold('Default meals · '+p.defaults.length,p.defaults.map(n=>fold(n,'<p>'+esc(data.config.food[n]||'Add instructions in Cookbook')+'</p>'+btn('Plan for '+day,()=>add({kind:'Plan meal',name:n,note:'Kitchen notebook'})))).join('')+editList('defaults','defaults'))+
+ fold('Recurring shop · '+p.basics.filter(n=>p.picked?.includes(n)).length+' / '+p.basics.length,'<p>'+esc(p.notes)+'</p>'+row(btn('Copy list for Woolies',async()=>{const list=p.basics.filter(n=>!p.picked?.includes(n)).join('\n');try{await navigator.clipboard.writeText(list);$('msg').textContent='Copied remaining items'}catch{edit('Select and copy',[['Unchecked items',list,'area']],()=>{})}})+btn('New shop',()=>{if(confirm('Clear ticks for the next shop?'))change(()=>{p.picked=[];p.cycle=cycle+1})}))+shopping+editList('basics','staples'))+
+ fold('Monthly Sunday prep · '+month,(prep?'<p>'+esc(prep.date+' · '+prep.dish)+'</p>'+btn('Freeze this batch',()=>freeze(prep.dish)):'<p>Choose one Sunday and one dish to replenish the freezer.</p>')+
+ btn('Choose Sunday and dish',()=>edit('Batch prep',[['Sunday',prep?.date||sundays.find(d=>d>=day)||sundays[0],sundays],['Batch',prep?.dish||p.batch[0],p.batch]],([date,dish])=>{if(dish)change(()=>{p.schedule??={};p.schedule[month]={date,dish}})}))+
+ p.batch.map(n=>row('<span>'+esc(n)+'</span>'+btn('Freeze',()=>freeze(n)))).join('')+editList('batch','batches'))+
+ fold('Freezer · '+stock.reduce((sum,s)=>sum+s.portions,0)+' portions','<p>Pack cooled leftovers in small labelled portions and refrigerate or freeze within two hours. Follow packaging instructions. Cook or mash potatoes first.</p><a href="https://www.foodauthority.nsw.gov.au/consumer/food-extra-care/leftovers">NSW storage guide</a>'+
+ stock.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>row('<b>'+esc(s.food)+'</b><small>'+esc(s.date)+' · '+s.portions+' left</small>'+ (s.portions?btn('Use one',()=>change(()=>s.portions--)):'')+btn('Add one',()=>change(()=>s.portions++)))).join('')+
+ btn('Add food',()=>freeze(''))+'<p>Ideas for surplus food</p>'+p.extras.map(n=>btn(n,()=>freeze(n))).join('')+editList('extras','freezer ideas')))
+}
+
 function food(){
  let c=data.config,r=get(day),[a,b,p,f,g]=c.targets,goals=[target(day),p,f,(Number(target(day))-4*p-9*f)/4||'—',g],meals=r.items.filter(i=>i.values),list=Object.keys(c.food)
  return card('Feed · '+(strength(day).length?'Strength':'Regular')+' day','<strong>'+target(day)+' kcal</strong> planned'+metrics.map((x,j)=>{let known=meals.filter(i=>i.values[j]!==''),sum=known.reduce((s,i)=>s+Number(i.values[j]),0);return row('<span>'+x+'</span><b>'+(known.length?Math.round(sum*10)/10:'?')+(known.length<meals.length?' + ?':'')+' / '+goals[j]+'</b>')}).join('')+'<small>Personal estimates. ? means missing. Enter label totals for the whole portion.</small>'+row(['Breakfast','Dinner','Snack','Plan meal'].map(x=>btn(x,()=>edit(x,[['Recipe',list[0],[...list,'Other']],['Portion or description'],...(x==='Plan meal'?[]:metrics.map(y=>[y,'','number']))],([name,note,...values])=>add({kind:x,name,note,...(values.length?{values}:{})})))).join(''))+btn('Change targets',()=>edit('Daily estimates',['Regular kcal','Strength kcal','Protein g','Fat g','Fibre g'].map((x,i)=>[x,c.targets[i],'number',true]),v=>change(()=>c.targets=v.map(Number)))))+
- kitchenPanel()+card('Meal prep',repeatMeal()+logPlan())+fold('Cookbook · '+list.length,btn('Add recipe',()=>edit('New recipe',[['Name','','text',true],['Ingredients and method','','area']],([n,v])=>{if(n&&!(n in c.food))change(()=>c.food[n]=v)}))+list.map(x=>fold(x,'<pre>'+esc(c.food[x])+'</pre>'+btn('Edit recipe',()=>edit(x,[['Ingredients, yield and instructions',c.food[x],'area']],([v])=>change(()=>c.food[x]=v))))).join(''))+fluids()+records(r.items)
+ pantryPanel()+kitchenPanel()+card('Meal prep',repeatMeal()+logPlan())+fold('Cookbook · '+list.length,btn('Add recipe',()=>edit('New recipe',[['Name','','text',true],['Ingredients and method','','area']],([n,v])=>{if(n&&!(n in c.food))change(()=>c.food[n]=v)}))+list.map(x=>fold(x,'<pre>'+esc(c.food[x])+'</pre>'+btn('Edit recipe',()=>edit(x,[['Ingredients, yield and instructions',c.food[x],'area']],([v])=>change(()=>c.food[x]=v))))).join(''))+fluids()+records(r.items)
 }
 function fluids(){return card('Fluids · '+get(day).items.reduce((s,x)=>s+(x.ml||0),0)+' mL',row([250,500,0].map(n=>btn(n?'+'+n+' mL':'Other',()=>n?add({kind:'Water',name:n+' mL',ml:n}):edit('Drink',[['Type','Water'],['mL','','number',true]],([name,m])=>add({kind:name,name:m+' mL',ml:+m})))).join(''))+checks('Supplement',data.config.supp)+btn('Edit supplements',()=>listEdit('supp','Products and doses')))}
 function listEdit(k,title){let c=data.config;edit(title,[['One per line',(c[k]||[]).join('\n'),'area']],([v])=>change(()=>c[k]=lines(v)))}
@@ -605,8 +684,8 @@ function render(){
  $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
- $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
- card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+wakePanel()+tasks()+brief()+
+ $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
+ card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',[...(c.am.some(x=>/stretch/i.test(x))?[]:['Stretch 20 min']),...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+movementPanel()+(c.kitchenLists?.schedule?.[day.slice(0,7)]?.date===day?card('Sunday prep',checks('Batch',[c.kitchenLists.schedule[day.slice(0,7)].dish])):'')+wakePanel()+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  if($('recipeSearch'))filterRecipes(recipeQuery)
  document.querySelectorAll('details').forEach(d=>{if(opened.includes(d.firstElementChild.textContent)||view===5&&d.firstElementChild.textContent.startsWith('Quest ·'))d.open=true})
