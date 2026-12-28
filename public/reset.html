@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1000px;padding:16px;background:#101217;color:#f5f6fc;font:16px/1.5 system-ui;color-scheme:dark}header,nav,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:6px 0}h1{letter-spacing:-2px;font-size:36px}h2,summary{font-size:19px;font-weight:700}small,label{color:#c1c7d5}b,a{color:#68efd9}strong{color:#c0fa76;font-size:26px}button,input,select,textarea,a{font:inherit;padding:9px;border:1px solid #414754;background:#262a35;color:inherit;border-radius:11px;max-width:100%;min-height:44px}input,select,textarea{width:100%;background:#141721}input[type=date]{width:auto}button,summary,a{cursor:pointer}button:hover,a:hover{border-color:#68efd9}button.on{color:#141721;background:#bcfa72;font-weight:bold}nav{margin:14px 0}section,details{background:#1b1e27;padding:15px;border:1px solid #323745;border-radius:18px;margin:10px 0;overflow-wrap:anywhere}details details{padding:9px}summary{color:#cdbbff}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 14px;align-items:start}main>*{min-width:0}.row{margin:7px 0}.row>span,.row>label{flex:1;min-width:80px}.task{flex:1;text-align:left}.num{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}#msg{color:#ffd58a}pre{white-space:pre-wrap;word-break:break-word}dialog{max-width:min(94vw,520px);border:1px solid #535763;border-radius:18px;background:#191d28}dialog::backdrop{background:#000a}textarea{min-height:105px}progress{accent-color:#bcfa72;width:100%}a{display:inline-block;color:#68efd9}footer{margin:20px 0}
 body[aria-busy=true] #msg{position:fixed;top:12px;right:12px;background:#181c24;padding:12px;border:1px solid;border-radius:12px;z-index:10}body[aria-busy=true] main{opacity:.65}
-</style>
+.liftGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));gap:12px;margin:12px 0}.skill{background:#202431;padding:14px;border-radius:14px;overflow-wrap:anywhere}.skill progress{display:block;width:100%;accent-color:#bafa70;margin:10px 0}.skill small{display:block}.skill b{color:#bafa70}input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}summary{padding:10px 0}section{overflow-wrap:anywhere}</style>
 <header><div><b>HYPER / DAILY</b><h1>Life Reset</h1></div><input aria-label="Selected date" id=date type=date></header>
 <div id=msg role=status>Opening…</div><button id=reloadRecords hidden onclick="location.reload()">Reload records</button><nav id=nav></nav><div id=timer></div><main id=main></main>
 <footer><a target="_top" href="https://lift-weld-ten.vercel.app">Lift studio</a> <a target="_top" href="https://hyper.jesicat.online/settings">Hyper account</a> <a href="https://feed.jesicat.online">Feed kitchen</a> <button onclick="backup()">Export JSON</button><details><summary>Restore or set up</summary>Import a trusted Life Reset JSON file. Export first. Browser copies are unencrypted and visible to anyone using this browser profile.<input type=file accept=".json" onchange="restore(this)"></details></footer>
@@ -73,6 +73,7 @@ function valid(x){
  if(x.holdTest&&(!date(x.holdTest.day)||!num(x.holdTest.start)||!num(x.holdTest.ms)||!Object.hasOwn(liftPlans,x.holdTest.k)||!liftPlans[x.holdTest.k].some(a=>a.timed&&a.name===x.holdTest.name)))return false
  if(x.timer&&(!date(x.timer.day)||typeof x.timer.label!=='string'||![x.timer.ms,x.timer.start,x.timer.limit].every(num)))return false
  if(JSON.stringify(x).length>2000000||JSON.stringify(x).match(/"(?:__proto__|constructor|prototype)"\s*:/))return false
+ if(c.liftSettings!==undefined&&(!obj(c.liftSettings)||Object.values(c.liftSettings).some(v=>!obj(v)||!num(v.step)||v.step>100||typeof v.setup!=='string'||v.setup.length>70)))return false
  if(c.morning!==undefined&&!validMorning(c.morning))return false
  if(x.labels&&(!obj(x.labels)||!Object.values(x.labels).every(a=>num(a.basis)&&a.basis>0&&['g','mL','count'].includes(a.unit)&&strings(a.values)&&a.values.length===6&&a.values.every(v=>v===''||num(+v)))))return false
  if(x.cart&&(!obj(x.cart)||!Object.values(x.cart).every(v=>typeof v==='boolean')))return false
@@ -81,6 +82,7 @@ function valid(x){
  if(!date(d)||!obj(r.checks)||!strings(Object.values(r.checks))||!strings(r.tasks??[])||!strings(r.extra??[])||!Array.isArray(r.items))return false
  for(let i of r.items){
  if(!obj(i)||!i.id||typeof i.id!=='string'||ids.has(i.id)||typeof i.kind!=='string'||typeof i.name!=='string'||!num(i.ml??0)||!num(i.seconds??0))return false
+ if(i.setup!==undefined&&typeof i.setup!=='string')return false
  if(i.feedId&&i.kind==='Plan meal'&&(!num(i.portions)||!i.portions))return false
  if(i.exercise&&typeof i.at!=='string')return false
  if(i.kind==='Practice'&&!num(Number(i.reps)))return false
@@ -187,11 +189,80 @@ function liftClock(){
 }
 setInterval(liftClock,250)
 function liftSuggest(x,h){
- if(x.goal)return 'Next milestone '+Math.min(x.goal,Math.max(x.lo,...h.map(i=>i.seconds||i.reps||0))+(h.length?(x.timed?5:1):0))+' · Goal '+x.goal
+ if(x.goal)return 'Goal '+x.goal+(x.timed?' seconds':' reps')+' · Track levels below'
  if(x.block==='Warm')return 'Easy activation'
  if(x.assist)return '5 → 10 reps at 50%, 40%, 25%, 15%, 10%, 5% assistance → 1 free. More assistance is easier.'
  return 'Start '+x.lo+' reps · Intermediate '+x.n+' × '+x.hi+' at first comfortable load · Third goal repeat at one small increment higher'
 }
+// Lift 5–7. Only comparable sessions inform suggestions. Tests are separate from work sets.
+function liftCoach(x,k,logs,setup,step){
+ const recent=logs.filter(a=>a.date<day&&a.kind==='Set '+k&&a.exercise===x.name&&(a.setup||'')===setup)
+ .sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
+ const last=recent[0],sets=recent.filter(a=>a.date===last?.date)
+ const base=recent.slice().reverse().find(a=>!a.modified&&Number.isFinite(a.kg)&&a.reps>=x.lo&&a.rir>=2&&!a.note)
+ const check=logs.slice().reverse().find(a=>a.date===day&&a.kind==='Readiness')
+ const result={base,last,tip:'Record a comfortable set with 2–3 reps left to establish a starting load.'}
+ if(check&&check.name!=='Ready')return {...result,tip:'Progression paused · '+check.name+'. Review your check-in before training.'}
+ if(!last)return result
+ if(x.assist&&sets.some(i=>!i.modified&&!i.note&&i.kg===0&&i.reps>=1))return {...result,tip:'Unassisted milestone reached.'}
+ if(sets.some(a=>a.modified||a.note||a.rir==null||a.rir<2||!Number.isFinite(a.kg)||a.kg!==last.kg||a.reps<x.lo))
+ return {...result,tip:'Review notes, effort and load before progressing. No increase suggested.'}
+ if(sets.length!==x.n)return {...result,tip:'Use the planned set count before increasing.'}
+ if(sets.some(a=>a.reps<x.hi))return {...result,tip:'Keep the same setting. Try one extra rep on a set below '+x.hi+' if comfortable.'}
+ if(!(step>0))return {...result,tip:'Enter the smallest available increment to see the next load.'}
+ const next=+(last.kg+(x.assist?-step:step)).toFixed(3)
+ if(next<0||next===last.kg)return {...result,tip:'Check the available machine increments.'}
+ return {...result,next,tip:'Optional next trial · '+next+' kg '+(x.assist?'assistance ':'')+'× '+(x.assist&&next===0?1:x.lo)+'. Confirm the setting first.'}
+}
+function liftSetup(x){
+ const setting=data.config.liftSettings?.[x.name]||{}
+ return {setup:setting.setup||'',step:setting.step||0}
+}
+function liftSettings(x){
+ const {setup,step}=liftSetup(x)
+ return btn('Equipment · '+(setup||'Default')+' / '+(step?step+' kg':'set increment'),()=>edit(x.name,[
+ ['Machine or variation',setup],['Smallest change in kg',step||'','number']
+ ],([label,inc])=>{
+ if(label.length>70||!Number.isFinite(+inc)||+inc<0||+inc>100){$('msg').textContent='Check the label and increment.';return}
+ change(()=>{data.config.liftSettings??={};data.config.liftSettings[x.name]={setup:label,step:+inc}})
+ }))
+}
+const milestones={'Push-ups':[10,15,20,30,40,50],'Squats':[10,15,20,30,40,50],'Sit-ups':[10,15,20,30,40,50],Plank:[30,45,60,90,120,180],'Side plank':[15,30,45,60,75,90],'Single-leg balance':[30,45,60,75,90,120]}
+function liftSkills(logs){
+ const goals=[...new Map([...liftPlans.D,...liftPlans.E].filter(x=>x.goal).map(x=>[x.name,x])).values()]
+ const month=day.slice(0,7),prior=shift(month+'-01',-1).slice(0,7)
+ const history=logs.filter(i=>i.date<=day).sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)))
+ const skills=goals.map(x=>{
+ const unit=x.timed?'s':' reps',levels=milestones[x.name.replace(/ [LR]$/,'')]||[x.lo,Math.round(x.goal/2),x.goal]
+ const records=history.filter(i=>(i.exercise===x.name&&(i.kind.startsWith('Set ')||i.kind==='Baseline')&&!i.modified&&(!i.note||i.kind==='Baseline'))||(x.name==='Push-ups'&&i.kind==='Practice'&&i.style==='Full'))
+ .map(i=>({d:i.date,v:Number(x.timed?i.seconds:i.reps)})).filter(i=>i.v>0)
+ const best=arr=>arr.reduce((n,i)=>Math.max(n,i.v),0)
+ const pb=best(records),next=levels.find(n=>n>pb),monthly=m=>best(records.filter(r=>r.d.startsWith(m)))
+ const show=n=>n?n+unit:'—'
+ return '<article class=skill><b>'+esc(x.name)+'</b><p>Best '+show(pb)+' · '+(next?'Next '+show(next):'Goal reached')+'</p><progress aria-label="'+esc(x.name)+' progress" value="'+Math.min(pb,x.goal)+'" max="'+x.goal+'"></progress><small>'+levels.join(' → ')+unit+'</small><p>First '+show(records[0]?.v)+' · '+prior+' '+show(monthly(prior))+' · '+month+' '+show(monthly(month))+'</p>'+
+ btn('Test '+x.name,()=>edit('Controlled '+x.name,[['Result in '+unit.trim(),'','number',true],['Notes']],([v,note])=>{
+ if(!Number.isSafeInteger(+v)||+v<=0){$('msg').textContent='Use a positive whole number.';return}
+ add({kind:'Baseline',exercise:x.name,name:show(+v),note,...(x.timed?{seconds:+v}:{reps:+v})})
+ }))+fold('Results · '+records.length,records.slice().reverse().map(r=>'<p>'+esc(r.d)+' · '+show(r.v)+'</p>').join(''))+'</article>'
+ }).join('')
+ const pulls=history.filter(i=>!i.modified&&i.assist&&Number.isFinite(i.kg)&&i.reps>0&&!i.note)
+ const best=pulls.slice().sort((a,b)=>a.kg-b.kg||b.reps-a.reps)[0]
+ return fold('Skill tree · tests and monthly bests','<p>Use one controlled set. Modified sets and annotated training sets stay in your log. For timed tests, use Start test in D or E, or enter seconds below.</p><div class=liftGrid>'+skills+'</div>'+
+ fold('Pull-up · '+(best?best.kg===0?'Unassisted achieved':best.kg+' kg assistance × '+best.reps:'First unassisted rep'),'<p>5 then 10 reps at each assistance level. At 60 kg, approximate settings are 30 → 24 → 15 → 9 → 6 → 3 kg, then one unassisted rep. Use available settings.</p>'+pulls.slice().reverse().map(i=>'<p>'+esc(i.date)+' · '+i.kg+' kg assist × '+esc(i.reps)+'</p>').join('')))
+}
+function liftRecovery(logs){
+ const last=logs.filter(i=>i.date<=day&&i.date>=shift(day,-6)&&['Recovery','Readiness'].includes(i.kind))
+ const latest=last.slice().reverse().find(i=>i.kind==='Readiness'&&i.date===day)
+ const check=btn('Check in',()=>edit('Readiness',[['How do you feel?',latest?.name||'Ready',['Ready','Take it easy','Rest']],['Soreness, symptoms or sleep',latest?.note||'']],([name,note])=>add({kind:'Readiness',name,note})))
+ const activity=name=>btn('Log '+name,()=>edit(name,[['Minutes','','number',true],...(name==='EMS'?[['Area'],['Device mode']]:[]),['Notes']],vals=>{
+ const minutes=+vals[0]
+ if(!(minutes>0&&minutes<=1440)){$('msg').textContent='Enter a valid duration.';return}
+ add({kind:'Recovery',name,seconds:Math.round(minutes*60),note:vals.slice(1).filter(Boolean).join(' · ')})
+ }))
+ return fold('Recovery · '+(latest?latest.name:'check in')+' · 7 days',row(check+['EMS','Sauna','Mobility','Rest'].map(activity).join(''))+
+ '<p>'+['EMS','Sauna','Mobility','Rest'].map(n=>n+' '+Math.round(last.filter(i=>i.name===n&&i.kind==='Recovery').reduce((sum,i)=>sum+i.seconds,0)/60)+' min').join(' · ')+'</p><small>Private notes stay in Hyper. Undo entries in today’s log.</small>'+last.map(i=>'<p>'+esc([i.date,i.name,i.seconds?i.seconds/60+' min':'',i.note].filter(Boolean).join(' · '))+'</p>').join(''))
+}
+
 function guidedLift(){
  if(liftDay!==day){liftDay=day;liftChoice='';liftPick='';liftRest=0}
  const t=data.holdTest,k=t?.k||liftChoice||strength(day)[0]||({1:'D',3:'E'})[index(day)]||'A'
@@ -203,10 +274,10 @@ function guidedLift(){
  for(let r=0;r<Math.max(...group.map(x=>x.n));r++)for(const x of group)if(r<x.n&&count(x)<=r)queue.push(x)
  }
  const x=planRows.find(a=>a.name===(t?.name||liftPick))||queue[0]||planRows.at(-1)
- const hist=logs.filter(i=>i.exercise===x.name&&i.date<=day&&i.kind.startsWith('Set ')).sort((a,b)=>b.at.localeCompare(a.at))
- const prev=hist.filter(i=>i.date<day),last=prev[0],prior=prev.filter(i=>i.date===last?.date&&i.kind===last.kind)
- const readyUp=prior.length>=x.n&&prior.every(i=>i.reps>=x.hi&&i.rir>=2&&Number.isFinite(i.kg)&&i.kg===last.kg&&!i.note)
- const suggestion=!last||x.timed||x.goal||x.block==='Warm'?'':readyUp?(x.assist?'Reduce assistance a small step. Restart at 5.':'Try the smallest increase if comfortable. Restart at '+x.lo+'.'):'Repeat the load. Add a rep only if comfortable.'
+ const {setup,step}=liftSetup(x),weighted=k<'D'&&x.block!=='Warm'
+ const hist=logs.filter(i=>i.exercise===x.name&&i.date<=day&&i.kind==='Set '+k&&(i.setup||'')===setup&&!i.modified).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
+ const prev=hist.filter(i=>i.date<day),last=prev[0],coach=liftCoach(x,k,logs,setup,step)
+ const suggestion=last?.setup?' · '+last.setup:''
  const select=a=>{if(!t){liftPick=a.name;render()}}
  const target=a=>a.lo+(a.hi>a.lo?'–'+a.hi:'')+(a.timed?' s':' reps')
  const nav=t?'':row(Object.keys(liftPlans).map(j=>btn(j+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){liftChoice=j;liftPick='';render()}},j===k)).join(''))
@@ -226,14 +297,14 @@ function guidedLift(){
  if(x.assist&&!$('liftWeight').value){$('msg').textContent='Enter assistance in kg. Use 0 for unassisted.';return}
  if(![input,$('liftWeight'),$('liftRir')].every(f=>!f||f.reportValidity())||reps<1||+rir>10){$('msg').textContent='Check reps or seconds and reserve (0–10).';return}
  if(t&&day!==t.day)return
- const item={id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set '+k,exercise:x.name,note,name:x.timed?'Hold':(x.assist?(kg==null?'Assistance unspecified':kg+' kg assisted'):kg?kg+' kg':kg===0?'Bodyweight':'Load unspecified')+' × '+reps,...(x.timed?{seconds:reps}:{kg,reps,assist:x.assist,...(rir?{rir:+rir}:{})})}
+ const item={id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set '+k,exercise:x.name,setup,modified:!!$('liftModified')?.checked,note,name:x.timed?'Hold':(x.assist?(kg==null?'Assistance unspecified':kg+' kg assisted'):kg?kg+' kg':kg===0?'Bodyweight':'Load unspecified')+' × '+reps,...(x.timed?{seconds:reps}:{kg,reps,assist:x.assist,...(rir?{rir:+rir}:{})})}
  liftPick='';liftChoice=k
  change(r=>{r.items.push(item);if(t)delete data.holdTest})
  }
- const benchmark=prev.filter(i=>Number.isFinite(i.kg)&&i.reps>=x.lo&&i.rir>=2&&!i.note).at(-1)
- const levels=x.goal||x.assist||x.block==='Warm'?'':benchmark?'<p>Baseline '+benchmark.kg+' kg · Build to '+x.n+' × '+x.hi+' there, then '+x.n+' × '+x.lo+' at the next setting.</p>':'<p>To set your baseline, log a comfortable set with 2–3 reps left. Use 0 kg for bodyweight.</p>'
+ const benchmark=coach.base
+ const levels=!weighted?'':(benchmark?'<p>Baseline '+benchmark.kg+' kg · Build to '+x.n+' × '+x.hi+' there, then '+x.n+' × '+x.lo+' at the next setting.</p>':'')+liftSettings(x)+'<p>'+esc(coach.tip)+'</p>'+(coach.next!=null?btn('Use '+coach.next+' kg',()=>{$('liftWeight').value=coach.next;$('liftReps').value=x.assist&&coach.next===0?1:x.lo}):'')
  const test=t?row('<strong id=liftTime></strong>'+btn(t.start?'Stop test':'Resume test',()=>change(()=>{if(t.start){t.ms+=Math.max(0,Date.now()-t.start);t.start=0}else t.start=Date.now()}))+btn('Discard test',()=>change(()=>delete data.holdTest))):x.timed?btn('Start test',()=>change(()=>{data.holdTest={day,k,name:x.name,start:Date.now(),ms:0}})):''
- const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+btn('Save set',save,true)
+ const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+'<label><input type=checkbox id=liftModified> Modified or substituted</label> '+btn('Save set',save,true)
  const act=items.filter(i=>i.kind==='Set '+k)
  return card('Lift / '+k+' · '+(k<'D'?'45 min':'20 min'),nav+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
  '<h3>'+esc(x.block+' · '+x.name)+'</h3><p>'+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
@@ -253,7 +324,7 @@ function train(){
  }).join('')+btn('Edit exercises',()=>edit('One per line',[['Programme',c.work[k].join('\n'),'area']],([v])=>change(()=>c.work[k]=lines(v)))))).join('')+
  card('Wellness',btn('Log activity',()=>edit('Manual entry',[['Activity','','text',true],['Minutes','','number',true],['Recovery notes']],([name,m,note])=>add({kind:'Activity',name,seconds:m*60,note})))+' '+btn('Assessment',()=>edit('Baseline',[['Movement or test','','text',true],['Result and side'],['Evidence','Self',['Self','Logged','Video','Professional']]],([name,note,evidence])=>add({kind:'Baseline',name,note,evidence}))))+performance()+records(get(day).items)
 }
-function records(items){return card('Log · '+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.exercise,i.name,i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
+function records(items){return card('Log · '+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.exercise,i.setup,i.modified?'Modified':'',i.name,i.kind!=='Baseline'&&i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
 function lines(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
 let agenda=null
 async function loadAgenda(){
@@ -494,7 +565,7 @@ function brief(){
  return fold('Daily briefing & evening review','<pre>'+esc(text)+'</pre>'+btn('Copy briefing',async()=>{try{await navigator.clipboard.writeText(text);$('msg').textContent='Briefing copied'}catch{$('msg').textContent='Select the briefing text to copy manually.'}}))
 }
 function performance(){
- let all=allLogs().filter(a=>a.date<=day),sets=all.filter(a=>a.exercise)
+ let all=allLogs().filter(a=>a.date<=day),sets=all.filter(a=>a.exercise&&!a.modified&&a.kind!=='Baseline')
  let best=new Map()
  for(let a of sets){
  if(a.assist&&!Number.isFinite(a.kg))continue
@@ -507,7 +578,7 @@ function performance(){
  let max=Math.max(1,...bars.map(x=>x[1]))
  return fold('Training history · six weeks',bars.map(([w,n])=>'<p>'+w+' · '+n+' sets</p><progress aria-label="Sets '+w+'" max="'+max+'" value="'+n+'"></progress>').join(''))+
  fold('Previous bests · '+best.size,'<small>Longest hold, least assistance or highest load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc(x.exercise)+'<br><b>'+esc(x.seconds!=null?x.seconds+' s':x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
- fold('Quest · 20 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="20" value="'+Math.min(20,n)+'"></progress>'}).join(''))
+ fold('Quest · 50 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="50" value="'+Math.min(50,n)+'"></progress>'}).join(''))
 }
 function trends(days){
  return fold('Weekly nutrition coverage',metrics.map((label,j)=>{
@@ -534,7 +605,7 @@ function render(){
  $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
- $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
+ $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
  card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',['Stretch 10 min',...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+wakePanel()+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  if($('recipeSearch'))filterRecipes(recipeQuery)
