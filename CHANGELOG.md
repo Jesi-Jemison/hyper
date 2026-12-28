@@ -1,5 +1,12 @@
 # Changelog
 
+## 29 December 2026 · Side Quests review branch (not released)
+
+- Daily/weekly opt-in repeat after completion, with single catch-up occurrence and retained history.
+- Automatic Pomodoro settlement at the actual finish time, with retry and exactly-once credit.
+- Collapse earlier completed tasks and show four derived weekly milestones.
+- Local verification passed; browser and real-account acceptance pending. No database migration or shared-scope changes.
+
 ## 28 December 2026 — approved daily execution release
 
 - Gate workspace views and capture on verified account/device hydration instead of displaying zero-filled placeholders; separate unavailable/retry from a genuinely empty workspace.

@@ -21,14 +21,21 @@ Follow the canonical [JesicatOS standards](https://github.com/Jesi-Jemison/jesic
 
 ## Side Quests
 
-Implemented in the feature branch:
+Implemented in the existing release:
 - Personal drawer across Hyper's main workspace views, including mobile layout; existing quick and Mistress checklists share the same records.
 - Quick capture, per-list custom presets, routine loading, drag ordering and keyboard/touch reorder buttons.
 - Daily quests, blockers, purchases, groceries, IRL projects and brain dump; optional estimate, deadline, priority, quantity, notes, steps and daily inclusion without copying.
-- Persistent focus/break timer and explicit completed-session logging; weighted pacing with pause/replan and optional pixel HP display.
+- Persistent focus/break timer and completed-session logging; weighted pacing with pause/replan and optional pixel HP display.
 - Existing private revision-aware account and local workspace storage, including backups. Bullet retains its original explicit two-list sharing boundary.
 
-Follow-up: cross-app Feed Me and This, Please import actions, Tempus scheduling, richer IRL material/expense/gallery records, recurring tasks, notifications, and longer-term productivity analytics. Do not mark live until deployment and account acceptance are verified.
+Follow-up: explicit cross-app Feed Me and This, Please import actions into personal lists, Tempus scheduling, richer IRL material/expense/gallery records, notifications, and longer-term productivity analytics. Do not mark live until deployment and account acceptance are verified.
+
+### 29 December Side Quests continuation (review branch)
+- Recurrence is opt-in per checklist item. Daily creates the next instance on the next Sydney calendar day after completion; weekly after seven calendar days. When Hyper is open or next opened, a single fresh instance is created, even after missed days. Completed history remains, estimate/notes/steps carry forward, and deadline, blocked flag and step completion reset.
+- Expired running focus timers are recorded at their original finish timestamp, exactly once; expired breaks clear without focus credit. Paused timers do not auto-complete. A failed save exposes retry, with existing account scope and revision checks. No OS-level alarm.
+- Earlier completed items are collapsed by default in the drawer and can be revealed. Weekly milestones derive from retained records; no additional permissions or database changes.
+- Local verification: 136 tests, typecheck, lint (one existing Bullet hook warning), Next build, 13 registration smoke checks and Lift script passed. New loopback browser smoke scripted but could not launch in this environment (Chromium executable absent). Browser and authorised account acceptance remain open, and production needs version-specific owner approval. See scripts/smoke-side-quests.cjs.
+- Base main: 8c9ed26ff3d691fdc877b9f7d7f2bbe868063406. Rollback: revert the review commit; do not delete checklist/history records.
 
 ### Play With integration
 Scoped shared-account adapter for Play With: verified Hyper session, owner-scoped progress snapshots and revision-aware writes, and explicit guitar-practice quest creation (one per Sydney day). No general Hyper read/write access or notes sharing. Live signed-in acceptance pending.
