@@ -80,3 +80,10 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 - Preview a09a474d passed lint (one existing warning), typecheck, 133 tests, expanded Lift checks and Next build. Same-day sets stop new load prompts. Previous bests separate equipment and assisted movements.
 - Synthetic checks cover modified sets, per-machine increments, assisted progression, side-specific current and prior monthly bests, recovery persistence and Bullet filtering. Separate fixture checks also passed stale writes, duplicate prevention and completion permissions.
 - Live signed-in browser unavailable. Still verify authorised save/reload, Bullet Quick refresh and sign-out across devices without adding demo records.
+
+### Takeover checkpoint · 29 December 2026 (PR #16, draft)
+- Production Play With Connect recognised the already authorised shared Jesicat account; Hyper Settings showed account sync enabled. Both existing previews loaded in device/guest mode. No real owner workspace mutations were performed.
+- P0: Play With identity verification now rejects anonymous identities, and synthetic regressions exercise concurrent revision conflict, retry, same-Sydney-day duplicate suppression and private-note omission.
+- Live Jesicat Platform policy metadata confirms RLS enabled on both workspace tables; SELECT/INSERT/UPDATE are owner-only, and the Play With delete policy is owner-only. No database or permission change.
+- Existing local build and lint/typecheck passed; the scripted browser acceptance could not launch because the installed Chromium wrapper points to an absent executable. Keep release approval, real two-account mutation/recovery and browser acceptance open. Follow [the takeover checkpoint](docs/HYPER_PLAYWITH_TAKEOVER_2026-12-29.md).
+- Next: independent synthetic account acceptance; complete browser smoke; then daily planning/rollover and task-specific focus history. Continue scoped integrations in separate reviewed batches. Do not merge until version-specific approval and applicable checks.

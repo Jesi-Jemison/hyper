@@ -16,3 +16,8 @@
 - Life Reset: explicit verified scope, blocked stale/ambiguous saves with reload recovery; device writes recheck scope and storage. Timer completion credits original Sydney date once; safer export download.
 - Accessible names for modal fields, including project selection.
 - Five new unit regressions across the sprint (133 total) and reproducible loopback-only browser smoke scripts. Local synthetic acceptance passed; protected-preview/real-account acceptance remains pending. Owner-approved merge/deploy receipt is tracked in PR #11; private HYPER-only logical backup and code rollback point verified. No shared service changes.
+
+## 29 December 2026 · Play With scoped reliability continuation (preview only)
+- Reject anonymous identities at the existing scoped endpoint.
+- Add synthetic retry, concurrent revision, same-day idempotency and private-note exclusion regressions.
+- No schema change or new cross-app access. See the takeover checkpoint for environment and acceptance limitations.
