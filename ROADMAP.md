@@ -44,3 +44,18 @@ See [implementation ledger and acceptance gaps](docs/LIFE_RESET.md). Private con
 - 133 Node tests; successful local synthetic browser checks on Command Centre, backup and Life Reset at 320/390/430/768/1440 widths. Protected preview and independent authenticated account/physical-device acceptance remain open.
 - Owner approved production merge/deploy on 28 December; pre-release code rollback branch and private HYPER-only logical data/attachment backup verified. Release status and exact deployment receipt are tracked in [PR #11](https://github.com/Jesi-Jemison/hyper/pull/11).
 - Next: fresh signed-in read-only production smoke, two independent authorized accounts and physical-device handoff remain open (Vercel login blocked browser access). P2 proposals remain deferred until acceptance. Repeat the browser scripts in the [sprint checkpoint](docs/DAILY_EXECUTION_SPRINT_2026-12-28.md). No shared interfaces or owner records changed.
+
+## Lift · guided training
+
+1. Implemented in this branch. A/B/C gym sessions (45 min, flexible C), D/E home sessions (20 min), activation and optional shorter starts. Existing custom sessions remain accessible.
+2. Implemented. Alternate paired sets, one-tap navigation, prior loads, reps in reserve, undo and 60/90/120-second rest countdowns.
+3. Implemented. Timed hold tests with persisted start, pause, resume and editable seconds, per-side results and assisted pull-up ladder. Record assistance, not lifted load.
+4. In verification. Existing life_reset_v1 account write with revision checks. Device mode is separate. Explicit Bullet Quick completion requires existing connection and Quick consent. Only the dated session title and checklist state go to Bullet. No automatic sharing of notes or metrics.
+5. Initial double progression and baseline guidance in place. Extend to validated per-machine increments, exercise substitutions and fatigue checks. Require confirmation before any increase.
+6. Add skill tree, test history, personal bests, assisted progression and monthly comparisons across all home goals.
+7. Add optional EMS, sauna, recovery, symptoms and readiness records. No automatic treatment recommendations.
+8. Strength trends, weekly muscle coverage and training volume.
+9. Feed nutrition integration, Hyper streaks, rewards and schedule conflicts.
+10. Investigate Apple Health consent, supported device integration and minimal data sync.
+
+Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks cover all five selectors, persistence, hold recovery, Quick sharing, isolated fixtures and conflict handling. Full preview b56b03ae passed lint, typecheck, 133 repository tests, scripts/lift-check.cjs and Next build. All five workout sequences exercised with the real workspace validator and Bullet scope filter on synthetic fixtures. Verified live hyper_workspaces SELECT, INSERT and UPDATE policies are restricted to auth.uid() = user_id. Remaining acceptance covers mobile layout, signed-in persistence, concurrent tabs, account change, sign-out and Bullet refresh. Preserve existing records. Roll back UI by reverting the guided training patch without deleting logs.
