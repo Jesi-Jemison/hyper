@@ -67,3 +67,9 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 - Feed in Hyper adds private defaults, repeat shopping with clipboard export, monthly Sunday planning, dated freezer portions and stock use. Shopping ticks survive across dates until reset. Existing account settings take precedence. No store checkout or external account writes.
 - Next steps include cross-app exercise IDs, apparatus illustrations, optional full Yin programme import and shared kitchen inventory in Feed. Maintain explicit account consent for any cross-app data.
 - Acceptance: run node scripts/lift-check.cjs, verify search and timer state, preserve routine lists and existing recipes. Reverting UI code must leave private records intact.
+
+### Lift verification · 29 December 2026 · PR #15
+
+- Preview a09a474d passed lint (one existing warning), typecheck, 133 tests, expanded Lift checks and Next build. Same-day sets stop new load prompts. Previous bests separate equipment and assisted movements.
+- Synthetic checks cover modified sets, per-machine increments, assisted progression, side-specific current and prior monthly bests, recovery persistence and Bullet filtering. Separate fixture checks also passed stale writes, duplicate prevention and completion permissions.
+- Live signed-in browser unavailable. Still verify authorised save/reload, Bullet Quick refresh and sign-out across devices without adding demo records.
