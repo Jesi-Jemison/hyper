@@ -1,4 +1,4 @@
-import type { ChecklistItem, DataState, QuestList, QuestPreset, QuestSettings, QuestTimer } from './models';
+import type { ChecklistItem, DataState, QuestList, QuestPreset, QuestSettings, QuestTimer, QuestDailyReview, QuestReviewSummary } from './models';
 export const LISTS: QuestList[];
 export function defaults(): QuestSettings;
 export function validateQuestItem(item:ChecklistItem):void;
@@ -7,6 +7,9 @@ export function remainingMs(timer:QuestTimer|null,now?:number):number;
 export function todaysQuest(item:ChecklistItem,now?:number):boolean;
 export function questDay(value:string|number):string;
 export function questDayGroup(item:ChecklistItem,now?:number):'today'|'overdue'|'upcoming'|'completed';
+export function dailyReviewFor(settings:QuestSettings,now?:number):QuestDailyReview|undefined;
+export function reviewCandidates(items:ChecklistItem[],now?:number):ChecklistItem[];
+export function reviewSummary(settings:QuestSettings,items:ChecklistItem[],now?:number):QuestReviewSummary;
 export function taskFocusMinutes(settings:QuestSettings,id:string):number;
 export function pace(settings:QuestSettings,items:ChecklistItem[],now?:number):{planned:number;completed:number;elapsed:number;expected:number;lag:number;hp:number;paused:boolean;active:boolean};
 export function repeatDue(item:ChecklistItem,now?:number):boolean;
@@ -18,6 +21,8 @@ export type QuestAction =
  | {type:'schedule';id:string;when:'today'|'tomorrow'}
  | {type:'rollover'}
  | {type:'load-routine';list:QuestList}
+ | {type:'morning-review';date:string;expectedRevision:number;priorityIds:string[];capacityMinutes:number|null;intention:string}
+ | {type:'evening-review';date:string;expectedMorningRevision:number;rolloverIds:string[];reflection:string}
  | {type:'remove';id:string}
  | {type:'move';id:string;beforeId:string;after?:boolean}
  | {type:'presets';presets:QuestPreset[]}
