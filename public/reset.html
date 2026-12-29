@@ -831,7 +831,7 @@ function liftGoals(){
  ],([name,unit,direction,base,target,due,setup])=>{
  const n=Number(target),baseline=base===''?null:Number(base)
  if(!name||name.length>80||!target||!Number.isFinite(n)||n<0||n>1000000||baseline!==null&&(!Number.isFinite(baseline)||baseline<0||baseline>1000000)||setup.length>70||due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){$('msg').textContent='Check the goal details and values.';return}
- if(existing?.history.length&&(existing.unit!==unit||existing.setup!==setup)){ $('msg').textContent='Keep the same unit and equipment for recorded history; add a new goal for a different setup.';return }
+ if(existing&&(existing.baseline!==null||existing.history.length)&&(existing.unit!==unit||existing.setup!==setup)){ $('msg').textContent='Keep the same unit and equipment for a recorded baseline or history; add a new goal for a different setup.';return }
  const goal={id:existing?.id||crypto.randomUUID(),name,unit,direction,target:n,baseline,due,setup,history:existing?.history||[]}
  change(()=>{data.config.liftGoals??=[];if(existing){const index=data.config.liftGoals.findIndex(x=>x.id===existing.id);if(index<0)throw Error('Goal no longer available. Reload.');data.config.liftGoals[index]=goal}else data.config.liftGoals.push(goal)})
  })
