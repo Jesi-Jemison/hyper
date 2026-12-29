@@ -1,3 +1,4 @@
+import { beginSetup } from '@/lib/habitat-invitations.mjs';
 import { habitatWorkspace } from '@/lib/habitat-workspace.mjs';
 import { habitatGmailStage, habitatGmailQueue } from '@/lib/habitat-gmail.mjs';
 import { habitatTransitLookup } from '@/lib/habitat-transit-endpoint.mjs';
@@ -153,6 +154,15 @@ async function handle(request: NextRequest) {
     if (!access || !user || user.is_anonymous === true) return sessionCookies(json({app:'habitat',mode:'sign-in'},401));
     const respond = (payload:unknown,status=200) => refresh ? sessionCookies(json(payload,status),refresh) : json(payload,status);
     const body = request.method === 'POST' ? await request.json().catch(()=>null) : null;
+    if(body?.operation==='buddy' && body.action==='setup' && body.userId===user.sub){
+      if(process.env.VERCEL_ENV!=='production')return respond({app:'habitat',error:'Use production Habitat.'},403);
+      try{
+        const setup=await beginSetup(user,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access));
+        const result=respond({app:'habitat',url:setup.url});
+        result.cookies.set('__Host-buddySetup',setup.cookie,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:600});
+        return result;
+      }catch{return respond({app:'habitat',error:'Only the verified Habitat owner can connect the invitation sender. Check your session and retry.'},403)}
+    }
     if (body?.operation === 'gmail-queue') return habitatGmailQueue(user,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond);
     if (body?.operation === 'gmail-stage') return habitatGmailStage(user,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond);
     if (body?.operation === 'transit-lookup') return habitatTransitLookup(body,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),respond,process.env.TFNSW_API_KEY);
