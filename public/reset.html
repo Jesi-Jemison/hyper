@@ -812,8 +812,13 @@ function validLiftGoals(goals,date){
  return goals.every(g=>{
   if(!g||typeof g!=='object'||Array.isArray(g)||typeof g.id!=='string'||!g.id||ids.has(g.id))return false
   ids.add(g.id)
-  return typeof g.name==='string'&&g.name.trim().length>0&&g.name.length<=80&&['reps','seconds','kg','kg assistance'].includes(g.unit)&&['Increase','Decrease'].includes(g.direction)&&num(g.target)&&(g.baseline===null||num(g.baseline))&&(!g.due||date(g.due))&&typeof g.setup==='string'&&g.setup.length<=70&&Array.isArray(g.history)&&g.history.length<=100&&g.history.every(h=>h&&typeof h==='object'&&date(h.day)&&num(h.value))
+  return typeof g.name==='string'&&g.name.trim().length>0&&g.name.length<=80&&['reps','seconds','kg','kg assistance'].includes(g.unit)&&['Increase','Decrease'].includes(g.direction)&&num(g.target)&&(g.baseline===null||num(g.baseline))&&(!g.due||date(g.due))&&typeof g.setup==='string'&&g.setup.length<=70&&(g.milestones===undefined||Array.isArray(g.milestones)&&g.milestones.length<=10&&g.milestones.every(num)&&new Set(g.milestones).size===g.milestones.length)&&Array.isArray(g.history)&&g.history.length<=100&&g.history.every(h=>h&&typeof h==='object'&&date(h.day)&&num(h.value))
  })
+}
+function parseLiftMilestones(input){
+ const parts=input?input.split(',').map(s=>s.trim()):[],values=parts.map(Number)
+ if(parts.some(v=>!v)||values.length>10||values.some(v=>!Number.isFinite(v)||v<0||v>1000000)||new Set(values).size!==values.length)return null
+ return values
 }
 function liftGoalProgress(goal){
  const recent=goal.history.slice().sort((a,b)=>a.day.localeCompare(b.day))
@@ -824,26 +829,39 @@ function liftGoalProgress(goal){
  if(goal.baseline===null||delta===0||(goal.direction==='Increase'&&delta<0)||(goal.direction==='Decrease'&&delta>0))return {latest,fraction:null,achieved}
  return {latest,fraction:Math.max(0,Math.min(1,(latest-goal.baseline)/delta)),achieved}
 }
+function liftMilestoneStatus(goal,threshold){
+ const reached=value=>goal.direction==='Increase'?value>=threshold:value<=threshold
+ if(goal.baseline!==null&&reached(goal.baseline))return 'Reached at baseline · date not recorded'
+ const first=goal.history.slice().sort((a,b)=>a.day.localeCompare(b.day)).find(h=>reached(h.value))
+ return first?'First recorded '+first.day:'Not reached'
+}
 function liftGoals(){
  const goals=data.config.liftGoals||[]
  const newGoal=(existing)=>edit(existing?'Edit training goal':'New training goal',[
- ['Goal or exercise',existing?.name||'','text',true],['Unit',existing?.unit||'reps',['reps','seconds','kg','kg assistance']],['Direction',existing?.direction||'Increase',['Increase','Decrease']],['Baseline · leave blank if unknown',existing?.baseline??'','number'],['Target',existing?.target??'','number',true],['Target date · optional',existing?.due||'','date'],['Equipment or variation · optional',existing?.setup||'']
- ],([name,unit,direction,base,target,due,setup])=>{
+ ['Goal or exercise',existing?.name||'','text',true],['Unit',existing?.unit||'reps',['reps','seconds','kg','kg assistance']],['Direction',existing?.direction||'Increase',['Increase','Decrease']],['Baseline · leave blank if unknown',existing?.baseline??'','number'],['Target',existing?.target??'','number',true],['Target date · optional',existing?.due||'','date'],['Equipment or variation · optional',existing?.setup||''],['Milestones · comma separated · optional',(existing?.milestones||[]).join(', ')]
+ ],([name,unit,direction,base,target,due,setup,milestoneInput])=>{
  const n=Number(target),baseline=base===''?null:Number(base)
+ const milestones=parseLiftMilestones(milestoneInput)
+ if(!milestones){$('msg').textContent='Use up to ten distinct non-negative milestone values.';return}
  if(!name||name.length>80||!target||!Number.isFinite(n)||n<0||n>1000000||baseline!==null&&(!Number.isFinite(baseline)||baseline<0||baseline>1000000)||setup.length>70||due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){$('msg').textContent='Check the goal details and values.';return}
- if(existing&&(existing.baseline!==null||existing.history.length)&&(existing.unit!==unit||existing.setup!==setup)){ $('msg').textContent='Keep the same unit and equipment for a recorded baseline or history; add a new goal for a different setup.';return }
- const goal={id:existing?.id||crypto.randomUUID(),name,unit,direction,target:n,baseline,due,setup,history:existing?.history||[]}
+ if(existing&&(existing.baseline!==null||existing.history.length)&&(existing.unit!==unit||existing.setup!==setup||existing.name!==name)){ $('msg').textContent='Keep the same goal, unit and equipment for recorded history; add a new goal for a different exercise or setup.';return }
+ const goal={id:existing?.id||crypto.randomUUID(),name,unit,direction,target:n,baseline,due,setup,milestones,history:existing?.history||[]}
  change(()=>{data.config.liftGoals??=[];if(existing){const index=data.config.liftGoals.findIndex(x=>x.id===existing.id);if(index<0)throw Error('Goal no longer available. Reload.');data.config.liftGoals[index]=goal}else data.config.liftGoals.push(goal)})
  })
  const body=goals.map(g=>{
   const p=liftGoalProgress(g),fmt=n=>n===null?'Not recorded':n+' '+g.unit
-  const entries=g.history.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(h=>'<li>'+esc(h.day)+' · '+esc(fmt(h.value))+'</li>').join('')
+  const entries=g.history.map((h,index)=>({h,index})).sort((a,b)=>b.h.day.localeCompare(a.h.day)).map(({h,index})=>'<li>'+esc(h.day)+' · '+esc(fmt(h.value))+' '+btn('Edit result · '+h.day+' · '+(index+1),()=>edit('Edit result · '+g.name,[['Result in '+g.unit,h.value,'number',true],['Date',h.day,'date',true]],([value,date])=>{
+   const n=Number(value)
+   if(value===''||!Number.isFinite(n)||n<0||n>1000000||!/^\d{4}-\d{2}-\d{2}$/.test(date)){$('msg').textContent='Check the value and date.';return}
+   change(()=>{const current=data.config.liftGoals.find(x=>x.id===g.id);if(!current||!current.history[index]||current.history[index].day!==h.day||current.history[index].value!==h.value)throw Error('Result changed. Reload and review.');current.history[index]={day:date,value:n};current.history.sort((a,b)=>a.day.localeCompare(b.day))})
+  }))+'</li>').join('')
+  const milestones=(g.milestones||[]).map(m=>'<li>'+esc(fmt(m))+' · '+esc(liftMilestoneStatus(g,m))+'</li>').join('')
   const record=()=>edit('Record · '+g.name,[['Result in '+g.unit,'','number',true],['Date',day,'date',true]],([value,date])=>{
    const n=Number(value)
    if(value===''||!Number.isFinite(n)||n<0||n>1000000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||g.history.length>=100){$('msg').textContent='Check the value and date, or review the goal history limit.';return}
    change(()=>{const current=data.config.liftGoals.find(x=>x.id===g.id);current.history.push({day:date,value:n});current.history.sort((a,b)=>a.day.localeCompare(b.day))})
   })
-  return '<article class=skill><b>'+esc(g.name)+'</b><p>Baseline '+esc(fmt(g.baseline))+' · Current '+esc(fmt(p.latest))+' · Target '+esc(fmt(g.target))+'</p>'+(g.setup?'<p>Equipment / variation · '+esc(g.setup)+'</p>':'')+(g.due?'<p>Target date · '+esc(g.due)+'</p>':'')+(p.fraction!==null?'<progress aria-label="'+esc(g.name)+' progress" value="'+p.fraction+'" max="1"></progress>':'<small>Record a baseline and target in the same direction to show a progress bar.</small>')+(p.achieved?'<p>Target reached in recorded result.</p>':'')+btn('Record result · '+g.name,record)+btn('Edit goal · '+g.name,()=>newGoal(g))+fold('Result history · '+g.history.length,entries?'<ul>'+entries+'</ul>':'<p>No results recorded yet.</p>')+'</article>'
+  return '<article class=skill><b>'+esc(g.name)+'</b><p>Baseline '+esc(fmt(g.baseline))+' · Current '+esc(fmt(p.latest))+' · Target '+esc(fmt(g.target))+'</p>'+(g.setup?'<p>Equipment / variation · '+esc(g.setup)+'</p>':'')+(g.due?'<p>Target date · '+esc(g.due)+'</p>':'')+(p.fraction!==null?'<progress aria-label="'+esc(g.name)+' progress" value="'+p.fraction+'" max="1"></progress>':'<small>Record a baseline and target in the same direction to show a progress bar.</small>')+(p.achieved?'<p>Target reached in recorded result.</p>':'')+(milestones?fold('Milestones', '<ul>'+milestones+'</ul>'):'')+btn('Record result · '+g.name,record)+btn('Edit goal · '+g.name,()=>newGoal(g))+fold('Result history · '+g.history.length,entries?'<ul>'+entries+'</ul>':'<p>No results recorded yet.</p>')+'</article>'
  }).join('')
  return card('Training goals','<p>Record your own baseline and results. Results are not automatically matched to workout sets.</p>'+btn('Add training goal',()=>newGoal())+(goals.length?'<div class=liftGrid>'+body+'</div>':'<p>No goals yet. Add a target when you are ready.</p>'))
 }

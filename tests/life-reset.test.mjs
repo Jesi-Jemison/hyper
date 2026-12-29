@@ -122,3 +122,29 @@ test('Training goals calculate increases and decreasing assistance without inven
  assert.equal(run("liftGoalProgress({baseline:10,target:0,direction:'Increase',history:[]}).fraction"),null)
  assert.equal(run("liftGoalProgress({baseline:0,target:20,direction:'Increase',history:[{day:'2026-12-29',value:12},{day:'2026-12-01',value:6}]}).latest"),12)
 })
+
+test('Goal milestones retain backwards compatibility and reject invalid thresholds',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Pull-up',unit:'kg assistance',direction:'Decrease',target:0,baseline:30,due:'',setup:'Machine A',history:[{day:'2026-12-29',value:20}],milestones:[25,10,0]}]`)
+ assert.equal(run('valid(data)'),true)
+ assert.equal(run("JSON.parse(JSON.stringify(data)).config.liftGoals[0].milestones[1]"),10)
+ run('data.config.liftGoals[0].milestones=[5,5]')
+ assert.equal(run('valid(data)'),false)
+ run('data.config.liftGoals[0].milestones=[-1]')
+ assert.equal(run('valid(data)'),false)
+})
+
+test('Milestones use recorded dates and acknowledge undated baselines',()=>{
+ const run=sandbox()
+ run(`let g={direction:'Decrease',baseline:30,history:[{day:'2026-12-29',value:9},{day:'2026-12-01',value:18}]}`)
+ assert.equal(run('liftMilestoneStatus(g,25)'),'First recorded 2026-12-01')
+ assert.equal(run('liftMilestoneStatus(g,35)'),'Reached at baseline · date not recorded')
+ assert.equal(run('liftMilestoneStatus(g,0)'),'Not reached')
+})
+
+test('Goal milestone entry rejects blanks, duplicates and negative values',()=>{
+ const run=sandbox()
+ assert.equal(run("JSON.stringify(parseLiftMilestones('10, 15, 20'))"),'[10,15,20]')
+ assert.equal(run("JSON.stringify(parseLiftMilestones(''))"),'[]')
+ for(const value of ['10,,20','5,5','-1,5','bad'])assert.equal(run(`parseLiftMilestones(${JSON.stringify(value)})`),null)
+})

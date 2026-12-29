@@ -64,3 +64,5 @@ Phone follow-up: owner reported backup exported and test task saved, but current
 ### Lift goal candidate
 
 Data Mage can create and edit a goal with an optional baseline and target, and record dated manual results; these remain in the existing Reset envelope and backups. Results are manual and do not automatically match workout records. The push-up target is 20. This candidate requires preview, authenticated and release acceptance; see the Lift ledger.
+
+The Lift candidate also supports manually specified milestones and editing individual dated results. Milestones reflect recorded values, with undated baseline milestones clearly marked. They do not imply automated workout matching. Desktop Hyper revision 443 was independently observed; the earlier phone discrepancy is still being investigated.
