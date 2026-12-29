@@ -21,3 +21,14 @@
 - Reject anonymous identities at the existing scoped endpoint.
 - Add synthetic retry, concurrent revision, same-day idempotency and private-note exclusion regressions.
 - No schema change or new cross-app access. See the takeover checkpoint for environment and acceptance limitations.
+
+## 29 December 2026 · Approved production release
+
+PR #16 merged and Vercel production succeeded at 737b0604d26f18faf8f054bbca426ed1c223f45c. Browser smoke and rollback-only authenticated-role RLS fixtures passed; signed-in production UI confirmed read-only. No migrations.
+
+## 29 December 2026 · Daily execution continuation (review)
+
+- Separate Sydney planned dates from deadlines; show today/overdue/upcoming/completed filters and rollover missed plans without altering deadlines.
+- Load a routine from existing quick-add presets in one atomic revision-checked write; skip duplicates, including same-day completions.
+- Start linked focus from a task and display retained actual focus minutes alongside estimated minutes.
+- Keep recurrence and pacing compatible with pre-existing backups; future planned tasks do not enter today's pacing.

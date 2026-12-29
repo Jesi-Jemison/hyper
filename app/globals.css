@@ -365,3 +365,5 @@ dialog.modal::backdrop{background:#020916d9;backdrop-filter:blur(5px)}
 #checkpoint { scroll-margin-top: 90px; }
 .daily-task .task-check { width: 30px; height: 30px; color: var(--text); }
 .daily-task .task-check:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
+
+.sq-day-plan{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.sq-day-plan .sq-tabs{gap:5px}.sq-row-actions{display:flex;flex-wrap:wrap;gap:4px;padding-left:32px;margin-top:3px}.sq-row-actions .button{font-size:11px;padding:4px 6px;min-height:28px}

@@ -119,7 +119,10 @@ assert.equal(await page.evaluate(()=>document.activeElement!==document.body),tru
 assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
 console.log('Keyboard focus and reduced-motion environment passed');
 userId='synthetic-second-owner';data=createEmptyWorkspace();revision=1;
+// An account scope change intentionally reloads the document. Await that reload, not the stale heading.
+const scopeReload=page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()});
 await page.getByRole('button',{name:'Refresh records'}).click();
+await scopeReload;
 await page.getByRole('heading',{name:'Export and restore'}).waitFor();
 await page.goto(url('/'));await page.getByRole('heading',{name:'Daily priorities'}).waitFor();
 assert.equal(await page.getByText('Other device title',{exact:true}).count(),0);
