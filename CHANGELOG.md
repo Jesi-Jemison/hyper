@@ -58,3 +58,5 @@ Owner approved PR #18's exact functional candidate on 29 December 2026 (Sydney).
 - Prepared a disposable-account synthetic-only test fixture, visible lab warning, backup mixing protection and Settings server revision readout.
 - Added tests for fixture validation, create/edit/complete/delete, selected carry-forward and prohibited mixed backup import. No schema, auth, RLS or integration scope changes.
 - Dedicated test identity, actual isolated fixture import, native device acceptance and phone sync remain open.
+
+PR #22 merged and Vercel production succeeded at `5f4299896a5043fdb72a44e7a20deca65f660c75`. Full GitHub Actions verification passed. [Exact evidence and remaining physical gates](docs/HYPER_ACCESSIBILITY_LAB.md#release-evidence).

@@ -132,3 +132,5 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 - Latest verified production baseline: main `701619c`, PR #20 merged and deployed. Native Apple and Android screen-reader acceptance remains blocked on isolated authenticated lab activation. Gamification stays deferred.
 - Prepared a synthetic-only accessibility fixture, bidirectional backup-mixing guard, visible lab marker, and read-only server revision diagnostic. See [lab setup and physical acceptance checklist](docs/HYPER_ACCESSIBILITY_LAB.md). Dedicated verified test identity and actual cross-account acceptance still pending.
 - Owner phone reports Account workspace and persistent test task, but desktop and scoped server marker checks disagree. Do not declare sync passed or start cross-device Life Reset mutations until identity, origin and revision match. Previous desktop Life Reset stopwatch and cleanup remain verified.
+
+PR #22 has now been merged and deployed. The synthetic fixture and server-revision diagnostic are available in production; verify live lab activation and device acceptance separately. [Release evidence](docs/HYPER_ACCESSIBILITY_LAB.md#release-evidence).
