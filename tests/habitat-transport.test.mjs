@@ -57,3 +57,21 @@ test('bounded earlier search never relaxes reference cutoff and rejects ambiguou
  const result=await calculateJourney({workspace,propertyId:'p1',date:'20261221',apiKey:'example-key',fetchImpl,checkedAt:new Date('2026-12-19T00:00:00Z')});
  assert.equal(result.minutes,45);assert.equal(result.referenceTime,'08:30');assert.deepEqual(times,['0830','0800']);
 });
+
+test('retry compact building once on a miss, never on ambiguity',async()=>{
+ const calls=[];
+ const run=first=>calculateJourney({workspace:{properties:[{id:'p',address:'1/10 Example St, Miranda NSW 2228',suburb:'Miranda'}]},propertyId:'p',date:'20261221',checkedAt:new Date('2026-12-19T00:00:00Z'),apiKey:'fixture',fetchImpl:async url=>{
+  const name=url.searchParams.get('name_sf');calls.push(name);
+  return Response.json({locations:name==='Central Station'?[]:calls.length===1?first:[house]});
+ }});
+ assert.equal((await run([])).reason,'central-not-uniquely-matched');
+ assert.deepEqual(calls,['10 Example St, Miranda NSW 2228','10 Example St Miranda','Central Station']);
+ calls.length=0;
+ assert.equal((await run([house,house])).reason,'address-not-uniquely-matched');
+ assert.equal(calls.length,1);
+});
+test('explicit Sydney Metro service labels count as transit',async()=>{
+ const {summariseJourney}=await import('../lib/habitat-trip-planner.mjs');
+ const j=summariseJourney({legs:[{origin:{departureTimePlanned:'2026-12-20T21:00:00Z'},destination:{arrivalTimePlanned:'2026-12-20T21:10:00Z'},transportation:{name:'Sydney Metro Network M1 Metro North West & Bankstown Line'}}]});
+ assert.equal(j.legs[0].mode,'Metro');assert.equal(j.transfers,0);
+});
