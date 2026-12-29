@@ -44,3 +44,7 @@ Verification for this candidate: 144 Node tests passed (4 new review regressions
 ## Approved production release — PR #18
 
 Owner approved PR #18's exact functional candidate on 29 December 2026 (Sydney). Concurrent documentation-only changes were reconciled; approved app/test blob hashes unchanged and fresh Vercel preview successful. Released at `952053019940083cfe569e881928d4cc6fc19d39`; [production Vercel receipt](https://vercel.com/jesicat/hyper/Ewt4YdEhkbzWfMzSKFUh9rCn5ja1). Signed-in live account sync and both review panels verified read-only. Existing Hyper project checkpoint saved and verified. 144 unit tests and all four synthetic browser checks passed before release. Physical-device/independent-account and screen-reader acceptance remain open; next is gamification.
+
+## 29 December accessibility follow-up
+
+The [acceptance ledger](docs/SIDE_QUESTS_ACCESSIBILITY_2026-12-29.md) records the 18 failing baseline assertions and fixes, the zero-failure Chromium replay, and actual-device/VoiceOver/TalkBack checklist. Candidate changes presentation/focus/announcements only. Do not mark it deployed until the exact candidate has been approved, merged and production checked. Physical device/native screen reader acceptance is **open**; gamification must not begin until the owner-requested gate is closed.
