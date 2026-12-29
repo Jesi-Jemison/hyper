@@ -66,3 +66,5 @@ Desktop Hyper Settings showed account workspace and server revision 443, consist
 The previously deployed Data Mage preview was opened in device-only mode. The Add training goal form rendered its fields and cancelled without writing. The new milestone/result-edit controls still need interactive preview testing, followed by dedicated test-account persistence and physical-device checks.
 
 Follow-up local verification: 162 Node tests, the 43-guide / 37-movement Lift synthetic suite, typecheck, lint (one pre-existing Bullet hook warning) and production build passed. No actual account data was used for the new goal tests. The last desktop revision observation and unresolved phone mismatch remain diagnostic evidence, not proof of a specific defect.
+
+A goal and its manual result history can also be deleted after an explicit confirmation; this does not delete workout records. Keep an exported backup if that history is needed later.
