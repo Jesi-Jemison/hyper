@@ -144,3 +144,5 @@ PR #22 has now been merged and deployed. The synthetic fixture and server-revisi
 - Lift follow-up: configurable manual milestones and editable dated results added to the candidate. Desktop account sync status reports revision 443; phone account/origin/revision comparison is still needed before diagnosing the discrepancy. Preview form opened and cancelled; milestone and signed-in acceptance remain open.
 
 - Sync follow-up: phone and desktop both report the same account and server revision 443. Confirm whether the phone test task remains visible after reloading the board before diagnosing the discrepancy. Goal preview passed synthetic create, edit, milestone and reload; native delete confirmation stalled, prompting an in-page confirmation improvement.
+
+- 30 December: the old phone test task disappeared on board refresh; a fresh neutral phone save-and-refresh retest is pending, so sync remains unverified. Lift goal preview passed synthetic create, edit, milestone, reload and in-page delete/cancel; the test goal was removed and verified absent after reload.

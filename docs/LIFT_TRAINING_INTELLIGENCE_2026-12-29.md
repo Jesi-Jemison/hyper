@@ -74,3 +74,9 @@ Preview `264347eb736f0ad7486e3ac280bc22f2bccc5e3f` device-only acceptance: creat
 Phone follow-up: owner confirmed account workspace, the same signed-in email, and revision 443 after refreshing sync status, matching desktop. This narrows but does not establish the cause; confirmation of the temporary task's visibility after a full board refresh is still needed. No production workspace was changed.
 
 The replacement in-page delete confirmation and goal milestone code passed 163 Node tests and the Lift synthetic suite. The build passed after the in-page control change; the added automated confirmation test was run afterwards. Verify delete/cancel and removal of the synthetic preview goal on the exact new preview.
+
+### Preview and sync continuation · 30 December
+
+The owner confirmed that the earlier phone task was no longer visible after refreshing the phone board. Both devices report the same account and revision 443. The earlier phone task was not present in the account workspace at the time of the previous checks; why it was absent remains unverified. A new clearly labelled unassigned phone task was requested for a controlled save, refresh and cross-device check. Do not claim sync fixed until the task is observed on both devices, and remove only that test task after it has served its purpose.
+
+On the device-only preview for `975ce66130d4bb0645aac16c2d641913ae1c7f9a`, synthetic goal creation, decreasing-assistance result entry, milestone display, result editing and reload persistence were verified. The new in-page delete confirmation was tested in both cancel and confirm paths. The synthetic goal was removed and remained absent after reload. No production account goal or workout was changed. Physical-device, screen-reader and independent-account acceptance remain open.
