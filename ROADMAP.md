@@ -129,3 +129,12 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 ## Lift training intelligence candidate · 29 December 2026
 
 A partial Data Mage analytics slice is under development against the existing private Life Reset records. Programme-day completion is inferred and cannot distinguish repeat sessions on the same date. Equipment-separated recorded volume, primary-guide muscle counts and exercise history do not infer missing values. Broader browser and real-account acceptance, charts, configurable goals and progression remain open. See [implementation ledger](docs/LIFT_TRAINING_INTELLIGENCE_2026-12-29.md); this candidate is not approved for production.
+
+- Phone acceptance follow-up: owner confirmed private backup export and test-task save, but refreshed desktop account and targeted production query both show no matching phone test marker. Root cause unverified; inspect phone Storage mode, correct origin/account, Kanban persistence after refresh and save feedback before retry. Distinguish intentional device-only storage from account-sync failure. Keep physical-device and gamification/accessibility acceptance gates open; no new test records or app changes until storage scope is established.
+
+### 29 December | Accessibility takeover and account sync
+- Latest verified production baseline: main `701619c`, PR #20 merged and deployed. Native Apple and Android screen-reader acceptance remains blocked on isolated authenticated lab activation. Gamification stays deferred.
+- Prepared a synthetic-only accessibility fixture, bidirectional backup-mixing guard, visible lab marker, and read-only server revision diagnostic. See [lab setup and physical acceptance checklist](docs/HYPER_ACCESSIBILITY_LAB.md). Dedicated verified test identity and actual cross-account acceptance still pending.
+- Owner phone reports Account workspace and persistent test task, but desktop and scoped server marker checks disagree. Do not declare sync passed or start cross-device Life Reset mutations until identity, origin and revision match. Previous desktop Life Reset stopwatch and cleanup remain verified.
+
+PR #22 has now been merged and deployed. The synthetic fixture and server-revision diagnostic are available in production; verify live lab activation and device acceptance separately. [Release evidence](docs/HYPER_ACCESSIBILITY_LAB.md#release-evidence).

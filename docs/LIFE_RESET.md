@@ -56,3 +56,7 @@ Owner reports signed in on phone; desktop authenticated Life Reset loaded with S
 ## Lift analytics candidate · 29 December
 
 A read-only first Data Mage analytics slice is in review. It preserves the existing workspace and exposes selected-period sets, inferred programme-days, repetitions, recovery entries, equipment-separated recorded volume, exercise history and primary-guide muscle counts. Limitations, test evidence, exact baseline and next steps are in [the Lift training intelligence ledger](LIFT_TRAINING_INTELLIGENCE_2026-12-29.md). This does not represent a production release or complete the full training intelligence sprint.
+
+Phone follow-up: owner reported backup exported and test task saved, but current signed-in desktop and targeted production record checks did not find the phone sync test marker. Await verification of phone account/device storage and persistence after refresh before starting a cross-device Life Reset timer. No active timer was found; no new Life Reset records written. Do not mark physical-device acceptance complete.
+
+29 December follow-up: owner confirms phone shows Account workspace and the temporary task persists after refresh. This does not resolve the prior absent desktop/server marker at revision 443. Compare exact origin, account identity and server revision before a cross-device neutral stopwatch. No further owner Life Reset mutation is authorised by inference from that discrepancy. See the [physical device and cleanup checklist](HYPER_ACCESSIBILITY_LAB.md).
