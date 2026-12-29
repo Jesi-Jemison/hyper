@@ -53,7 +53,7 @@ export async function readWorkspaceState() {
  }
  workspaceScope = scope;
  if (access.mode === 'account') {
-  return { data: access.data, email: access.email ?? '', mode: 'account' as const, configured: true };
+  return { data: access.data, email: access.email ?? '', mode: 'account' as const, configured: true, revision: access.revision };
  }
  return { data: await readDeviceWorkspace(), email: '', mode: 'device' as const, configured: access.configured };
 }

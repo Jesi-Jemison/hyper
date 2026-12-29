@@ -38,3 +38,7 @@ Use the approved version on an iPhone/iPad with Safari + VoiceOver and an Androi
 5. Fix and retest any failure against a new identified candidate. Record actual evidence, then unblock gamification. Until this is done, keep physical device/native screen-reader acceptance open and the gamification sprint on hold.
 
 **Production release:** Owner approved exact PR #20 candidate `09984c22f5fb7007db59a260da4552d48cd83b17`. Merged at `338b243b236645acc05473bd1b893dab416f1992` with the identical tested Git tree; [Vercel production receipt](https://vercel.com/jesicat/hyper/6hHMhtapKMX3P7Rw8gz2G6XTfKEo) successful. Live [Hyper](https://hyper.jesicat.online) signed-in read-only review controls measured 44px, dialog labelling and status regions present, and closing returned focus to opener. Existing Hyper build checkpoint saved and verified. Owner confirmed iOS and Android hardware availability and chose iPhone/iPad VoiceOver first. Await observed native-device results; gamification remains on hold.
+
+## Follow-up lab and native acceptance
+
+See [Hyper Accessibility Lab](HYPER_ACCESSIBILITY_LAB.md) for dedicated-account setup, synthetic fixtures, test matrix and isolation limits. The existing account ownership/RLS boundary remains unchanged. The app marker and backup mixing guard are supplemental safeguards, not proof of database isolation. Physical devices and separate authenticated identity still require observed acceptance.
