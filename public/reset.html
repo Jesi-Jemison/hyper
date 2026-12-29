@@ -804,6 +804,52 @@ function brief(){
  let text=[day+' · Sydney',morningPlan(day),strength(day).map(k=>'Strength '+k).join(', ')||'Flexible day',target(day)+' kcal planned',...list,...plans.map(x=>x.name+' '+x.note),r.notes||'',data.config.hours||'','Completed '+Object.values(r.checks).filter(x=>x==='✓').length,'Tomorrow',morningPlan(shift(day,1)),...(tomorrow.tasks||[]),tomorrow.notes||''].join('\n')
  return fold('Daily briefing & evening review','<pre>'+esc(text)+'</pre>'+btn('Copy briefing',async()=>{try{await navigator.clipboard.writeText(text);$('msg').textContent='Briefing copied'}catch{$('msg').textContent='Select the briefing text to copy manually.'}}))
 }
+// Data Mage reads the existing Life Reset log. It never writes or infers missing loads.
+let liftRange='Last 30 days',liftFrom='',liftTo='',liftExercise=''
+function liftBounds(which,now,from,to){
+ const first=now.slice(0,7)+'-01',prev=shift(first,-1),lastPrev=prev.slice(0,7)+'-01'
+ const choices={'This week':[monday(now),now],'Last week':[shift(monday(now),-7),shift(monday(now),-1)],'This month':[first,now],'Previous month':[lastPrev,prev],'Last 30 days':[shift(now,-29),now],'Last 90 days':[shift(now,-89),now],'All time':['0000-01-01',now],Custom:[from,to]}
+ return choices[which]||choices['Last 30 days']
+}
+function liftStats(logs,plans,from,to){
+ const seen=new Set(),items=logs.filter(i=>{if(!i.id||seen.has(i.id))return false;seen.add(i.id);return i.date>=from&&i.date<=to})
+ const sets=items.filter(i=>/^Set [A-E]$/.test(i.kind)&&typeof i.exercise==='string')
+ const working=sets.filter(i=>{const k=i.kind.slice(-1),p=plans[k]?.find(x=>x.name===i.exercise);return !p||p.block!=='Warm'})
+ const groups=new Map()
+ for(const i of sets){const key=i.date+'|'+i.kind;(groups.get(key)||groups.set(key,[]).get(key)).push(i)}
+ let complete=0
+ for(const [key,arr] of groups){const k=key.slice(-1),plan=plans[k];if(plan&&plan.every(x=>arr.filter(i=>i.exercise===x.name).length>=x.n))complete++}
+ const numeric=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0
+ return {items,sets,working,complete,reps:working.reduce((n,i)=>n+(numeric(i.reps)?Number(i.reps):0),0),recovery:items.filter(i=>i.kind==='Recovery'||i.kind==='Activity'&&/stretch|yoga|sauna|mobility|rest|meditation/i.test(i.name||''))}
+}
+function liftVolume(sets){
+ const volume=new Map(),numeric=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0
+ for(const s of sets){
+  if(s.assist||/assist/i.test(s.exercise)||!numeric(s.kg)||!numeric(s.reps))continue
+  const key=JSON.stringify([s.exercise,s.setup||'Unspecified equipment']);volume.set(key,(volume.get(key)||0)+Number(s.kg)*Number(s.reps))
+ }
+ return volume
+}
+function liftAnalytics(){
+ const now=today(),[from,to]=liftBounds(liftRange,now,liftFrom,liftTo),options=['This week','Last week','This month','Previous month','Last 30 days','Last 90 days','All time','Custom']
+ const controls='<label>Period <select aria-label="Training analytics period" onchange="liftRange=this.value;render()">'+options.map(o=>'<option'+(o===liftRange?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'+(liftRange==='Custom'?'<label>From <input type=date value="'+esc(liftFrom)+'" onchange="liftFrom=this.value;render()"></label><label>To <input type=date value="'+esc(liftTo)+'" onchange="liftTo=this.value;render()"></label>':'')
+ if(!from||!to||from>to)return card('Data Mage · training',controls+'<p>Choose a valid start and end date.</p>')
+ const stats=liftStats(allLogs(),liftPlans,from,to),names=[...new Set(stats.working.map(i=>i.exercise))].sort(),chosen=names.includes(liftExercise)?liftExercise:names[0],history=stats.working.filter(i=>i.exercise===chosen).sort((a,b)=>b.date.localeCompare(a.date)||String(b.at||'').localeCompare(String(a.at||'')))
+ const numeric=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0
+ const volume=liftVolume(stats.working),muscles=new Map()
+ for(const s of stats.working){
+  const g=liftBook.find(g=>g[0]===guideKey(s.exercise));if(g){const m=g[3];muscles.set(m,(muscles.get(m)||0)+1)}
+ }
+ const total=(v)=>Number(v.toFixed(1)).toLocaleString('en-AU')
+ const volumeRows=[...volume].map(([key,v])=>{const [exercise,setup]=JSON.parse(key);return '<li>'+esc(exercise)+' · '+esc(setup)+' · '+total(v)+' kg-reps</li>'}).join('')
+ const rows=history.map(i=>'<tr><td>'+esc(i.date)+'</td><td>'+esc(i.setup||'Unspecified')+'</td><td>'+esc(i.seconds!=null?i.seconds+' s':(numeric(i.kg)?i.kg+' kg'+(i.assist?' assistance':''):'Load not recorded')+(numeric(i.reps)?' × '+i.reps+' reps':''))+'</td><td>'+esc(i.rir!=null&&i.rir!==''?i.rir:'—')+'</td><td>'+esc(i.modified?'Modified':i.note?'See notes':'—')+'</td></tr>').join('')
+ const exercise=names.length?'<label>Exercise <select aria-label="Exercise history" onchange="liftExercise=this.value;render()">'+names.map(n=>'<option'+(n===chosen?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div style="overflow-x:auto"><table><thead><tr><th scope=col>Date</th><th scope=col>Equipment</th><th scope=col>Recorded result</th><th scope=col>Reps in reserve</th><th scope=col>Context</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>No working sets recorded in this period.</p>'
+ return card('Data Mage · training',controls+'<p>'+esc(from)+' to '+esc(to)+' · Sydney dates</p><div class=liftGrid><div class=skill><b>'+stats.complete+'</b><small>Programme-days with all planned sets logged</small></div><div class=skill><b>'+stats.working.length+'</b><small>Working sets logged</small></div><div class=skill><b>'+stats.reps+'</b><small>Recorded repetitions</small></div><div class=skill><b>'+stats.recovery.length+'</b><small>Recorded recovery activities</small></div></div><p>Workout minutes are unavailable unless recorded separately. A programme-day is inferred from sets; multiple sessions of the same programme on one day cannot be distinguished.</p>')+
+ card('Exercise history',exercise+'<p>Left and right movements remain separate. Modified sets and notes stay visible; compare like equipment and settings.</p>')+
+ card('Recorded external-load volume',volumeRows?'<p>Repetitions × recorded load, grouped by exercise and equipment. Assisted sets and unrecorded loads are excluded. Dumbbell loads may be per hand; machine settings are not comparable.</p><ul>'+volumeRows+'</ul>':'<p>No eligible load and repetition pairs in this period.</p>')+
+ card('Primary muscle coverage',muscles.size?'<p>Working-set counts use the exercise guide’s primary group; they are not measured muscle activation. Unmapped exercises are omitted.</p><ul>'+[...muscles].sort((a,b)=>b[1]-a[1]).map(([m,n])=>'<li>'+esc(m)+' · '+n+' sets</li>').join('')+'</ul>':'<p>No mapped working sets in this period.</p>')
+}
+
 function performance(){
  let all=allLogs().filter(a=>a.date<=day),sets=all.filter(a=>a.exercise&&!a.modified&&a.kind!=='Baseline')
  let best=new Map()
@@ -845,7 +891,7 @@ function render(){
  $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
- $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
+ $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?liftAnalytics()+performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
  card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',[...(c.am.some(x=>/stretch/i.test(x))?[]:['Stretch 20 min']),...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+movementPanel()+(c.kitchenLists?.schedule?.[day.slice(0,7)]?.date===day?card('Sunday prep',checks('Batch',[c.kitchenLists.schedule[day.slice(0,7)].dish])):'')+wakePanel()+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  if($('recipeSearch'))filterRecipes(recipeQuery)

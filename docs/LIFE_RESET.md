@@ -52,3 +52,7 @@ Exact latest-main success for 57279207250cdc07b40f9bcc973965be2ace4666: [Vercel 
 ### 29 December · physical-device continuation
 
 Owner reports signed in on phone; desktop authenticated Life Reset loaded with Sydney day and timer available. Server read-only check confirmed no active timer. Previous desktop timer/Undo acceptance and cleanup remain valid; no new Life Reset record written. Await confirmed current private in-app backup and coordinated neutral stopwatch test across phone/desktop (start/pause on phone, reload/resume/finish on desktop, verify exactly one entry on phone, Undo, then verify absence and no remaining timer on server). No routine, meal, fitness or recovery credit test is needed for this sync check. Independent-account and physical-device acceptance remain pending, not inferred from account sign-in. Preserve latest Side Quests/Lift releases.
+
+## Lift analytics candidate · 29 December
+
+A read-only first Data Mage analytics slice is in review. It preserves the existing workspace and exposes selected-period sets, inferred programme-days, repetitions, recovery entries, equipment-separated recorded volume, exercise history and primary-guide muscle counts. Limitations, test evidence, exact baseline and next steps are in [the Lift training intelligence ledger](LIFT_TRAINING_INTELLIGENCE_2026-12-29.md). This does not represent a production release or complete the full training intelligence sprint.
