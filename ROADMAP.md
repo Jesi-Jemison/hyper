@@ -142,3 +142,5 @@ PR #22 has now been merged and deployed. The synthetic fixture and server-revisi
 - Lift goal tracking candidate adds manually entered baselines, targets, equipment labels and dated history in the existing private Reset envelope, plus the 20-rep push-up target. Automated synthetic checks are in progress; no production claim. Further work: automatic comparable performance matching, explicit milestones, individual-result editing, authenticated and device acceptance.
 
 - Lift follow-up: configurable manual milestones and editable dated results added to the candidate. Desktop account sync status reports revision 443; phone account/origin/revision comparison is still needed before diagnosing the discrepancy. Preview form opened and cancelled; milestone and signed-in acceptance remain open.
+
+- Sync follow-up: phone and desktop both report the same account and server revision 443. Confirm whether the phone test task remains visible after reloading the board before diagnosing the discrepancy. Goal preview passed synthetic create, edit, milestone and reload; native delete confirmation stalled, prompting an in-page confirmation improvement.

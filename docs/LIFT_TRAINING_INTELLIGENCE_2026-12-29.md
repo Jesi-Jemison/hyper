@@ -68,3 +68,9 @@ The previously deployed Data Mage preview was opened in device-only mode. The Ad
 Follow-up local verification: 162 Node tests, the 43-guide / 37-movement Lift synthetic suite, typecheck, lint (one pre-existing Bullet hook warning) and production build passed. No actual account data was used for the new goal tests. The last desktop revision observation and unresolved phone mismatch remain diagnostic evidence, not proof of a specific defect.
 
 A goal and its manual result history can also be deleted after an explicit confirmation; this does not delete workout records. Keep an exported backup if that history is needed later.
+
+Preview `264347eb736f0ad7486e3ac280bc22f2bccc5e3f` device-only acceptance: created a clearly labelled synthetic assisted-pull-up goal, added a result, verified milestones, edited the result, and reloaded successfully. Native browser confirmation stalled while deleting the synthetic goal, so cleanup is pending on that preview browser profile. The delete confirmation is being replaced with an in-page confirmation before repeating the cleanup. No owner-account goal or workout was created.
+
+Phone follow-up: owner confirmed account workspace, the same signed-in email, and revision 443 after refreshing sync status, matching desktop. This narrows but does not establish the cause; confirmation of the temporary task's visibility after a full board refresh is still needed. No production workspace was changed.
+
+The replacement in-page delete confirmation and goal milestone code passed 163 Node tests and the Lift synthetic suite. The build passed after the in-page control change; the added automated confirmation test was run afterwards. Verify delete/cancel and removal of the synthetic preview goal on the exact new preview.

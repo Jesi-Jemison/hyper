@@ -835,6 +835,7 @@ function liftMilestoneStatus(goal,threshold){
  const first=goal.history.slice().sort((a,b)=>a.day.localeCompare(b.day)).find(h=>reached(h.value))
  return first?'First recorded '+first.day:'Not reached'
 }
+let liftDeleteGoal=''
 function liftGoals(){
  const goals=data.config.liftGoals||[]
  const newGoal=(existing)=>edit(existing?'Edit training goal':'New training goal',[
@@ -861,7 +862,7 @@ function liftGoals(){
    if(value===''||!Number.isFinite(n)||n<0||n>1000000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||g.history.length>=100){$('msg').textContent='Check the value and date, or review the goal history limit.';return}
    change(()=>{const current=data.config.liftGoals.find(x=>x.id===g.id);current.history.push({day:date,value:n});current.history.sort((a,b)=>a.day.localeCompare(b.day))})
   })
-  return '<article class=skill><b>'+esc(g.name)+'</b><p>Baseline '+esc(fmt(g.baseline))+' · Current '+esc(fmt(p.latest))+' · Target '+esc(fmt(g.target))+'</p>'+(g.setup?'<p>Equipment / variation · '+esc(g.setup)+'</p>':'')+(g.due?'<p>Target date · '+esc(g.due)+'</p>':'')+(p.fraction!==null?'<progress aria-label="'+esc(g.name)+' progress" value="'+p.fraction+'" max="1"></progress>':'<small>Record a baseline and target in the same direction to show a progress bar.</small>')+(p.achieved?'<p>Target reached in recorded result.</p>':'')+(milestones?fold('Milestones', '<ul>'+milestones+'</ul>'):'')+btn('Record result · '+g.name,record)+btn('Edit goal · '+g.name,()=>newGoal(g))+btn('Delete goal · '+g.name,()=>{if(confirm('Delete this goal and its manual result history? Workout records will stay.'))change(()=>{data.config.liftGoals=data.config.liftGoals.filter(x=>x.id!==g.id)})})+fold('Result history · '+g.history.length,entries?'<ul>'+entries+'</ul>':'<p>No results recorded yet.</p>')+'</article>'
+  return '<article class=skill><b>'+esc(g.name)+'</b><p>Baseline '+esc(fmt(g.baseline))+' · Current '+esc(fmt(p.latest))+' · Target '+esc(fmt(g.target))+'</p>'+(g.setup?'<p>Equipment / variation · '+esc(g.setup)+'</p>':'')+(g.due?'<p>Target date · '+esc(g.due)+'</p>':'')+(p.fraction!==null?'<progress aria-label="'+esc(g.name)+' progress" value="'+p.fraction+'" max="1"></progress>':'<small>Record a baseline and target in the same direction to show a progress bar.</small>')+(p.achieved?'<p>Target reached in recorded result.</p>':'')+(milestones?fold('Milestones', '<ul>'+milestones+'</ul>'):'')+btn('Record result · '+g.name,record)+btn('Edit goal · '+g.name,()=>newGoal(g))+(liftDeleteGoal===g.id?'<p role=status>Delete this goal and its manual result history? Workout records will stay.</p>'+btn('Confirm delete · '+g.name,()=>{liftDeleteGoal='';change(()=>{data.config.liftGoals=data.config.liftGoals.filter(x=>x.id!==g.id)})})+btn('Cancel delete · '+g.name,()=>{liftDeleteGoal='';render()}):btn('Delete goal · '+g.name,()=>{liftDeleteGoal=g.id;render()}))+fold('Result history · '+g.history.length,entries?'<ul>'+entries+'</ul>':'<p>No results recorded yet.</p>')+'</article>'
  }).join('')
  return card('Training goals','<p>Record your own baseline and results. Results are not automatically matched to workout sets.</p>'+btn('Add training goal',()=>newGoal())+(goals.length?'<div class=liftGrid>'+body+'</div>':'<p>No goals yet. Add a target when you are ready.</p>'))
 }

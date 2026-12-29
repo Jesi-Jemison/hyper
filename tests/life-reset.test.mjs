@@ -148,3 +148,13 @@ test('Goal milestone entry rejects blanks, duplicates and negative values',()=>{
  assert.equal(run("JSON.stringify(parseLiftMilestones(''))"),'[]')
  for(const value of ['10,,20','5,5','-1,5','bad'])assert.equal(run(`parseLiftMilestones(${JSON.stringify(value)})`),null)
 })
+
+test('Goal deletion requires an in-page confirmation and identifies the affected goal',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Test goal',unit:'reps',direction:'Increase',target:20,baseline:null,due:'',setup:'',history:[]}]`)
+ assert.match(run('liftGoals()'),/Delete goal · Test goal/)
+ run("liftDeleteGoal='g1'")
+ assert.match(run('liftGoals()'),/Delete this goal and its manual result history/)
+ assert.match(run('liftGoals()'),/Confirm delete · Test goal/)
+ assert.match(run('liftGoals()'),/Cancel delete · Test goal/)
+})
