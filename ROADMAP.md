@@ -111,3 +111,9 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 ### Lift exercise guides · 29 December 2026
 - 43 searchable guides, covering all 37 distinct movements across A–E with setup, targets, alternative, position diagrams and replay for dynamic exercises. Best by equipment and side. Legacy plan display filters excluded moves without rewriting history.
 - Local node scripts/lift-check.cjs passed, including full coverage and assistance ordering. Vercel preview 711b008f READY with lint, typecheck, tests, Lift check and build chained. Preview-only build override removed. No authenticated log writes or Bullet round-trip claimed.
+
+### Side Quests accessibility gate (29 December 2026)
+
+- Automated touch and accessibility candidate: baseline defects fixed; Chromium accessibility-tree, keyboard, live status, revision-conflict and five emulated touch viewport checks passed, zero applicable axe rule violations. See [acceptance ledger and physical checklist](docs/SIDE_QUESTS_ACCESSIBILITY_2026-12-29.md).
+- Physical iOS/Android and native screen-reader verification, plus independent authorized account acceptance, remain open. Emulation is not physical acceptance. Keep gamification implementation on hold at the owner's request until actual device/screen-reader verification and remediation are complete.
+- Candidate release requires exact owner approval and successful preview. No workspace, schema or gamification changes.

@@ -45,3 +45,8 @@ PR #17, live at 57279207250cdc07b40f9bcc973965be2ace4666. Owner approved exact p
 - Recent reviews saved in additive optional private workspace settings; old backups remain compatible. No migrations or cross-app access changes.
 
 Owner approved PR #18's exact functional candidate on 29 December 2026 (Sydney). Concurrent documentation-only changes were reconciled; approved app/test blob hashes unchanged and fresh Vercel preview successful. Released at `952053019940083cfe569e881928d4cc6fc19d39`; [production Vercel receipt](https://vercel.com/jesicat/hyper/Ewt4YdEhkbzWfMzSKFUh9rCn5ja1). Signed-in live account sync and both review panels verified read-only. Existing Hyper project checkpoint saved and verified. 144 unit tests and all four synthetic browser checks passed before release. Physical-device/independent-account and screen-reader acceptance remain open; next is gamification.
+
+### Side Quests accessibility candidate
+
+- Expand review/drawer tap targets, safe-area spacing and input sizing; name the pacing and timer controls; expose selection estimates and blocked state; restore focus and announce successful or failed review actions.
+- Add loopback-only synthetic accessibility regression for five emulated phone/tablet layouts, dark/light axe audits, accessibility-tree descriptions, keyboard and conflict recovery. Zero failing assertions after fixes. Actual physical-device and native screen-reader testing remains open; gamification not started.

@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {QuestDailyReviews} from './quest-daily-review';
 import {changeChecklist} from '@/lib/local-store';
 import type {ChecklistItem,DataState,QuestList,QuestPreset} from '@/lib/models';
@@ -13,7 +13,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  const [open,setOpen]=useState(false),[tab,setTab]=useState<QuestList>('quick'),[entry,setEntry]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState('');
  const [now,setNow]=useState(()=>Date.now()),[duration,setDuration]=useState(25),[taskId,setTaskId]=useState(''),[drag,setDrag]=useState(''),[edit,setEdit]=useState(''),[presetTitle,setPresetTitle]=useState(''),[presetMinutes,setPresetMinutes]=useState('');
  const [showPast,setShowPast]=useState(false),[group,setGroup]=useState<'all'|'today'|'overdue'|'upcoming'|'completed'>('all');
- const attempted=useRef('');
+ const attempted=useRef(''),dialogId=useId(),headingId=useId();
  const dialog=useRef<HTMLDialogElement>(null), trigger=useRef<HTMLButtonElement>(null),busy=useRef(false);
  const settings=data.quest_settings[0]??defaults(), timer=settings.timer, left=remainingMs(timer,now), hud=pace(settings,data.checklist,now);
  const allRows=data.checklist.filter(i=>i.list===tab||(tab==='quick'&&i.today&&i.list!=='quick'));
@@ -54,21 +54,21 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  async function add(title:string,list:QuestList=tab,estimate?:number) {
   return save({type:'add',title,list,estimate});
  }
- const close=()=>{setOpen(false);trigger.current?.focus();};
+ const close=()=>{dialog.current?.close();setOpen(false);trigger.current?.focus();};
  const preset=(p:QuestPreset)=>void add(p.title,p.list,p.estimate);
  return <>
- <button ref={trigger} type="button" className="sq-launch" disabled={!ready} onClick={()=>setOpen(true)} aria-label="Open Side Quests" aria-expanded={open}>
+ <button ref={trigger} type="button" className="sq-launch" disabled={!ready} onClick={()=>setOpen(true)} aria-label="Open Side Quests" aria-expanded={open} aria-controls={dialogId}>
   <span className="sq-launch-emblem" aria-hidden="true">♥</span><span>Side Quests</span>{timer&&<strong>{clock(left)}</strong>}{!timer&&active.length>0&&<strong>{active.length}</strong>}
  </button>
- <dialog ref={dialog} className="sq-drawer" aria-label="Side Quests" onCancel={e=>{e.preventDefault();close();}}>
- <div className="sq-heading"><div><small>HYPER / PERSONAL</small><h2>Side Quests</h2></div><button type="button" className="icon-button" aria-label="Close Side Quests" onClick={close}>✕</button></div>
+ <dialog ref={dialog} id={dialogId} className="sq-drawer" aria-labelledby={headingId} onCancel={e=>{e.preventDefault();close();}}>
+ <div className="sq-heading"><div><small>HYPER / PERSONAL</small><h2 id={headingId}>Side Quests</h2></div><button type="button" className="icon-button" aria-label="Close Side Quests" onClick={close}>✕</button></div>
  <div className="sq-scroll">
  {error&&<div className="notice error" role="alert">{error}{pendingKey!=='null'&&<button className="button secondary small" disabled={saving} onClick={()=>void maintain(pendingKey)}>Retry pending updates</button>}</div>}
  <section className="sq-hud">
   <div className="sq-line"><strong>Daily pacing</strong><label className="sq-inline"><input type="checkbox" checked={settings.gamify} disabled={saving} onChange={e=>void save({type:'gamify',enabled:e.target.checked})}/> HP</label></div>
   {settings.gamify&&<div className="sq-health" role="img" aria-label={`${hud.hp} out of 100 HP`}>{Array.from({length:10},(_,i)=><span className="sq-heart" key={i} style={{background:`linear-gradient(90deg,#f65b93 ${Math.max(0,Math.min(100,(hud.hp-i*10)*10))}%,var(--line) 0%)`}}/>)}<b>{hud.hp} HP</b></div>}
   <div className="sq-line"><span>{!hud.active?'No active pace plan':hud.paused?'Pacing paused':hud.lag>=1?`${Math.floor(hud.lag)} min behind`:'On track'}</span><small>{todayDone.length} done · {todayFocus}m focus{settings.gamify?` · ${todayXP} XP`:''}</small></div>
-  {hud.active&&<><progress max={Math.max(1,hud.planned)} value={hud.completed}/><small>{hud.completed} / {hud.planned} estimated minutes complete · {Math.floor(hud.expected)} expected</small></>}
+  {hud.active&&<><progress aria-label="Daily pacing progress" max={Math.max(1,hud.planned)} value={hud.completed}/><small>{hud.completed} / {hud.planned} estimated minutes complete · {Math.floor(hud.expected)} expected</small></>}
   <div className="sq-actions">
    {!hud.active?<button className="button secondary small" disabled={saving} onClick={()=>void save({type:'plan'})}>Start pacing</button>:<><button className="button secondary small" disabled={saving} onClick={()=>void save({type:hud.paused?'resume-plan':'pause-plan'})}>{hud.paused?'Resume pace':'Pause pace'}</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'plan'})}>Replan</button><button className="button ghost small" disabled={saving} onClick={()=>void save({type:'reset-plan'})}>End plan</button></>}
   </div>
@@ -78,7 +78,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  <details className="sq-focus">
   <summary><strong>Focus timer</strong><span>{clock(timer?left:duration*60000)} · {timer?(left===0?'Finished':timer.endsAt===null?'Paused':timer.kind==='break'?'Break':'Focus'):'Pomodoro'}</span></summary>
   <div className="sq-focus-body">
-  <small>Finished focus sessions are recorded automatically while Hyper is open or when you return.</small><div className="sq-clock" role="timer">{clock(timer?left:duration*60000)}</div>
+  <small>Finished focus sessions are recorded automatically while Hyper is open or when you return.</small><div className="sq-clock" role="timer" aria-label="Focus timer remaining" aria-live="off">{clock(timer?left:duration*60000)}</div>
   {timer?<><small>{data.checklist.find(i=>i.id===timer.taskId)?.title??(timer.kind==='break'?'Rest and recharge':'Unlinked focus session')}</small><div className="sq-actions">
    {left===0?<button className="button primary small" disabled={saving} onClick={()=>void save({type:'finish-timer',id:timer.id})}>Record completion</button>:<button className="button primary small" disabled={saving} onClick={()=>void save({type:timer.endsAt===null?'resume-timer':'pause-timer',id:timer.id})}>{timer.endsAt===null?'Resume':'Pause'}</button>}
    <button className="button ghost small" disabled={saving} onClick={()=>void save({type:'reset-timer',id:timer.id})}>Reset</button>
