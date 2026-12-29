@@ -17,7 +17,11 @@ export type ChecklistItem = { id: ID; title: string; done: boolean; list: QuestL
 export type QuestPreset = {title:string;list:QuestList;estimate?:number};
 export type QuestTimer = {id:string;kind:'focus'|'break';duration:number;remaining:number;endsAt:number|null;taskId?:string};
 export type QuestPlan = {start:number;pausedAt:number|null;pausedMs:number;items:{id:string;minutes:number}[]};
-export type QuestSettings = {id:'side-quests';presets:QuestPreset[];timer:QuestTimer|null;plan:QuestPlan|null;gamify:boolean;history:{id:string;taskId?:string;minutes:number;completedAt:string}[]};
+export type QuestReviewSummary = {completed:number;estimatedMinutes:number;focusMinutes:number;sessions:number;unfinished:number;blocked:number;prioritiesDone:number};
+export type QuestMorningReview = {revision:number;savedAt:string;priorityIds:string[];capacityMinutes:number|null;estimatedMinutes:number;unknownEstimates:number;intention:string};
+export type QuestEveningReview = QuestReviewSummary & {savedAt:string;rolledIds:string[];reflection:string};
+export type QuestDailyReview = {date:string;morning?:QuestMorningReview;evening?:QuestEveningReview};
+export type QuestSettings = {id:'side-quests';presets:QuestPreset[];timer:QuestTimer|null;plan:QuestPlan|null;gamify:boolean;reviews?:QuestDailyReview[];history:{id:string;taskId?:string;minutes:number;completedAt:string}[]};
 
 export type Integration = {id:string;name:string;category:string;status:string;description:string;docs:string;targets:string;login_url?:string;username?:string;organisation?:string;auth_method?:string;credential_ref?:string;environment?:string;env_names?:string;endpoint?:string;provider_id?:string;quota?:string;cost?:string;licence?:string;verified?:string;next_action?:string;notes?:string;connection_status?:string;created_at?:string;updated_at?:string;user_id?:string};
 export type DataState = {quest_settings:QuestSettings[];integrations:Integration[];checklist:ChecklistItem[];projects:Project[];tasks:Task[];features:Feature[];blockers:Blocker[];waiting:Waiting[];notes:Note[];sessions:Session[];decisions:Decision[];milestones:Milestone[];releases:Release[];dependencies:Dependency[];links:Record<string,unknown>[];tags:Record<string,unknown>[];project_tags:Record<string,unknown>[];feature_tasks:Record<string,unknown>[];activity_events:Record<string,unknown>[];imports:Record<string,unknown>[];source_mappings:Record<string,unknown>[];user_preferences:Record<string,unknown>[]};

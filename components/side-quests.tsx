@@ -1,8 +1,9 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {QuestDailyReviews} from './quest-daily-review';
 import {changeChecklist} from '@/lib/local-store';
 import type {ChecklistItem,DataState,QuestList,QuestPreset} from '@/lib/models';
-import {defaults,pace,remainingMs,todaysQuest,questHistory,pendingQuestMaintenance,questDayGroup,taskFocusMinutes,type QuestAction} from '@/lib/side-quests.mjs';
+import {defaults,pace,remainingMs,todaysQuest,questHistory,pendingQuestMaintenance,questDayGroup,taskFocusMinutes,dailyReviewFor,type QuestAction} from '@/lib/side-quests.mjs';
 
 const tabs:{id:QuestList;label:string}[]=[{id:'quick',label:'Quests'},{id:'blockers',label:'Blockers'},{id:'buy',label:'To buy'},{id:'groceries',label:'Groceries'},{id:'irl',label:'IRL projects'},{id:'inbox',label:'Brain dump'},{id:'mistress',label:'Mistress'}];
 const clock=(ms:number)=>{const s=Math.ceil(ms/1000);return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');};
@@ -21,6 +22,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
  const rows=tab==='quick'&&group!=='all'?visibleRows.filter(i=>questDayGroup(i,now)===group):visibleRows;
  const dailyRows=data.checklist.filter(i=>i.list==='quick'||i.today);
  const dueGroups={today:dailyRows.filter(i=>questDayGroup(i,now)==='today').length,overdue:dailyRows.filter(i=>questDayGroup(i,now)==='overdue').length,upcoming:dailyRows.filter(i=>questDayGroup(i,now)==='upcoming').length,completed:dailyRows.filter(i=>questDayGroup(i,now)==='completed').length};
+ const priorityIds=dailyReviewFor(settings,now)?.morning?.priorityIds??[];
  const canRoll=dailyRows.some(i=>!i.done&&i.plannedFor&&i.plannedFor<day(now));
  const pending=pendingQuestMaintenance(settings,data.checklist,now);
  const pendingKey=JSON.stringify(pending.timerId||pending.repeatIds.length?pending:null);
@@ -72,6 +74,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
   </div>
   {!hud.active&&<small>Set estimates on quests, then start pacing when ready. Breaks and blocked tasks do not cost HP when paused or excluded.</small>}
  </section>
+ <QuestDailyReviews key={day(now)} settings={settings} items={data.checklist} now={now} saving={saving} save={save}/>
  <details className="sq-focus">
   <summary><strong>Focus timer</strong><span>{clock(timer?left:duration*60000)} · {timer?(left===0?'Finished':timer.endsAt===null?'Paused':timer.kind==='break'?'Break':'Focus'):'Pomodoro'}</span></summary>
   <div className="sq-focus-body">
@@ -104,7 +107,7 @@ export function SideQuests({data,ready,onUpdate}:{data:DataState;ready:boolean;o
     <label className={i.done?'sq-done':''}><input type="checkbox" checked={i.done} disabled={saving} onChange={()=>void save({type:'toggle',id:i.id})}/><span>{i.title}{i.quantity&&<small> × {i.quantity}</small>}</span></label>
     <button className="icon-button" disabled={saving||index===0} aria-label={`Move ${i.title} up`} onClick={()=>void save({type:'move',id:i.id,beforeId:list[index-1].id})}>↑</button><button className="icon-button" disabled={saving||index===list.length-1} aria-label={`Move ${i.title} down`} onClick={()=>void save({type:'move',id:i.id,beforeId:list[index+1].id,after:true})}>↓</button><button className="icon-button" aria-label={`Edit ${i.title}`} aria-expanded={edit===i.id} onClick={()=>setEdit(edit===i.id?'':i.id)}>⋯</button>
    </div>
-   <div className="sq-meta">{i.list!=='quick'&&tab==='quick'&&<small>{tabs.find(t=>t.id===i.list)?.label}</small>}{i.estimate&&<small>{i.estimate}m est.</small>}{focused>0&&<small>{focused}m focus</small>}{i.plannedFor&&<small className={questDayGroup(i,now)==='overdue'?'danger-text':''}>Plan: {i.plannedFor}</small>}{i.blocked&&<small>Blocked</small>}{i.repeat&&<small>{i.repeat==='daily'?'Repeats daily':'Repeats weekly'}</small>}{i.deadline&&<small className={overdue?'danger-text':''}>{overdue?'Overdue: ': 'Due: '}{new Date(i.deadline).toLocaleString('en-AU',{dateStyle:'short',timeStyle:'short'})}</small>}{!!i.subtasks?.length&&<small>{i.subtasks.filter(s=>s.done).length}/{i.subtasks.length} steps</small>}</div>
+   <div className="sq-meta">{priorityIds.includes(i.id)&&<small className="sq-review-priority-tag">Priority {priorityIds.indexOf(i.id)+1}</small>}{i.list!=='quick'&&tab==='quick'&&<small>{tabs.find(t=>t.id===i.list)?.label}</small>}{i.estimate&&<small>{i.estimate}m est.</small>}{focused>0&&<small>{focused}m focus</small>}{i.plannedFor&&<small className={questDayGroup(i,now)==='overdue'?'danger-text':''}>Plan: {i.plannedFor}</small>}{i.blocked&&<small>Blocked</small>}{i.repeat&&<small>{i.repeat==='daily'?'Repeats daily':'Repeats weekly'}</small>}{i.deadline&&<small className={overdue?'danger-text':''}>{overdue?'Overdue: ': 'Due: '}{new Date(i.deadline).toLocaleString('en-AU',{dateStyle:'short',timeStyle:'short'})}</small>}{!!i.subtasks?.length&&<small>{i.subtasks.filter(s=>s.done).length}/{i.subtasks.length} steps</small>}</div>
    {!i.done&&(i.list==='quick'||i.today)&&<div className="sq-row-actions">{i.plannedFor&&i.plannedFor!==day(now)&&<button className="button ghost small" disabled={saving} onClick={()=>void save({type:'schedule',id:i.id,when:'today'})}>Today</button>}<button className="button ghost small" disabled={saving} onClick={()=>void save({type:'schedule',id:i.id,when:'tomorrow'})}>Tomorrow</button>{!i.blocked&&<button className="button ghost small" aria-label={`Start focus for ${i.title}`} disabled={saving||!!timer} onClick={()=>void save({type:'start-timer',kind:'focus',minutes:i.estimate??25,taskId:i.id})}>Focus {i.estimate??25}m</button>}</div>}
    {edit===i.id&&<QuestEditor key={i.id} item={i} saving={saving} onSave={async patch=>{if(await save({type:'edit',id:i.id,patch}))setEdit('');}} onDelete={async()=>{if(window.confirm('Delete this quest?')&&await save({type:'remove',id:i.id}))setEdit('');}}/>}
   </li>;

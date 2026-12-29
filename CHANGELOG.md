@@ -32,3 +32,14 @@ PR #16 merged and Vercel production succeeded at 737b0604d26f18faf8f054bbca426ed
 - Load a routine from existing quick-add presets in one atomic revision-checked write; skip duplicates, including same-day completions.
 - Start linked focus from a task and display retained actual focus minutes alongside estimated minutes.
 - Keep recurrence and pacing compatible with pre-existing backups; future planned tasks do not enter today's pacing.
+
+## 29 December 2026 · Daily execution production release
+
+PR #17, live at 57279207250cdc07b40f9bcc973965be2ace4666. Owner approved exact preview; Vercel production passed and real signed-in planning controls observed read-only. Companion Play With PR #11 also live (10c9ce9870220d8b6cb5bed6a1b615f4d81f42b8). Existing Hyper project records updated.
+
+## 29 December 2026 · Morning and end-of-day reviews (candidate)
+
+- Pick up to three available daily priorities and optionally set focus capacity and intention. Morning review remains editable before day closure.
+- Show actual recorded focus, earned completions, estimated completed minutes, saved priorities and unfinished/blocked counts.
+- Explicit daily close snapshots the retained evidence, optionally moves only selected unfinished quests to the next Sydney day and ends pacing without cancelling active/paused focus. No deadline changes, forced rollover or fabricated outcomes.
+- Recent reviews saved in additive optional private workspace settings; old backups remain compatible. No migrations or cross-app access changes.
