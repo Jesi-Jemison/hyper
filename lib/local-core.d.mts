@@ -8,6 +8,7 @@ export function makeBackup(data:DataState):{format:'hyper-export';version:1;app:
 export function upsertSnapshot(data:DataState,table:string,values:Record<string,unknown>,existingId?:string|null):DataState;
 export function deleteSnapshot(data:DataState,table:string,id:string):DataState;
 export function importCandidatesSnapshot(data:DataState,rows:Record<string,unknown>[],sourceName:string,checksum:string):{data:DataState;added:number;skipped:number;alreadyImported:boolean};
+export function isAccessibilityLab(data:DataState):boolean;
 export function previewBackupMerge(current:DataState,incoming:DataState):{
   data:DataState;
   changes:{collection:keyof DataState;added:number;duplicates:number;conflicts:number}[];

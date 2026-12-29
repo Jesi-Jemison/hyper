@@ -1,0 +1,116 @@
+{
+  "format": "hyper-export",
+  "version": 1,
+  "app": "hyper",
+  "storage": "indexeddb",
+  "exported_at": "2026-12-29T00:00:00.000Z",
+  "data": {
+    "projects": [
+      {
+        "user_id": "local-owner",
+        "created_at": "2026-12-29T00:00:00.000Z",
+        "updated_at": "2026-12-29T00:00:00.000Z",
+        "id": "lab-project-001",
+        "slug": "hyper-accessibility-lab",
+        "name": "Hyper Accessibility Lab",
+        "purpose": "Synthetic test records only",
+        "lifecycle": "active",
+        "verification_state": "unverified",
+        "priority": "medium",
+        "category": "Testing"
+      }
+    ],
+    "tasks": [
+      {
+        "user_id": "local-owner",
+        "created_at": "2026-12-29T00:00:00.000Z",
+        "updated_at": "2026-12-29T00:00:00.000Z",
+        "id": "lab-task-001",
+        "project_id": "lab-project-001",
+        "title": "LAB: inspect labelled controls",
+        "status": "ready",
+        "priority": "medium",
+        "position": 0
+      },
+      {
+        "user_id": "local-owner",
+        "created_at": "2026-12-29T00:00:00.000Z",
+        "updated_at": "2026-12-29T00:00:00.000Z",
+        "id": "lab-task-002",
+        "project_id": "lab-project-001",
+        "title": "LAB: edit and complete this task",
+        "status": "in_progress",
+        "priority": "high",
+        "position": 1
+      },
+      {
+        "user_id": "local-owner",
+        "created_at": "2026-12-29T00:00:00.000Z",
+        "updated_at": "2026-12-29T00:00:00.000Z",
+        "id": "lab-task-003",
+        "project_id": "lab-project-001",
+        "title": "LAB: completed sample",
+        "status": "done",
+        "priority": "low",
+        "position": 2
+      }
+    ],
+    "features": [],
+    "blockers": [],
+    "waiting": [],
+    "notes": [],
+    "sessions": [],
+    "decisions": [],
+    "milestones": [],
+    "releases": [],
+    "dependencies": [],
+    "links": [],
+    "tags": [],
+    "project_tags": [],
+    "feature_tasks": [],
+    "activity_events": [],
+    "imports": [],
+    "source_mappings": [],
+    "user_preferences": [],
+    "checklist": [
+      {
+        "id": "lab-quest-001",
+        "title": "LAB: review navigation",
+        "list": "quick",
+        "done": false,
+        "estimate": 15
+      },
+      {
+        "id": "lab-quest-002",
+        "title": "LAB: carry me forward",
+        "list": "quick",
+        "done": false,
+        "estimate": 20
+      },
+      {
+        "id": "lab-quest-003",
+        "title": "LAB: blocked sample",
+        "list": "quick",
+        "done": false,
+        "blocked": true,
+        "estimate": 10
+      },
+      {
+        "id": "lab-quest-004",
+        "title": "LAB: test form labels",
+        "list": "quick",
+        "done": false,
+        "estimate": 10
+      },
+      {
+        "id": "lab-quest-005",
+        "title": "LAB: test announcements",
+        "list": "quick",
+        "done": false,
+        "estimate": 5
+      }
+    ],
+    "integrations": [],
+    "quest_settings": []
+  }
+}
