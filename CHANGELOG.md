@@ -37,9 +37,11 @@ PR #16 merged and Vercel production succeeded at 737b0604d26f18faf8f054bbca426ed
 
 PR #17, live at 57279207250cdc07b40f9bcc973965be2ace4666. Owner approved exact preview; Vercel production passed and real signed-in planning controls observed read-only. Companion Play With PR #11 also live (10c9ce9870220d8b6cb5bed6a1b615f4d81f42b8). Existing Hyper project records updated.
 
-## 29 December 2026 · Morning and end-of-day reviews (candidate)
+## 29 December 2026 · Morning and end-of-day reviews (released)
 
 - Pick up to three available daily priorities and optionally set focus capacity and intention. Morning review remains editable before day closure.
 - Show actual recorded focus, earned completions, estimated completed minutes, saved priorities and unfinished/blocked counts.
 - Explicit daily close snapshots the retained evidence, optionally moves only selected unfinished quests to the next Sydney day and ends pacing without cancelling active/paused focus. No deadline changes, forced rollover or fabricated outcomes.
 - Recent reviews saved in additive optional private workspace settings; old backups remain compatible. No migrations or cross-app access changes.
+
+Owner approved PR #18's exact functional candidate on 29 December 2026 (Sydney). Concurrent documentation-only changes were reconciled; approved app/test blob hashes unchanged and fresh Vercel preview successful. Released at `952053019940083cfe569e881928d4cc6fc19d39`; [production Vercel receipt](https://vercel.com/jesicat/hyper/Ewt4YdEhkbzWfMzSKFUh9rCn5ja1). Signed-in live account sync and both review panels verified read-only. Existing Hyper project checkpoint saved and verified. 144 unit tests and all four synthetic browser checks passed before release. Physical-device/independent-account and screen-reader acceptance remain open; next is gamification.

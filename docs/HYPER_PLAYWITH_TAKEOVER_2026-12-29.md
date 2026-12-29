@@ -52,3 +52,7 @@ Hyper PR #17: `57279207250cdc07b40f9bcc973965be2ace4666`, Vercel [production suc
 ## Morning and evening review work
 
 New candidate: optional private date-keyed review history; up to three morning priorities and capacity/intention, clear retained progress snapshot, optional reflection, explicit selective next-day rollover, closed snapshot and prior review history. Existing workspace validates, saves, syncs and backs up optional fields; no migration or expanded permissions. Existing deadline semantics, recurrence, estimated vs actual duration and active timers preserved. See SIDE_QUESTS_HANDOVER.md for data contract and edge cases. Pause on exact version approval for the new functional candidate separately from the already released PRs above.
+
+## Morning and evening reviews — approved production release
+
+Owner approved PR #18's exact functional candidate on 29 December 2026 (Sydney). Concurrent documentation-only changes were reconciled; approved app/test blob hashes unchanged and fresh Vercel preview successful. Released at `952053019940083cfe569e881928d4cc6fc19d39`; [production Vercel receipt](https://vercel.com/jesicat/hyper/Ewt4YdEhkbzWfMzSKFUh9rCn5ja1). Signed-in live account sync and both review panels verified read-only. Existing Hyper project checkpoint saved and verified. 144 unit tests and all four synthetic browser checks passed before release. Physical-device/independent-account and screen-reader acceptance remain open; next is gamification.
