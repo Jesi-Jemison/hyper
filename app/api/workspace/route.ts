@@ -57,7 +57,7 @@ function sessionCookies(response: NextResponse, session?: Session) {
 function requestProvider(config: Provider, path: string, options: RequestInit = {}, token?: string) {
   const headers = new Headers(options.headers);
   headers.set('apikey', config.key);
-  if (options.body) headers.set('Content-Type', 'application/json');
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   return fetch(config.url + path, { ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(10000) });
 }

@@ -31,3 +31,11 @@ test('RPC denied, conflict, and no-row outcomes are distinct',async()=>{
  assert.equal((await habitatWorkspace('POST',{userId:'owner',revision:1,data},send([]),respond,user)).status,409);
  assert.equal((await habitatWorkspace('GET',null,send([]),respond,user)).body.revision,null);
 });
+test('buddy reads, conflicts, invalid photos and identity changes',async()=>{
+ const call=(args,response)=>habitatWorkspace('POST',{operation:'buddy',userId:user.sub,...args},response?send(response):()=>assert.fail(),respond,user);
+ assert.equal((await call({action:'open'},{data,revision:2})).body.rater,'renee');
+ assert.equal((await call({action:'save',data,revision:1},{conflict:true})).status,409);
+ assert.equal((await call({action:'upload',path:'../outside'})).status,400);
+ assert.equal((await call({action:'accept',userId:'another'})).status,409);
+ assert.equal((await call({action:'save',data:{},revision:1})).status,400);
+});
