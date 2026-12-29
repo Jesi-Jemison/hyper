@@ -138,3 +138,5 @@ A partial Data Mage analytics slice is under development against the existing pr
 - Owner phone reports Account workspace and persistent test task, but desktop and scoped server marker checks disagree. Do not declare sync passed or start cross-device Life Reset mutations until identity, origin and revision match. Previous desktop Life Reset stopwatch and cleanup remain verified.
 
 PR #22 has now been merged and deployed. The synthetic fixture and server-revision diagnostic are available in production; verify live lab activation and device acceptance separately. [Release evidence](docs/HYPER_ACCESSIBILITY_LAB.md#release-evidence).
+
+- Lift goal tracking candidate adds manually entered baselines, targets, equipment labels and dated history in the existing private Reset envelope, plus the 20-rep push-up target. Automated synthetic checks are in progress; no production claim. Further work: automatic comparable performance matching, explicit milestones, individual-result editing, authenticated and device acceptance.

@@ -97,3 +97,28 @@ test('Reset credits a completed routine and stacked activity once against their 
  assert.equal(run("data.xp['2026-12-28-recovery'].points"),5);
  assert.equal(run("data.xp['2026-12-29-recovery']"),undefined);
 });
+
+test('Training goals preserve unknown baselines and validate history in the existing envelope',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Push-ups',unit:'reps',direction:'Increase',target:20,baseline:null,due:'',setup:'',history:[]}]`)
+ assert.equal(run('valid(data)'),true)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).latest'),null)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).fraction'),null)
+ run(`data.config.liftGoals[0].history=[{day:'2026-12-29',value:12}]`)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).latest'),12)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).fraction'),null)
+ assert.equal(run('JSON.parse(JSON.stringify(data)).config.liftGoals[0].history[0].value'),12)
+ assert.equal(run('valid(data)'),true)
+ run(`data.config.liftGoals[0].history.push({day:'2026-02-29',value:5})`)
+ assert.equal(run('valid(data)'),false)
+})
+test('Training goals calculate increases and decreasing assistance without inventing values',()=>{
+ const run=sandbox()
+ run(`let g={baseline:4,target:20,direction:'Increase',history:[{day:'2026-12-29',value:12}]}`)
+ assert.equal(run('liftGoalProgress(g).fraction'),0.5)
+ assert.equal(run('liftGoalProgress({...g,history:[{value:20}]}).achieved'),true)
+ assert.equal(run("liftGoalProgress({baseline:30,target:0,direction:'Decrease',history:[{value:15}]}).fraction"),0.5)
+ assert.equal(run("liftGoalProgress({baseline:30,target:0,direction:'Decrease',history:[{value:0}]}).achieved"),true)
+ assert.equal(run("liftGoalProgress({baseline:10,target:0,direction:'Increase',history:[]}).fraction"),null)
+ assert.equal(run("liftGoalProgress({baseline:0,target:20,direction:'Increase',history:[{day:'2026-12-29',value:12},{day:'2026-12-01',value:6}]}).latest"),12)
+})

@@ -78,6 +78,7 @@ function valid(x){
  if(!obj(p)||!['basics','defaults','batch','extras'].every(k=>strings(p[k]))||!strings(p.picked??[])||typeof p.notes!=='string'||!Array.isArray(p.stock??[])||!(p.stock??[]).every(s=>obj(s)&&typeof s.food==='string'&&Number.isSafeInteger(s.portions)&&s.portions>=0&&date(s.date))||!obj(p.schedule??{})||!Object.values(p.schedule??{}).every(s=>obj(s)&&date(s.date)&&typeof s.dish==='string'))return false
  }
  if(c.liftSettings!==undefined&&(!obj(c.liftSettings)||Object.values(c.liftSettings).some(v=>!obj(v)||!num(v.step)||v.step>100||typeof v.setup!=='string'||v.setup.length>70)))return false
+ if(c.liftGoals!==undefined&&!validLiftGoals(c.liftGoals,date))return false
  if(c.morning!==undefined&&!validMorning(c.morning))return false
  if(x.labels&&(!obj(x.labels)||!Object.values(x.labels).every(a=>num(a.basis)&&a.basis>0&&['g','mL','count'].includes(a.unit)&&strings(a.values)&&a.values.length===6&&a.values.every(v=>v===''||num(+v)))))return false
  if(x.cart&&(!obj(x.cart)||!Object.values(x.cart).every(v=>typeof v==='boolean')))return false
@@ -322,7 +323,7 @@ D|Back extension|2|8|12|Bodyweight, stop at neutral
 D|Hammer curl|2|10|12|Light dumbbells per hand
 E|Standing calf raise|2|12|15|Bodyweight with support`,
 D:`Warm|Glute bridge|1|15
-1|Push-ups|1|10||||50
+1|Push-ups|1|10||||20
 2|Sit-ups|1|10||||50
 3|Squats|1|10||||50
 4|Reverse crunch|1|10
@@ -331,7 +332,7 @@ D:`Warm|Glute bridge|1|15
 7|Glute bridge hold|1|30|||sec|120
 8|Single-leg balance|1|30|||side|120`,
 E:`Warm|Clamshell · each|1|12
-1|Push-ups|1|10||||50
+1|Push-ups|1|10||||20
 2|Sit-ups|1|10||||50
 3|Squats|1|10||Slow tempo||50
 4|Bent-knee leg raise|1|10
@@ -401,7 +402,7 @@ function liftSkills(logs){
  const records=history.filter(i=>(i.exercise===x.name&&(i.kind.startsWith('Set ')||i.kind==='Baseline')&&!i.modified&&(!i.note||i.kind==='Baseline'))||(x.name==='Push-ups'&&i.kind==='Practice'&&i.style==='Full'))
  .map(i=>({d:i.date,v:Number(x.timed?i.seconds:i.reps)})).filter(i=>i.v>0)
  const best=arr=>arr.reduce((n,i)=>Math.max(n,i.v),0)
- const pb=best(records),next=levels.find(n=>n>pb),monthly=m=>best(records.filter(r=>r.d.startsWith(m)))
+ const pb=best(records),next=levels.find(n=>n>pb&&n<=x.goal),monthly=m=>best(records.filter(r=>r.d.startsWith(m)))
  const show=n=>n?n+unit:'—'
  return '<article class=skill><b>'+esc(x.name)+'</b><p>Best '+show(pb)+' · '+(next?'Next '+show(next):'Goal reached')+'</p><progress aria-label="'+esc(x.name)+' progress" value="'+Math.min(pb,x.goal)+'" max="'+x.goal+'"></progress><small>'+levels.join(' → ')+unit+'</small><p>First '+show(records[0]?.v)+' · '+prior+' '+show(monthly(prior))+' · '+month+' '+show(monthly(month))+'</p>'+
  btn('Test '+x.name,()=>edit('Controlled '+x.name,[['Result in '+unit.trim(),'','number',true],['Notes']],([v,note])=>{
@@ -804,6 +805,49 @@ function brief(){
  let text=[day+' · Sydney',morningPlan(day),strength(day).map(k=>'Strength '+k).join(', ')||'Flexible day',target(day)+' kcal planned',...list,...plans.map(x=>x.name+' '+x.note),r.notes||'',data.config.hours||'','Completed '+Object.values(r.checks).filter(x=>x==='✓').length,'Tomorrow',morningPlan(shift(day,1)),...(tomorrow.tasks||[]),tomorrow.notes||''].join('\n')
  return fold('Daily briefing & evening review','<pre>'+esc(text)+'</pre>'+btn('Copy briefing',async()=>{try{await navigator.clipboard.writeText(text);$('msg').textContent='Briefing copied'}catch{$('msg').textContent='Select the briefing text to copy manually.'}}))
 }
+// Goals are manually entered measurements, kept inside the existing Reset envelope.
+function validLiftGoals(goals,date){
+ if(!Array.isArray(goals)||goals.length>40)return false
+ const ids=new Set(),num=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1000000
+ return goals.every(g=>{
+  if(!g||typeof g!=='object'||Array.isArray(g)||typeof g.id!=='string'||!g.id||ids.has(g.id))return false
+  ids.add(g.id)
+  return typeof g.name==='string'&&g.name.trim().length>0&&g.name.length<=80&&['reps','seconds','kg','kg assistance'].includes(g.unit)&&['Increase','Decrease'].includes(g.direction)&&num(g.target)&&(g.baseline===null||num(g.baseline))&&(!g.due||date(g.due))&&typeof g.setup==='string'&&g.setup.length<=70&&Array.isArray(g.history)&&g.history.length<=100&&g.history.every(h=>h&&typeof h==='object'&&date(h.day)&&num(h.value))
+ })
+}
+function liftGoalProgress(goal){
+ const recent=goal.history.slice().sort((a,b)=>a.day.localeCompare(b.day))
+ const latest=recent.length?recent[recent.length-1].value:goal.baseline
+ if(latest===null)return {latest:null,fraction:null,achieved:false}
+ const delta=goal.target-goal.baseline
+ const achieved=goal.direction==='Increase'?latest>=goal.target:latest<=goal.target
+ if(goal.baseline===null||delta===0||(goal.direction==='Increase'&&delta<0)||(goal.direction==='Decrease'&&delta>0))return {latest,fraction:null,achieved}
+ return {latest,fraction:Math.max(0,Math.min(1,(latest-goal.baseline)/delta)),achieved}
+}
+function liftGoals(){
+ const goals=data.config.liftGoals||[]
+ const newGoal=(existing)=>edit(existing?'Edit training goal':'New training goal',[
+ ['Goal or exercise',existing?.name||'','text',true],['Unit',existing?.unit||'reps',['reps','seconds','kg','kg assistance']],['Direction',existing?.direction||'Increase',['Increase','Decrease']],['Baseline · leave blank if unknown',existing?.baseline??'','number'],['Target',existing?.target??'','number',true],['Target date · optional',existing?.due||'','date'],['Equipment or variation · optional',existing?.setup||'']
+ ],([name,unit,direction,base,target,due,setup])=>{
+ const n=Number(target),baseline=base===''?null:Number(base)
+ if(!name||name.length>80||!target||!Number.isFinite(n)||n<0||n>1000000||baseline!==null&&(!Number.isFinite(baseline)||baseline<0||baseline>1000000)||setup.length>70||due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){$('msg').textContent='Check the goal details and values.';return}
+ if(existing?.history.length&&(existing.unit!==unit||existing.setup!==setup)){ $('msg').textContent='Keep the same unit and equipment for recorded history; add a new goal for a different setup.';return }
+ const goal={id:existing?.id||crypto.randomUUID(),name,unit,direction,target:n,baseline,due,setup,history:existing?.history||[]}
+ change(()=>{data.config.liftGoals??=[];if(existing){const index=data.config.liftGoals.findIndex(x=>x.id===existing.id);if(index<0)throw Error('Goal no longer available. Reload.');data.config.liftGoals[index]=goal}else data.config.liftGoals.push(goal)})
+ })
+ const body=goals.map(g=>{
+  const p=liftGoalProgress(g),fmt=n=>n===null?'Not recorded':n+' '+g.unit
+  const entries=g.history.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(h=>'<li>'+esc(h.day)+' · '+esc(fmt(h.value))+'</li>').join('')
+  const record=()=>edit('Record · '+g.name,[['Result in '+g.unit,'','number',true],['Date',day,'date',true]],([value,date])=>{
+   const n=Number(value)
+   if(value===''||!Number.isFinite(n)||n<0||n>1000000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||g.history.length>=100){$('msg').textContent='Check the value and date, or review the goal history limit.';return}
+   change(()=>{const current=data.config.liftGoals.find(x=>x.id===g.id);current.history.push({day:date,value:n});current.history.sort((a,b)=>a.day.localeCompare(b.day))})
+  })
+  return '<article class=skill><b>'+esc(g.name)+'</b><p>Baseline '+esc(fmt(g.baseline))+' · Current '+esc(fmt(p.latest))+' · Target '+esc(fmt(g.target))+'</p>'+(g.setup?'<p>Equipment / variation · '+esc(g.setup)+'</p>':'')+(g.due?'<p>Target date · '+esc(g.due)+'</p>':'')+(p.fraction!==null?'<progress aria-label="'+esc(g.name)+' progress" value="'+p.fraction+'" max="1"></progress>':'<small>Record a baseline and target in the same direction to show a progress bar.</small>')+(p.achieved?'<p>Target reached in recorded result.</p>':'')+btn('Record result · '+g.name,record)+btn('Edit goal · '+g.name,()=>newGoal(g))+fold('Result history · '+g.history.length,entries?'<ul>'+entries+'</ul>':'<p>No results recorded yet.</p>')+'</article>'
+ }).join('')
+ return card('Training goals','<p>Record your own baseline and results. Results are not automatically matched to workout sets.</p>'+btn('Add training goal',()=>newGoal())+(goals.length?'<div class=liftGrid>'+body+'</div>':'<p>No goals yet. Add a target when you are ready.</p>'))
+}
+
 // Data Mage reads the existing Life Reset log. It never writes or infers missing loads.
 let liftRange='Last 30 days',liftFrom='',liftTo='',liftExercise=''
 function liftBounds(which,now,from,to){
@@ -864,7 +908,7 @@ function performance(){
  let max=Math.max(1,...bars.map(x=>x[1]))
  return fold('Training history · six weeks',bars.map(([w,n])=>'<p>'+w+' · '+n+' sets</p><progress aria-label="Sets '+w+'" max="'+max+'" value="'+n+'"></progress>').join(''))+
  fold('Previous bests · '+best.size,'<small>Longest hold, least assistance or highest load, then reps. Compare like equipment and settings only.</small>'+[...best.values()].map(x=>'<p>'+esc([x.exercise,x.setup].filter(Boolean).join(' · '))+'<br><b>'+esc(x.seconds!=null?x.seconds+' s':x.name)+'</b> · '+esc(x.date)+'</p>').join(''))+
- fold('Quest · 50 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="50" value="'+Math.min(50,n)+'"></progress>'}).join(''))
+ fold('Quest · 20 controlled push-ups','<p>Log a single controlled set. Incline practice stays separate.</p>'+btn('Record practice',()=>edit('Push-up quest',[['Variation','Incline',['Incline','Full']],['Controlled reps','','number',true],['Form notes'] ],([style,reps,note])=>{if(Number.isInteger(+reps)&&+reps>0)add({kind:'Practice',name:style+' × '+reps,style,reps,note})}))+['Incline','Full'].map(style=>{let n=Math.max(0,...all.filter(x=>x.kind==='Practice'&&x.style===style).map(x=>Number(x.reps)));return '<p>'+style+' · '+n+'</p><progress aria-label="'+style+'" max="20" value="'+Math.min(20,n)+'"></progress>'}).join(''))
 }
 function trends(days){
  return fold('Weekly nutrition coverage',metrics.map((label,j)=>{
@@ -891,7 +935,7 @@ function render(){
  $('nav').innerHTML=['Today','This Week','Review','Lift','Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
- $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?liftAnalytics()+performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
+ $('main').innerHTML=view===5?card('Adventure', '<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?liftAnalytics()+liftGoals()+performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
  card(names[index(day)]+' · Sydney',row(btn(mini?'Full day':'Minimum day',()=>{mini=!mini;render()},mini))+row(btn(s.length?'Strength '+s.join(' + '):'Open Lift',()=>{view=3;render()},true)+btn(target(day)+' kcal · Meals',()=>{view=4;render();void fetchKitchen()}))+checks('Activity',[...(c.am.some(x=>/stretch/i.test(x))?[]:['Stretch 20 min']),...(mini?[]:[...exercise.split(',').filter(Boolean),...(s.length?['Sauna 20 min · optional']:[])])])+get(day).items.filter(x=>x.values||x.kind==='Plan meal'&&!get(day).items.some(y=>y.planId===x.id)).map(x=>'<p>'+esc(x.kind+' · '+x.name)+'</p>').join(''))+movementPanel()+(c.kitchenLists?.schedule?.[day.slice(0,7)]?.date===day?card('Sunday prep',checks('Batch',[c.kitchenLists.schedule[day.slice(0,7)].dish])):'')+wakePanel()+tasks()+brief()+
  ['am','pm'].map(k=>card(k==='am'?'Morning':'Evening',checks(k,mini?c[k].filter(x=>/water|medication|sleep|breakfast|cheesecake/i.test(x)):c[k])+btn('Edit routine',()=>listEdit(k,'Routine')))).join('')+fluids()+card('Next actions',checks('Review',['Career shortlist','Property inspections'])+row('<a href="https://hire-me.jesicat.online/owner">Hire Me</a><a href="https://habitat.jesicat.online">Habitat</a><a href="https://bullet.jesicat.online">Bullet</a>')+'<small>Review manually · no inbox sync</small>')+(mini?'':sourceTasks()+visits())+records(get(day).items)
  if($('recipeSearch'))filterRecipes(recipeQuery)
