@@ -160,3 +160,11 @@ Scanner skins, skill stages, regular gym swaps, short sessions, corrections, com
 - Live via LIFT #5 and Hyper #27. Exercise cards, filters, custom routine saving and set logging.
 - Saved for review in [LIFT main](https://github.com/Jesi-Jemison/lift/tree/main/docs/movement-lab). Second-pass diagrams for 43 exercises, 79 positions, machine close-ups, static cast variants and coaching cues. Default public guides unchanged.
 - Next: review contact geometry and teaching accuracy, finish manual enlargement, validate responsive layouts, integrate both sites, regression test and release. See [current handover](docs/LIFT_GARAGE_HANDOVER.md#current-handover--30-december-2026--illustration-checkpoint).
+
+## Movement Lab | 30 December 2026 | Interactive guides
+
+The illustration pass is now integrated in both catalogue and workout HTML. The source of the shared renderer is lift/docs/movement-lab/plates.js and plates.css. Keep both embedded copies identical. From lift run `node docs/movement-lab/preview.cjs ../hyper` against sibling checkouts. Review the output before changing either public page. Hold exercises have one plate. Two-position guides have a manual selector and optional training model replay. Static cast selection stays local to each guide.
+
+Chromium emulation covered 320, 390, 768, 1024 and 1440 px, keyboard pose selection, cast changes, replay, reduced motion and filtering. All four styles fit SVG bounds for 79 positions across 43 guides in both apps. Isolated Hyper checks covered ordered build import, save, edit, reload, opening the saved guide, rest, custom log and routine deletion with history retained. Hyper lift-check and 15 focused Node tests passed. No workspace migration. Preserve catalogue order, identifiers and the Set Custom boundary.
+
+Check production against the merged PRs for feature/movement-plates-v2. Verify the Leg curl guide on lift.jesicat.online/#library and hyper.jesicat.online/reset.html?mode=train#library. Keep physical phone and machine-specific review open. Illustrations show example equipment configurations. The separate 100-exercise catalogue and analytics drafts remain independent. Roll back only this interface change if necessary.
