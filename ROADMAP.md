@@ -212,5 +212,5 @@ LIFT #14 (4f200127) and Hyper #35 (a69e16ce) deployed successfully. Lateral rais
 
 Next ten unreviewed guides in editable then guided order are 74, 72, 71, 98, 99, 77, 100, 78, 49, 70. Recheck current data before continuing. Keep the Step-up fourth frame withheld. No account data changes.
 
-### Habitat transit address reliability | 31 December 2026 (review branch)
-Building-first compact query strips apartment/unit identifiers by default, allows unique explicit number-range containment only after exact match, preserves street/suburb and address identity, and retains quota and fail-closed ambiguity. 14 targeted transport/endpoint tests passed. No runtime deployment or private record mutation; next full local checks, release approval and limited live verification, then recheck missing journeys via Habitat existing bounded batch actions.
+### Habitat transit address reliability | 31 December 2026 (release candidate)
+Building-first compact query strips apartment/unit identifiers by default, allows unique explicit number-range containment only after exact match, preserves street/suburb and address identity, and retains quota and fail-closed ambiguity. Release candidate 340f5ee: all 171 unit tests passed (14 transport/endpoint), typecheck and Next production build passed, lint 0 errors / 2 pre-existing warnings, 13 synthetic registration smoke checks passed. Vercel preview READY. Owner approved release and missing-transit sweep; verify production deployment and authorised results before marking backfill complete.
