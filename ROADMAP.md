@@ -138,3 +138,12 @@ PR #22 has now been merged and deployed. The synthetic fixture and server-revisi
 ## 30 December · Habitat search and daily delivery
 
 Scoped membership, personal reviews, master profile and scheduled report support. See [release handover](docs/HABITAT_RELEASE.md) for verification and remaining live checks.
+
+
+## LIFT Garage Lab | 30 December 2026
+
+14-page design, references 2, 3 and 6. LIFT serves the Garage and guides. Hyper owns all private records through Life Reset v1 and revision-checked change(). Deploy both public asset sets with their respective HTML. Preserve the original A-E codes. Hyper incorporates reset.html from draft #21 at 7611735, including editable goals and Data Mage. Keep the draft for reconciliation of tests and other files.
+
+The guide catalogue supplies primary and supporting roles. Radar counts unmodified mapped working sets, distinct Sydney days and mean recorded RIR. Lower RIR increases dot size. Modified records are excluded because the old checkbox does not identify a replacement. Plan is the original programme. Load remains exercise and setup specific. Live sauna stores liftHeat intervals until completion, then a Recovery item with heat metadata. Times use milliseconds internally and seconds for recovery totals. No schema migration. Never restore an older workspace to roll back UI. Revert both web deployments together and retain new record fields.
+
+Local Chromium 390 and 1440 device-mode smoke checks covered search, modes, logging, planned radar selection, sauna break and return, finish and reload. Release checks outstanding: hosted preview, account persistence/isolation and physical-device review. Roadmap: refine the garage framing and responsive controls against the PDF, expand skill tree and avatar options, review target anchors, add explicit substitutions, complete timer and check-in preferences and verify corrections. No production records used for QA.

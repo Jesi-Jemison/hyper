@@ -1,0 +1,59 @@
+body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2vw,24px);font:16px/1.5 system-ui;--lime:#c3fb25;--cyan:#54ece1}
+.lab :is(h1,h2,h3,strong,summary){color:#fff1d5;font-weight:950;letter-spacing:-.03em}
+.lab :is(h1,h2,h3){text-transform:uppercase;font-style:italic;line-height:1.14;margin:14px 0}
+.lab h1{font-size:clamp(31px,5vw,58px)}
+.lab header{border-bottom:4px solid var(--cyan);box-shadow:0 7px #ed4598;margin-bottom:24px;padding:12px 0}
+.lab small,.lab a{color:#84efe6}
+.lab :is(section,details,dialog,.skill,.panel){background:linear-gradient(130deg,#202c33,#11171c);color:#fff2da;border:2px solid #566e78;border-radius:18px;padding:clamp(10px,1.6vw,20px);margin:10px 0;box-shadow:0 4px #05090c;min-width:0}
+.lab details{padding:8px 12px}
+.lab summary{cursor:pointer;min-height:44px}
+.lab :is(button,nav a,input,select,textarea,.key){display:inline-block;vertical-align:middle;max-width:100%;border:3px solid #06080b;border-radius:14px;background:linear-gradient(#fff8df,#eddcb7);color:#101519;font:800 1rem/1.2 system-ui;padding:11px;min-height:46px;box-shadow:inset 0 -3px #0002,0 2px #566976;text-decoration:none;color-scheme:light;overflow-wrap:anywhere}
+.lab :is(button,nav a,.key){cursor:pointer}
+.lab :is(.on,button:hover,nav a:hover,.key:hover){background:linear-gradient(#dbff42,#b7ee17);color:#101519}
+.lab :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.lab input[type=checkbox]{min-height:20px}
+.lab .prop{display:inline-block;vertical-align:middle;width:1.42em;height:1em;background:url(props.webp) no-repeat;background-size:768% 512%;border-radius:.09em;margin-right:.25em;font-size:42px}
+.lab .wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.lab .tile{display:flex;align-items:center;gap:8px;text-align:left;font-size:1.1rem;color:#fff1d5;background:#11171b;border:2px solid #516976;text-decoration:none;border-radius:18px;padding:14px;font-weight:900}
+.lab .tile:hover{border-color:var(--lime)}
+.lab .tile .prop{font-size:60px}
+.lab .scan{position:relative;aspect-ratio:710/787;background:url(body.webp) center/contain no-repeat;max-width:370px;width:100%;margin:auto}
+.lab .scan button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;background:transparent;border:0;box-shadow:none}
+.lab .scan i{display:block;margin:auto;border:2px solid black;border-radius:100%;background:var(--lime)}
+.lab .scan .support{background:#132935;outline:3px solid var(--cyan)}
+.lab .scan .chosen{box-shadow:0 0 0 4px #ef4895}
+.lab .dial{display:inline-flex;align-items:center;background:#475662;border:2px solid black;border-radius:18px;padding:4px;max-width:100%}
+.lab .dial button{background:var(--cyan);border-radius:50%;font-size:20px;width:46px}
+.lab .dial button:last-child{background:#fb56aa}
+.lab .dial input{font-size:20px;text-align:center;padding:5px}
+.lab progress{accent-color:var(--lime)}
+.lab .row,.lab nav{display:flex;flex-wrap:wrap;gap:8px}
+.lab .row>*{min-width:0;max-width:100%}
+.lab .readout{font-size:2rem;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+.lab .panel{overflow-wrap:anywhere}
+.lab .tile span{flex:1}
+.lab nav{padding:0}
+.lab [hidden]{display:none!important}
+.lab .prop{width:1.53em;background-size:512% 522%;border-radius:8px}
+.lab #nav button{font-size:.88rem;padding:7px;flex:auto}
+.lab #nav .prop{font-size:24px}
+.lab #radar,.lab #recharge{padding:0;border:0;margin:0}
+.lab #radar details,.lab #recharge details{padding:7px 12px;margin:4px 0}
+.lab .wall .tile:first-child{border-color:var(--lime)}
+.lab .wall .tile:first-child span{color:var(--lime)}
+.lab .scan{min-height:0}
+.lab .dial input{max-width:100px}
+.lab .dial{flex-wrap:wrap}
+.lab .row>label:has(.dial){flex-basis:222px}
+.lab .banner{display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.lab .hero{font-size:clamp(38px,6vw,64px);text-shadow:2px 3px #136669}
+.lab .action{background:linear-gradient(#e0ff51,#b6ed1a);padding:12px 24px;display:inline-block;color:#101518;font-weight:950;text-decoration:none;border:3px solid #03090b;border-radius:16px;box-shadow:0 0 0 3px #58656d,0 6px #05090a}
+.lab .prop{flex-shrink:0}
+.lab .banner{margin-bottom:22px}
+.lab #nav button:not(.on):not(:has(i)){font-size:.82rem}
+.lab #nav button:has(i){background:#101519;color:#fff1d5;border:2px solid #57707e}
+.lab #nav button.on:has(i){border-color:var(--lime);color:var(--lime)}
+.lab #nav button:has(i) i{font-size:30px}
+.lab section{max-width:100%}
+.lab .wall .prop{font-size:51px}
+.lab #liftRest{font-size:1.3rem;color:var(--cyan)}
