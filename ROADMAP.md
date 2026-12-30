@@ -211,3 +211,6 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 LIFT #14 (4f200127) and Hyper #35 (a69e16ce) deployed successfully. Lateral raise v1 verified live, including original Workout C, controls, 375 px layout in LIFT and history access in Hyper. Second review compares 79, 95, 80, 96, 97, 89, shared 23/82, 69, 73 and 68. Publish 95 and 80 with original portrait proportions. See LIFT artwork/eight-panel/register.csv for paths and remaining corrections.
 
 Next ten unreviewed guides in editable then guided order are 74, 72, 71, 98, 99, 77, 100, 78, 49, 70. Recheck current data before continuing. Keep the Step-up fourth frame withheld. No account data changes.
+
+### Habitat transit address reliability | 31 December 2026 (review branch)
+Building-first compact query strips apartment/unit identifiers by default, allows unique explicit number-range containment only after exact match, preserves street/suburb and address identity, and retains quota and fail-closed ambiguity. 14 targeted transport/endpoint tests passed. No runtime deployment or private record mutation; next full local checks, release approval and limited live verification, then recheck missing journeys via Habitat existing bounded batch actions.
