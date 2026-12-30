@@ -258,3 +258,18 @@ body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2v
 .lab .mlGuide .mlPlates figure:has(+[hidden]) svg,.lab .mlGuide .mlPlates figure[hidden]+figure svg{aspect-ratio:auto;max-height:min(55vh,440px)}
 .lab .mlGuide .mlCast button[aria-pressed=true]::before{content:'✓ '}
 .lab .mlGuide .mlZoom button[aria-pressed=true]{box-shadow:inset 0 -3px var(--lime)}
+.lab .artModes,.lab .frameButtons{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.lab :is(.artModes,.frameButtons) button,.lab #mlBox :is(.artModes,.frameButtons) button{min-width:44px;min-height:44px;flex:1;padding:8px;background:#162834;color:#ffefcd;border:2px solid #567184;box-shadow:none}
+.lab :is(.artModes,.frameButtons) button[aria-pressed=true],.lab #mlBox :is(.artModes,.frameButtons) button[aria-pressed=true]{background:#ceff3f;color:#102128;border-color:#0b141b;box-shadow:inset 0 -3px #80b40d}
+.lab .artPair,.lab .artGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:auto}
+.lab .artPair{max-width:290px}
+.lab .artFrame{position:relative;display:block;overflow:hidden;aspect-ratio:512/682;background:#110d22;border-radius:10px}
+.lab .artFrame img{position:absolute;top:0;width:400%;height:100%;max-width:none}
+.lab .artGrid figure{min-width:0;margin:0;text-align:center;color:#66eadd;font-weight:900}
+.lab .artGrid figure[hidden]{display:none}
+.lab .artGrid.solo{grid-template-columns:1fr;max-width:min(440px,46vh)}
+.lab .artMap{display:flex;align-items:center;justify-content:center;gap:12px;min-height:162px;color:#fff3d6;background:radial-gradient(ellipse at top left,#1a4248,#0c1922 74%);padding:14px}
+.lab .artLabel{display:block;color:#60efe5;font-size:.82rem;padding:6px}
+@media(min-width:740px){.lab .artGrid:not(.solo){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:359px){.lab .frameButtons{gap:2px}.lab #mlBox .frameButtons button{padding:3px;min-width:40px}}
+.lab .neonModel .mlFrames figure{background:radial-gradient(ellipse at top,#32195d,#0c0920);box-shadow:inset 0 0 0 2px #9558e3;border-radius:12px}.lab .neonModel figcaption{color:#c2ff31}
