@@ -134,3 +134,7 @@ Run node scripts/lift-check.cjs from repository root. Synthetic workspace checks
 - Owner phone reports Account workspace and persistent test task, but desktop and scoped server marker checks disagree. Do not declare sync passed or start cross-device Life Reset mutations until identity, origin and revision match. Previous desktop Life Reset stopwatch and cleanup remain verified.
 
 PR #22 has now been merged and deployed. The synthetic fixture and server-revision diagnostic are available in production; verify live lab activation and device acceptance separately. [Release evidence](docs/HYPER_ACCESSIBILITY_LAB.md#release-evidence).
+
+## 30 December · Habitat search and daily delivery
+
+Scoped membership, personal reviews, master profile and scheduled report support. See [release handover](docs/HABITAT_RELEASE.md) for verification and remaining live checks.

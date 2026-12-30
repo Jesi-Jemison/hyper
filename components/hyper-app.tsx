@@ -1,4 +1,5 @@
 'use client';
+import {MasterAvatar} from './master-avatar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -68,7 +69,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
  const [loadError,setLoadError]=useState('');
  const latestRead=useRef(0);
  const [reviewedRecord,setReviewedRecord]=useState<Record<string,unknown>|undefined>(undefined);
- const [account,setAccount]=useState<{mode:'device'|'account'; configured:boolean; email:string; revision?:number|null}|null>(null);
+ const [account,setAccount]=useState<{mode:'device'|'account'; configured:boolean; email:string; userId?:string; revision?:number|null}|null>(null);
  const workspaceReady=!!account&&!loadError;
  const [accountBusy,setAccountBusy]=useState(false);
  const [projectIcons,setProjectIcons]=useState<Record<string,string>>({});
@@ -608,6 +609,7 @@ export function HyperApp({view, slug}:{view:View;slug?:string}) {
      <button className="button secondary small" type="button" onClick={()=>{setRecoveryToken(null);setAccountForm('forgot');}}>Request another link</button></div>
    </form>:account?.mode==='account'?<>
     <p>Signed in{account.email?` as ${account.email}`:''}. Changes save to your account.</p>
+    {account.userId&&<MasterAvatar key={account.userId} userId={account.userId}/>}
     <div className="actions">
      <button className="button primary small" disabled={accountBusy||saving} onClick={()=>void reviewDeviceWorkspace()}>Review records from this device</button>
      <button className="button secondary small" disabled={accountBusy||saving} onClick={()=>void changeAccount()}>Sign out</button>

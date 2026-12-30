@@ -1,0 +1,7 @@
+# Habitat integration · 30 December 2026
+
+The shared search adapter retains the verified account, scoped workspace, owner-only source queue and revision guards. New actions use per-person revisions. Settings & data now offers a master name and avatar, separately from search overrides. The existing Habitat account and transit branches were compared with the current shared workspace and provider modules. Preserve the newer origin restrictions, quota handling, invitations and Gmail jobs. No unrelated Hyper feature branches are included.
+
+The production scheduler uses a per-day and per-destination claim in Supabase. The Hyper POST route verifies the short-lived job ticket before authenticating as the existing job user. The sender setup is explicitly separate from invitations and read-only intake. It uses the registered Google callback and an independently stored grant. Only the verified owner address and the server-configured rental mailbox are eligible. A sending timeout goes to uncertain and must be reconciled against Sent mail before any manual retry. Failed jobs do not advance the snapshot. Keep lib/habitat-search.mjs in sync with Habitat public/search-model.js.
+
+Local acceptance included the Next build, lint, typecheck, unit suite and registration smoke checks. After deployment check the live job rejects missing authentication, complete Google sender consent under Habitat settings, verify a scheduled delivery and its receipt, and check the next day's delta. No production send should be inferred from a passing local test.

@@ -154,10 +154,10 @@ async function handle(request: NextRequest) {
     if (!access || !user || user.is_anonymous === true) return sessionCookies(json({app:'habitat',mode:'sign-in'},401));
     const respond = (payload:unknown,status=200) => refresh ? sessionCookies(json(payload,status),refresh) : json(payload,status);
     const body = request.method === 'POST' ? await request.json().catch(()=>null) : null;
-    if(body?.operation==='buddy' && body.action==='setup' && body.userId===user.sub){
+    if(body?.operation==='buddy' && ['setup','setup-report'].includes(body.action) && body.userId===user.sub){
       if(process.env.VERCEL_ENV!=='production')return respond({app:'habitat',error:'Use production Habitat.'},403);
       try{
-        const setup=await beginSetup(user,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access));
+        const setup=await beginSetup(user,(path:string,options?:RequestInit)=>requestProvider(config,path,options,access),body.action==='setup-report');
         const result=respond({app:'habitat',url:setup.url});
         result.cookies.set('__Host-buddySetup',setup.cookie,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:600});
         return result;
@@ -321,7 +321,7 @@ async function handle(request: NextRequest) {
     return sessionCookies(json({ ok: true }), await result.json());
   }
 
-  if (!isMoshFeedAction(action) && !['read','write','bullet-complete','bullet-sync','bullet-disconnect','bullet-journal-write','mosh-catalogue','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({ error: 'Unknown workspace action.' }, 400);
+  if (!isMoshFeedAction(action) && !['master-profile','read','write','bullet-complete','bullet-sync','bullet-disconnect','bullet-journal-write','mosh-catalogue','mosh-write','mosh-file-upload','mosh-file-download'].includes(action)) return json({ error: 'Unknown workspace action.' }, 400);
   const { access, refresh } = await sessionFor(config, request);
   const user = access && claims(access);
   if (!access || !user) {
@@ -337,6 +337,12 @@ async function handle(request: NextRequest) {
   if(mosh) return moshWorkspace(body,(path: string,options?: RequestInit)=>requestProvider(config,path,options,access),respond,user.sub,{bullet:fromBullet,providerUrl:config.url});
   if (request.nextUrl.searchParams.has('journal')) {
     return bulletJournal(request,body,(path,options)=>requestProvider(config,path,options,access),respond,user.sub);
+  }
+  if(action==='master-profile'){
+    if(body.userId!==user.sub || user.is_anonymous===true || request.nextUrl.search) return respond({error:'Reopen your account.'},403);
+    const res=await requestProvider(config,'/rest/v1/rpc/hyper_master_profile',{method:'POST',body:JSON.stringify({changes:body.changes??null})},access);
+    if(!res.ok)return respond({error:'Could not access profile.'},400);
+    return respond(await res.json());
   }
   const table = '/rest/v1/hyper_workspaces';
   const ownerFilter = `user_id=eq.${user.sub}`;
