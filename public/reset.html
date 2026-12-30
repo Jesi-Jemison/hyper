@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1000px;padding:16px;background:#101217;color:#f5f6fc;font:16px/1.5 system-ui;color-scheme:dark}header,nav,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:6px 0}h1{letter-spacing:-2px;font-size:36px}h2,summary{font-size:19px;font-weight:700}small,label{color:#c1c7d5}b,a{color:#68efd9}strong{color:#c0fa76;font-size:26px}button,input,select,textarea,a{font:inherit;padding:9px;border:1px solid #414754;background:#262a35;color:inherit;border-radius:11px;max-width:100%;min-height:44px}input,select,textarea{width:100%;background:#141721}input[type=date]{width:auto}button,summary,a{cursor:pointer}button:hover,a:hover{border-color:#68efd9}button.on{color:#141721;background:#bcfa72;font-weight:bold}nav{margin:14px 0}section,details{background:#1b1e27;padding:15px;border:1px solid #323745;border-radius:18px;margin:10px 0;overflow-wrap:anywhere}details details{padding:9px}summary{color:#cdbbff}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 14px;align-items:start}main>*{min-width:0}.row{margin:7px 0}.row>span,.row>label{flex:1;min-width:80px}.task{flex:1;text-align:left}.num{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}#msg{color:#ffd58a}pre{white-space:pre-wrap;word-break:break-word}dialog{max-width:min(94vw,520px);border:1px solid #535763;border-radius:18px;background:#191d28}dialog::backdrop{background:#000a}textarea{min-height:105px}progress{accent-color:#bcfa72;width:100%}a{display:inline-block;color:#68efd9}footer{margin:20px 0}
 body[aria-busy=true] #msg{position:fixed;top:12px;right:12px;background:#181c24;padding:12px;border:1px solid;border-radius:12px;z-index:10}body[aria-busy=true] main{opacity:.65}
-.liftGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));gap:12px;margin:12px 0}.skill{background:#202431;padding:14px;border-radius:14px;overflow-wrap:anywhere}.skill progress{display:block;width:100%;accent-color:#bafa70;margin:10px 0}.skill small{display:block}.skill b{color:#bafa70}input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}summary{padding:10px 0}section{overflow-wrap:anywhere}</style><link rel="stylesheet" href="garage.css">
+.liftGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));gap:12px;margin:12px 0}.skill{background:#202431;padding:14px;border-radius:14px;overflow-wrap:anywhere}.skill progress{display:block;width:100%;accent-color:#bafa70;margin:10px 0}.skill small{display:block}.skill b{color:#bafa70}input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}summary{padding:10px 0}section{overflow-wrap:anywhere}.mlTile{position:relative}.mlCardPlay{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:18px}.mlCardPlay:focus-visible{outline:3px solid #fff;outline-offset:2px}</style><link rel="stylesheet" href="garage.css">
 <header><div><b>HYPER / DAILY</b><h1>Life Reset</h1></div><input aria-label="Selected date" id=date type=date></header>
 <div id=msg role=status>Opening…</div><button id=reloadRecords hidden onclick="location.reload()">Reload records</button><nav id=nav></nav><div id=timer></div><main id=main></main>
 <footer><a target="_top" href="https://lift.jesicat.online">Lift studio</a> <a target="_top" href="https://hyper.jesicat.online/settings">Hyper account</a> <a href="https://feed.jesicat.online">Feed kitchen</a> <button onclick="backup()">Export JSON</button><details><summary>Restore or set up</summary>Import a trusted Life Reset JSON file. Export first. Browser copies are unencrypted and visible to anyone using this browser profile.<input type=file accept=".json" onchange="restore(this)"></details></footer>
@@ -1127,12 +1127,12 @@ function guideError(img,id,eight){
 function frameSet(g){
  const count=guideFor(g)?8:g[0]==='Step-up'?3:4
  const nums=Array.from({length:count},(_,i)=>i)
- return '<div class="frameSet lab" style="padding:0;min-width:0"><button type="button" style="min-height:44px" onclick="playGuide(this)">Play movement</button><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" style="min-width:44px;min-height:44px" aria-label="'+(j?'Frame '+j+' of '+count:'All frames')+'" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
+ return '<div class="frameSet lab" style="padding:0;min-width:0"><button type="button" style="min-height:44px;min-width:44px" aria-label="Play movement" title="Play movement" onclick="playGuide(this)">▶</button><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" style="min-width:44px;min-height:44px" aria-label="'+(j?'Frame '+j+' of '+count:'All frames')+'" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
 }
 let playing, playbackTimer
 function stopGuide(){
  clearInterval(playbackTimer)
- if(playing)playing.textContent='Play movement'
+ if(playing){playing.textContent='▶';playing.setAttribute('aria-label','Play movement');playing.title='Play movement';if(playing.dataset.card){const pair=playing.parentElement?.querySelector('.artPair');if(pair)pair.innerHTML=pair.dataset.original||pair.innerHTML}}
  playing=null
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGuide()})
@@ -1149,7 +1149,7 @@ function playGuide(b){
  stopGuide()
  if(same)return
  playing=b
- b.textContent='Pause movement'
+ b.textContent='❚❚';b.setAttribute('aria-label','Pause movement');b.title='Pause movement'
  const root=b.closest('.frameSet'),frames=[...root.querySelectorAll('.frameButtons button')].slice(1)
  let i=Math.max(0,Number(root.dataset.frame||0)-1)
  const tick=()=>{
@@ -1158,7 +1158,25 @@ function playGuide(b){
   i=(i+1)%frames.length
  }
  tick()
- if(playing)playbackTimer=setInterval(tick,matchMedia('(prefers-reduced-motion: reduce)').matches?1800:850)
+ if(playing)playbackTimer=setInterval(tick,matchMedia('(prefers-reduced-motion: reduce)').matches?1800:600)
+}
+function playCard(b,id){
+ const same=playing===b
+ stopGuide()
+ if(same)return
+ const g=liftBook[id],pair=b.parentElement.querySelector('.artPair')
+ if(!pair)return
+ pair.dataset.original=pair.innerHTML
+ playing=b;b.textContent='❚❚';b.setAttribute('aria-label','Pause movement');b.title='Pause movement'
+ const count=guideFor(g)?8:g[0]==='Step-up'?3:4
+ let i=0
+ const tick=()=>{
+  if(!b.isConnected||!b.getClientRects().length||document.hidden)return stopGuide()
+  pair.innerHTML=artFrame(g,i)
+  i=(i+1)%count
+ }
+ tick()
+ if(playing)playbackTimer=setInterval(tick,matchMedia('(prefers-reduced-motion: reduce)').matches?1800:600)
 }
 function artCard(g){
  if(mlNeon[g[0]])return '<span class="artPair">'+artFrame(g,0)+artFrame(g,guideFor(g)?(guideFor(g).ratio?5:4):2)+'</span><span class="artLabel">Movement guide</span>'
@@ -1205,13 +1223,14 @@ function mlResults(){
  for(const x of list){
  const {g,i}=x,added=mlCart.some(a=>a.name===g[0])
  if(!last||group&&last[group]!==x[group])html+=(last?'</div>':'')+(group?'<h3>'+x[group]+'</h3>':'')+'<div class="mlGrid">'
- html+='<article class="mlTile"><button class="mlPhoto" aria-label="View guide for '+g[0]+'" onclick="mlShow('+i+')">'+labFrames(g)+'</button><div class="mlInfo"><small>'+g[3]+' · '+x.type+'</small><h4>'+g[0]+'</h4><p>'+(x.kit===g[5]?x.kit:x.kit+' · '+g[5])+'</p></div><div class="mlBtns"><button onclick="mlShow('+i+')" aria-label="How to do '+g[0]+'">Guide</button><button aria-label="'+(added?'Review ':'Add ')+g[0]+' in routine" onclick="mlAdd('+i+')" class="'+(added?'':'on')+'">'+(added?'✓ Added':'+ Routine')+'</button></div></article>'
+ html+='<article class="mlTile"><button class="mlPhoto" aria-label="View guide for '+g[0]+'" onclick="mlShow('+i+')">'+labFrames(g)+'</button>'+(mlNeon[g[0]]?'<button type="button" data-card="true" class="mlCardPlay" aria-label="Play movement" title="Play movement" onclick="playCard(this,'+i+')">▶</button>':'')+'<div class="mlInfo"><small>'+g[3]+' · '+x.type+'</small><h4>'+g[0]+'</h4><p>'+(x.kit===g[5]?x.kit:x.kit+' · '+g[5])+'</p></div><div class="mlBtns"><button onclick="mlShow('+i+')" aria-label="How to do '+g[0]+'">Guide</button><button aria-label="'+(added?'Review ':'Add ')+g[0]+' in routine" onclick="mlAdd('+i+')" class="'+(added?'':'on')+'">'+(added?'✓ Added':'+ Routine')+'</button></div></article>'
  last=x
  }
  return html+'</div>'
 }
-function mlRefresh(){document.getElementById('mlResults').innerHTML=mlResults()}
+function mlRefresh(){stopGuide();document.getElementById('mlResults').innerHTML=mlResults()}
 function mlShow(i){
+ stopGuide()
  const {g,type,kit}=mlMoves[i],modal=document.getElementById('mlModal')
  modal.innerHTML='<div class="mlTools"><small>'+type+' / '+kit+'</small><button onclick="this.closest(\'dialog\').close()">Close</button></div><h2 id="mlTitle">'+g[0]+'</h2><p>'+g[2]+' · '+g[5]+'</p>'+formCard(g)+'<button class="on" onclick="this.closest(\'dialog\').close();mlAdd('+i+')">'+(mlCart.some(x=>x.name===g[0])?'Review routine':'+ Add to routine')+'</button>'
  modal.showModal();modal.scrollTop=0
