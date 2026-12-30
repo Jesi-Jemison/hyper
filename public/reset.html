@@ -17,7 +17,7 @@ const anchors={back:[536,310],'glutes':[503,396],'hamstrings':[578,455],quads:[1
 function targets(g){return g?[g[3],g[4]].flatMap((v,j)=>v.toLowerCase().split(/, */).map(m=>[m,!!j])):[]}
 function scan(points){
  const selected=data.config.gymProfile
- return '<div class="scan skin'+faces.indexOf(selected?.face||faces[0])+'" style="--frame:'+(suits[selected?.suit]||suits.Lime)+'">'+points.map(([m,s,n,sel],i)=>{if(n===0)return ''
+ return '<div data-selected class="scan skin'+faces.indexOf(selected?.face||faces[0])+'" style="--frame:'+(suits[selected?.suit]||suits.Lime)+'">'+points.map(([m,s,n,sel],i)=>{if(n===0)return ''
  let a=anchors[m]||[536,308],d=Math.min(34,9*Math.sqrt(n||1))
  return '<button type=button data-point="'+i+'" aria-label="'+m+' '+(s?'supporting':'primary')+'" style="left:'+a[0]/7.1+'%;top:'+a[1]/7.87+'%"><i class="'+(s?'support ':'')+(sel?'chosen':'')+'" style="width:'+d+'px;height:'+d+'px"></i></button>'
  }).join('')+'</div>'
@@ -390,7 +390,7 @@ function liftSuggest(x,h){
 }
 // Lift 5–7. Only comparable sessions inform suggestions. Tests are separate from work sets.
 function liftCoach(x,k,logs,setup,step){
- const recent=logs.filter(a=>a.date<day&&a.kind==='Set '+k&&a.exercise===x.name&&(a.setup||'')===setup)
+ const recent=logs.filter(a=>!a.plannedExercise&&a.date<day&&a.kind==='Set '+k&&a.exercise===x.name&&(a.setup||'')===setup)
  .sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
  const last=recent[0],sets=recent.filter(a=>a.date===last?.date)
  const base=recent.slice().reverse().find(a=>!a.modified&&Number.isFinite(a.kg)&&a.reps>=x.lo&&a.rir>=2&&!a.note)
@@ -522,11 +522,11 @@ function guidedLift(){
  const x=swap?{...slot,name:swap[0],start:swap[5]+' · Choose a comfortable starting load'}:slot
  const {setup,step}=liftSetup(x),weighted=k<'D'&&x.block!=='Warm'
  const hist=logs.filter(i=>i.exercise===x.name&&i.date<=day&&i.kind==='Set '+k&&(i.setup||'')===setup&&!i.modified).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
- const prev=hist.filter(i=>i.date<day),last=prev[0],coach=liftCoach(x,k,logs,setup,step)
+ const prev=hist.filter(i=>i.date<day),last=prev[0],coach=swap?{tip:'Replacement set. Check the equipment and choose your own load.'}:liftCoach(liftPlans[k].find(a=>a.name===x.name)||x,k,logs,setup,step)
  const suggestion=last?.setup?' · '+last.setup:''
  const select=a=>{if(!t){replacement=null;liftPick=a.name;render()}}
  const target=a=>a.lo+(a.hi>a.lo?'–'+a.hi:'')+(a.timed?' s':' reps')
- const nav=t?'':row(Object.keys(liftPlans).map(j=>btn(missionName(j)+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){replacement=null;liftChoice=j;liftPick='';render()}},j===k)).join(''))
+ const nav=t?'':fold('Mission Control · change workout',row(Object.keys(liftPlans).map(j=>btn(missionName(j)+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){replacement=null;liftChoice=j;liftPick='';render()}},j===k)).join('')))
  const stamp='Lift '+k+' · '+day
  const share=account?.data.user_preferences.some(p=>p.bullet_connection===true&&p.bullet_quick===true)
  const shared=account?.data.checklist?.find(i=>i.list==='quick'&&i.title===stamp)
@@ -537,7 +537,7 @@ function guidedLift(){
  else next.checklist.push({id:crypto.randomUUID(),list:'quick',title:stamp,done:true})
  })
  const rest='<div class=breakPanel><h3>'+prop(6)+'Existential Break</h3>'+row([60,90,120].map(n=>btn(n+'s rest',()=>{liftRest=Date.now()+n*1000;sessionStorage.setItem('lift.rest',liftRest)})).join('')+'<strong id=liftRest></strong>'+btn('+30s',()=>{liftRest=liftRest<0?liftRest-30000:Math.max(Date.now(),liftRest)+30000;sessionStorage.setItem('lift.rest',liftRest)})+btn('Pause / resume',()=>{if(liftRest<0)liftRest=Date.now()-liftRest;else if(liftRest>Date.now())liftRest=Date.now()-liftRest;sessionStorage.setItem('lift.rest',liftRest)})+btn('Skip rest',()=>{liftRest=0;sessionStorage.removeItem('lift.rest')}))+'</div>'
- const field=(id,label,val,step=1)=>'<label>'+label+'<br><input style="width:88px" type=number min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></label>'
+ const field=(id,label,val,step=1)=>'<label>'+label+'<br><input aria-label="'+esc(label)+'" style="width:88px" type=number min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></label>'
  const save=()=>{
  const input=$('liftReps'),reps=+input.value,kg=$('liftWeight')?.value?Number($('liftWeight').value):undefined,rir=$('liftRir')?.value,note=$('liftNote').value.trim()
  if(x.assist&&!$('liftWeight').value){$('msg').textContent='Enter assistance in kg. Use 0 for unassisted.';return}
@@ -552,7 +552,7 @@ function guidedLift(){
  const test=t?row('<strong id=liftTime></strong>'+btn(t.start?'Stop test':'Resume test',()=>change(()=>{if(t.start){t.ms+=Math.max(0,Date.now()-t.start);t.start=0}else t.start=Date.now()}))+btn('Discard test',()=>change(()=>delete data.holdTest))):x.timed?btn('Start test',()=>change(()=>{data.holdTest={day,k,name:x.name,start:Date.now(),ms:0}})):''
  const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input aria-label="Set notes" id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+'<label><input type=checkbox id=liftModified> Modified or substituted</label> '+btn('Log set',save,true)
  const act=items.filter(i=>i.kind==='Set '+k)
- return card(missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),nav+(k<'D'?row(btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short)):'')+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
+ return card(missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),nav+(k<'D'?row(btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short)):'')+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small><br>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
  garageTools(k,x,step)+swapControl(k,slot,x)+'<h3>'+esc(x.block+' · '+x.name)+'</h3>'+exerciseHelp(x,logs,setup)+'<p>'+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
  (queue.length?'':'<p>All planned sets logged.</p>')+
  (act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):'')+
@@ -1070,7 +1070,8 @@ function logPlan(){
 function render(){
  let opened=[...document.querySelectorAll('details[open] summary')].map(x=>x.textContent)
  actions=[];$('date').value=day
- $('nav').innerHTML=['Today','This Week','Review',([3,5,6].includes(view)?'Train':'Lift'),'Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i)).join('')
+ const navButtons=['Today','This Week','Review',([3,5,6].includes(view)?'Train':'Lift'),'Feed','Adventure','Data Mage'].map((n,i)=>btn(n,()=>{view=i;if(!i){day=today();void loadAgenda()}render();if(i===4||i===1)void fetchKitchen()},view===i))
+ $('nav').innerHTML=[3,5,6].includes(view)?[3,5,6].map(i=>navButtons[i]).join('')+fold('Hyper tools',[0,1,2,4].map(i=>navButtons[i]).join('')):navButtons.join('')
  $('timer').innerHTML=timers();clock()
  let c=data.config,exercise=['','', '', 'Yin yoga,Cardio 20 min','','','Archery,Cardio 20 min'][index(day)],s=strength(day)
  $('main').innerHTML=view===5?card('Adventure', data.config.gymGame==='Off'?'<p>Gamification is off. Training history is unchanged.</p>':'<strong>'+Object.keys(data.xp||{}).length*5+' XP</strong><p>Routine, meal, assessment and recovery credits. One award per category per day.</p>')+performance():view===6?liftAnalytics()+liftGoals()+performance()+trends(names.map((_,i)=>shift(monday(day),i)))+records(allLogs()):view===3?guidedLift()+movementPanel()+card("Progress & recovery",liftRecovery(allLogs())+liftSkills(allLogs()))+records(get(day).items)+fold('Custom workouts and weekly schedule',train()):view===4?food():view?week(view===2):
@@ -1184,13 +1185,14 @@ function garageRender(){
  const input=$(id);if(!input)continue
  const wrap=document.createElement('span');wrap.className='dial';input.before(wrap);wrap.append(input)
  for(let n of [-1,1]){
- let b=document.createElement('button');b.type='button';b.textContent=n<0?'−':'+';b.ariaLabel=(n<0?'Decrease ':'Increase ')+({liftWeight:'load in kilograms',liftRir:'reps left',liftReps:input.closest('label')?.textContent.trim()||'result'})[id]
+ let b=document.createElement('button');b.type='button';b.textContent=n<0?'−':'+';b.ariaLabel=(n<0?'Decrease ':'Increase ')+({liftWeight:'load in kilograms',liftRir:'reps left',liftReps:input.getAttribute('aria-label')||'result'})[id]
  b.onclick=e=>{e.preventDefault();const amount=id==='liftWeight'?(currentStep||1):1;input.value=Math.max(0,+(+input.value+n*amount).toFixed(3))}
  if(n<0)wrap.prepend(b);else wrap.append(b)
  }}
  }
+ document.querySelectorAll('button.skin').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on'))))
  if(['#radar','#recharge'].includes(deepLink)){let target=document.querySelector(deepLink+' details');if(target){target.open=true;target.scrollIntoView();deepLink=''}}
- document.querySelectorAll('#nav button').forEach((b,i)=>{if([3,5,6].includes(i))b.insertAdjacentHTML('afterbegin',prop(({3:1,5:5,6:4})[i]))})
+ document.querySelectorAll('#nav button').forEach((b,i)=>{if(i<3)b.insertAdjacentHTML('afterbegin',prop([1,5,4][i]))})
  top.querySelectorAll('section>h2').forEach(h=>h.insertAdjacentHTML('afterbegin',prop(/Log|Field Notes/.test(h.textContent)?10:/Adventure|dimension/.test(h.textContent)?5:/recovery/.test(h.textContent)?7:/Lift|Dimension|Strength|Gains|Takeover|Express/.test(h.textContent)?1:4)))
 }
 

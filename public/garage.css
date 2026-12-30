@@ -114,3 +114,24 @@ body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2v
 .lab input:disabled,.lab button:disabled{opacity:.72;cursor:wait}
 @media(max-width:440px){.lab .dial input{width:70px!important}.lab .row>label:has(.dial){flex:1 0 100%}.lab .dial{padding:3px}.lab #nav button{min-width:75px}.lab .skin{min-width:68px}.lab .hero{font-size:clamp(32px,9vw,42px)}}
 @media(prefers-reduced-motion:reduce){.lab :is(button,.tile,.action){transition:none}}
+.lab button.skin.on,.lab button.skin:hover{background:#15282b;border-color:var(--lime);color:var(--lime)}
+.lab #nav{align-items:center;margin:10px 0}
+.lab #nav details{padding:0 8px;margin:0;flex:1}
+.lab #nav details summary{font-size:.96rem}
+.lab #nav details[open]{flex-basis:100%}
+.lab #nav button:has(i){font-size:1rem}
+.lab #timer>details:not([open]){margin:4px 0;padding:0 10px}
+.lab #timer>details:not([open]) summary{font-size:.95rem}
+.lab #main:has(#recharge){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.lab #main:has(#recharge)>:not(#radar,#recharge){grid-column:1/-1}
+.lab #main :is(#radar,#recharge):has(details:not([open])){grid-column:auto!important}
+.lab #main:not(:has(#recharge)) #radar{grid-column:1/-1!important}
+.lab #main :is(#radar,#recharge) summary{font-size:clamp(.93rem,2vw,1.25rem)}
+.lab #main :is(#radar,#recharge) summary i{font-size:clamp(22px,4vw,42px)}
+.lab #main .readiness{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:10px}
+.lab .scan.skin1,.lab .scan.skin2{background-color:#101417}
+.lab #msg{font-size:.91rem;overflow-wrap:anywhere}
+.lab input[type=checkbox]{box-shadow:none}
+.lab .scan[data-selected]{border-bottom:3px solid var(--frame)}
+@media(min-width:800px){.lab .breakPanel{display:flex;gap:16px;align-items:center}.lab .breakPanel h3{min-width:190px}.lab .breakPanel .row{flex:1}}
+@media(max-width:560px){.lab header{margin-bottom:14px;padding:8px}.lab header h1{font-size:28px;margin:4px 0}.lab #nav{gap:6px}.lab #nav button:has(i){font-size:.87rem;padding:5px}.lab #nav button:has(i) .prop{display:block;margin:0 auto}.lab #nav details{flex-basis:100%}.lab #nav details summary,.lab #timer summary{padding:8px 0}.lab #main #recharge details,.lab #main #radar details{padding:4px 7px}}

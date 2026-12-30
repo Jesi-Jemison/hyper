@@ -22,6 +22,25 @@ run('run('+m[1]+')');await new Promise(r=>setImmediate(r))
 return {run,click,elements}
 }
 ;(async()=>{
+const work=await boot('extra')
+await work.click('Glute Dimension · Mon')
+await work.click('Short session · one set each')
+assert.match(work.elements.main.innerHTML,/9 planned sets left/)
+work.run("$('liftReps').value='15'")
+await work.click('Log set')
+const original=work.run('allLogs()[0].id')
+work.run("edit=(title,fields,save)=>save(['12','','2','corrected'])")
+await work.click('Edit set')
+assert.equal(work.run('allLogs()[0].id'),original)
+assert.equal(work.run('allLogs()[0].reps'),12)
+assert.equal(work.run('allLogs()[0].rir'),2)
+assert.equal(work.run("temperatures({readings:[[1,80],[2,75],[3,82]]})"),'Start 80 °C · Latest 82 °C · Range 75 to 82 °C')
+assert.match(work.run("historyChart([{kg:12,reps:5,date:day},{kg:10,reps:5,date:day}])"),/10 → 12/)
+work.run('view=5;render()');work.elements.main.innerHTML+=work.run('gymAvatar()')
+work.run("edit=(title,fields,save)=>save(['Face off','Plasma','Off'])")
+await work.click('Customise avatar')
+assert.match(work.elements.main.innerHTML,/Gamification is off/)
+assert.match((await boot('extra')).run('scan([])'),/skin2/)
 const pilot=await boot('pilot')
 await pilot.run(`change(()=>{
  data.config.gymProfile={face:'Rick skin',suit:'Ice'}
