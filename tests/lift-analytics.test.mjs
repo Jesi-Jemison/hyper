@@ -33,7 +33,8 @@ test('volume separates equipment and excludes missing, timed and assisted data',
  const values=run(`Array.from(liftVolume([
  {exercise:'Press',setup:'Machine A',kg:20,reps:10},{exercise:'Press',setup:'Machine A',kg:'',reps:5},
  {exercise:'Press',setup:'Machine B',kg:30,reps:8},{exercise:'Assisted pull-up',kg:20,reps:8},
- {exercise:'Pull-up',assist:true,kg:10,reps:6},{exercise:'Plank',seconds:30}
+ {exercise:'Pull-up',assist:true,kg:10,reps:6},{exercise:'Plank',seconds:30},
+ {exercise:'Weighted hold',seconds:30,kg:10,reps:1}
  ]))`);
  assert.deepEqual(plain(values),[[JSON.stringify(['Press','Machine A']),200],[JSON.stringify(['Press','Machine B']),240]]);
 });
