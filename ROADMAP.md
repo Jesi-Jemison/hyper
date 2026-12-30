@@ -151,3 +151,6 @@ Local Chromium 390 and 1440 device-mode smoke checks covered search, modes, logg
 ### Rick’s Gym release candidate | 30 December 2026
 
 Scanner skins, skill stages, regular gym swaps, short sessions, corrections, comparable trends and recovery settings implemented. See [acceptance and remaining verification](docs/LIFT_GARAGE_HANDOVER.md).
+
+
+**Released 30 December 2026** via LIFT #3 and Hyper #25. Both production hosts and reload-based two-tab create, edit and deletion passed. [Verification, SHAs, deployments and outstanding acceptance](docs/LIFT_GARAGE_HANDOVER.md#production-verification--30-december-2026-sydney).
