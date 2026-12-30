@@ -278,12 +278,14 @@ function labPlate(g,key,label){
  if([12,18,23,36].includes(i))pose.splice(2,2,[63,pose[0][1]+8],[80,46])
  if(i===9)pose.push(...(key==='stand'?[[44,76],[44,94]]:[]),[33,36],[21,43])
  if([0,17,27,30,33].includes(i))pose.splice(0,1,[20,86])
+ if(i===1)pose[0]=[20,55]
+ if(i===10)pose.splice(4,2,[56,pose[1][1]+11],[56,pose[1][1]+22],[44,pose[1][1]+11],[44,pose[1][1]+22])
  if(i===24&&key==='high')pose.splice(0,1,[25,56])
  if(i===24&&key==='low')pose.splice(3,1,[25,94])
  if(i===29||i===34)pose.splice(2,2,[25,94],[42,94])
  if(i===20||i===38)pose[3][1]=Math.max(5,pose[3][1])
- if(i===1)pose.splice(0,1,[20,55])
- if(i===19)pose.push(...(key==='kick'?[[51,76],[50,94]]:[]))
+ 
+ if(i===19&&key==='kick')pose.splice(4,2,[44,76],[40,94],[51,76],[50,94])
  if([22,37].includes(i)&&key==='stand')pose[3]=[56,59]
  if(i===42&&key==='row')pose.splice(2,2,[54,34],[72,33])
  const [n,h,e,w,k,a,j=k,b=a,u=e,v=w]=pose
@@ -325,8 +327,14 @@ function labPlate(g,key,label){
  }
  const dx=h[0]-n[0],dy=h[1]-n[1],rot=-Math.atan2(dx,dy)*180/Math.PI
  const side=front?(e[0]<n[0]?-6:6):0
- const neck=[n[0]-dx*.22,n[1]-dy*.22]
+ const neck=[n[0]-dx*.22,[0,17,27,30,33].includes(i)?87:n[1]-dy*.22]
  const head='<g transform="translate('+neck+') rotate('+rot+')"><path d="M-5 -3 Q-5 -9 0 -9 Q6 -9 5 -2 L4 2 Q0 6 -4 2Z" fill="'+skin+'" stroke="'+ink+'"/><path d="M-5 0 Q-7 -9 -2 -9 L5 -11 L6 -6 L-2 -5 L-4 0Z" fill="#25364b" stroke="'+ink+'"/>'+bar([[-4,-4],[5,-4]],1.4,lime)+dot([facing*2,-1],.53,ink)+(front?dot([-2,-1],.53,ink):'')+'</g>'
+ if([3,6].includes(i)){
+ const pad=i===3?1:-1
+ kit+=bar([[50,69],[k[0]+pad*6,69]],2)+bar([[50,69],[j[0]-pad*6,69]],2)
+ gear+=bar([[k[0]+pad*6,64],[k[0]+pad*6,73]],3,'#ff82b6')+bar([[j[0]-pad*6,64],[j[0]-pad*6,73]],3,'#ff82b6')
+ }
+ if(i===1)gear+=bar([[h[0]-3,h[1]-5],[h[0]+4,h[1]+4]],3,'#ff82b6')
  const legs=leg([h[0]+(front?3:0),h[1]],k,a,true,1)
  const farK=front&&j===k&&key!=='out'?[43,k[1]]:j,farA=front&&b===a&&key!=='out'?[43,a[1]]:b
  const farW=front&&w===v?[100-w[0]-5,w[1]]:v,farE=front&&e===u?[100-e[0]-6,e[1]]:u
@@ -449,7 +457,7 @@ async function mlSave(){
 }
 function mlManage(index,task){
  const r=mlRoutines()[index]
- if(task==='run'){mlRunning=r.id;mlSaved();return}
+ if(task==='run'){mlRunning=r.id;mlSaved();$('mlSession').scrollIntoView({block:'start'});return}
  if(task==='delete'){
  if(!confirm('Delete this saved routine? Logged sets will stay in Field Notes.'))return
  return change(()=>{data.config.mlRoutines=mlRoutines().filter(x=>x.id!==r.id)},null)
@@ -464,10 +472,16 @@ function mlSaved(){
  const button=(j,key,title)=>'<button onclick="mlManage('+j+',\''+key+'\')">'+title+'</button>'
  const r=list.find(z=>z.id===mlRunning)
  el.innerHTML='<h3>My routines · '+list.length+'</h3>'+list.map((a,j)=>'<div class="mlSlot"><b>'+esc(a.name)+' · '+a.items.length+' exercises</b><div class="mlBtns">'+button(j,'run','Train')+button(j,'edit','Edit')+button(j,'copy','Copy')+button(j,'delete','Delete')+'</div></div>').join('')+
- (r?'<div class="mlSession"><div class="mlTools"><h3>'+esc(r.name)+' · '+esc(day)+'</h3><button onclick="mlRunning=\'\';mlSaved()">Close</button></div>'+r.items.map((a,j)=>{
+ (r?'<div class="mlSession" id="mlSession"><div class="mlTools"><h3>'+esc(r.name)+' · '+esc(day)+'</h3><button onclick="mlRunning=\'\';mlSaved()">Close</button></div><div class="mlTools"><strong id="mlClock"></strong><button onclick="mlRest(0)">Clear rest</button></div>'+r.items.map((a,j)=>{
  const x=mlMoves.find(z=>z.g[0]===a.name),sets=get(day).items.filter(y=>y.routineId===r.id&&y.exercise===a.name&&y.kind==='Set Custom')
- return '<div class="mlSlot"><b>'+a.name+'</b><p>'+sets.length+' / '+a.sets+' sets · '+a.target+(x.timed?' s':' reps')+(a.kg===''?'':' · '+a.kg+(x.i===10?' kg assist':' kg'))+' · '+a.rest+' s rest</p><div class="mlBtns"><button onclick="mlShow('+x.i+')">Guide</button><button class="on" onclick="mlLog('+j+')">'+(sets.length>=a.sets?'Log extra set':'Log set')+'</button></div></div>'
+ return '<div class="mlSlot mlWorkout">'+labFrames(x.g)+'<div><b>'+a.name+'</b><progress aria-label="'+a.name+' sets" value="'+Math.min(a.sets,sets.length)+'" max="'+a.sets+'"></progress><p>'+sets.length+' / '+a.sets+' sets · '+a.target+(x.timed?' s':' reps')+(a.kg===''?'':' · '+a.kg+(x.i===10?' kg assist':' kg'))+' · '+a.rest+' s rest</p><div class="mlBtns"><button onclick="mlShow('+x.i+')">Guide</button>'+(a.rest?'<button onclick="mlRest('+a.rest+')">Rest '+a.rest+'s</button>':'')+'<button class="on" onclick="mlLog('+j+')">'+(sets.length>=a.sets?'Log extra set':'Log set')+'</button></div>'+(sets.length?'<small>Last · '+esc(a.target&&x.timed?sets.at(-1).seconds+' s':sets.at(-1).name)+'</small>':'')+'</div></div>'
  }).join('')+'<small>Daily totals use the selected date. Edit or undo sets in Field Notes.</small></div>':'')
+}
+function mlRest(seconds){
+ liftRest=seconds?Date.now()+1000*seconds:0
+ if(seconds)sessionStorage.setItem('lift.rest',liftRest)
+ else sessionStorage.removeItem('lift.rest')
+ liftClock()
 }
 function mlLog(j){
  if(busy||reloadRequired)return
@@ -554,6 +568,7 @@ E:`Warm|Clamshell · each|1|12
 })]))
 let liftChoice='',liftDay='',liftPick='',liftRest=0
 function liftClock(){
+ if($('mlClock'))$('mlClock').textContent=liftRest<0?Math.ceil(-liftRest/1000)+' s paused':liftRest>Date.now()?Math.ceil((liftRest-Date.now())/1000)+' s remaining':liftRest?'Rest finished':'Rest timer'
  const el=$('liftTime'),t=data?.holdTest
  if(el&&t)el.textContent=Math.max(0,Math.floor(((t.start?Date.now()-t.start:0)+t.ms)/1000))+' s'
  if($('liftRest'))$('liftRest').textContent=liftRest<0?Math.ceil(-liftRest/1000)+' s paused':liftRest?Math.max(0,Math.ceil((liftRest-Date.now())/1000))+' s remaining':''
