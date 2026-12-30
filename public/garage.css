@@ -57,3 +57,7 @@ body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2v
 .lab section{max-width:100%}
 .lab .wall .prop{font-size:51px}
 .lab #liftRest{font-size:1.3rem;color:var(--cyan)}
+.lab .readiness{grid-column:1/-1}
+.lab .skill:before{content:"";display:inline-block;width:42px;height:30px;background:url(props.webp) 29.3% 74%/512% 522%;vertical-align:middle;margin-right:8px}
+.lab #liftRest:not(:empty){background:#102829;border:3px solid #65dfda;border-radius:14px;padding:8px}
+.lab .dial input{background:#fff1ce;border:3px solid black;box-shadow:inset 0 4px #d6c7a9}
