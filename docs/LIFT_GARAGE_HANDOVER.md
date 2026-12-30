@@ -81,3 +81,12 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 - Against LIFT #6's draft data, all 43 original records match current LIFT and Hyper exactly and the two current 100-record catalogues match. Of the 57 proposed names, 56 match exactly; draft `Sissy squat` appears as `Supported sissy squat` in both current catalogues. Retain catalogue order and review technique, artwork and that rename before closing the draft.
 - Connected-browser check on the public leg-curl guide: selecting Start and Finish displayed one position; at 320, 390, 768, 1024 and 1440 CSS pixels the Finish view had no measured page or modal horizontal overflow. This single-guide smoke test does not establish overall responsive, accessibility, saved-workout or exercise-technique acceptance. The local automated Chromium binary was not available.
 - Six recovered goal tests plus 15 existing focused tests passed, as did `node scripts/lift-check.cjs` (100 guides / 37 programmed movements). Original concept artwork links from LIFT #6 were not visible to the connected Library account; do not treat those drafts as recovered or approved. No user workout data was modified.
+
+
+## Train routine controls · 30 December 2026
+
+- Merged in PR #34 at dca7b578a168e3175f496d0cfeaa4a6436615bdb. Booked A–E sessions appear first in Train, with alternate guided workout cards and saved custom routines. Train offers the custom routine builder directly.
+- Guided and custom routines show completed exercises against planned exercises. Available eight-frame guides play in sequence with Play and Pause controls. Post-save rest can be set for an exercise or applied across that routine for the current date. The timer remains visible during custom training.
+- The change uses Hyper’s existing reset.html, account revision checked persistence, exercise guide map and workout log. No schema or deployment secrets changed.
+- Local node --check passed. jsdom interaction smoke checks covered routine cards, frame playback, saved-set progress, custom routine selection and creation, and per-exercise and all-session rest. Chrome visual testing was unavailable in this runtime. GitHub Actions and Vercel are the release checks.
+- Verify the default Garage and /?mode=train on phone, tablet and desktop. Confirm the booked suggestion, switching routines, new routine builder, exercise and set progress, frames, per-exercise rest, Apply to all this session, timer during routine, reload persistence and set history. Fix failures before calling acceptance complete.
