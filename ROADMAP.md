@@ -181,3 +181,12 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 ## Neon batch 21–30 | 30 December 2026
 
 30 supplied Neon sheets now mapped. The next missing sheet is 31. Retain the 100 catalogue positions. Cable Rope Face Pull maps to Face pull. The cable lateral raise depicts the near hand and the face pull depicts a high pulley. The previous Step-up frame 4 hold remains. Test all 30 files and verify frames 1–4 in the new ten guides on both sites. No private data changes.
+
+
+## LIFT continuation | 30 December 2026
+
+- Exclude timed records from external-load volume even if a record also contains both load and repetitions. Existing workout records remain unchanged. Regression coverage includes a weighted timed hold.
+- Checked current main at `9a3c30c97197a809b59d67f268b150059311c403`: 100 exercises and Neon sheets 01–30 are integrated. LIFT main at `7d1627495d14447ea5b461a3b0a7c1989ba52455` has the matching expansion. The leg-curl guide was opened on the public site; this is not full machine or technique sign-off.
+- Hyper draft #21 remains open. Its goal validation and UI block matches current main; current analytics also have custom-routine and planned-exercise handling. Complete a full comparison and signed-in acceptance before closing it. LIFT draft #6 remains open; the 57 additions have been ported, but reconcile its remaining notes and linked draft artwork before closure.
+- Remaining: inspect all exercise positions and machine variants against authoritative guidance; finish/review the remaining illustrations, including Neon 31–57 and the original 43 where needed; verify both apps and saved workouts at all requested sizes, accessibility, signed-in persistence, real-device sync and sauna. Do not treat the 100-entry count or successful software tests as technique approval.
+- Verification for the timed-hold fix: `node scripts/lift-check.cjs`, all 161 Node tests, typecheck and production build passed; lint passed with one pre-existing Bullet hook warning. The local Playwright acceptance script could not launch because the installed Chromium wrapper lacks its browser executable. No database or user data changes.
