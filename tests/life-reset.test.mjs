@@ -97,3 +97,64 @@ test('Reset credits a completed routine and stacked activity once against their 
  assert.equal(run("data.xp['2026-12-28-recovery'].points"),5);
  assert.equal(run("data.xp['2026-12-29-recovery']"),undefined);
 });
+
+test('Training goals preserve unknown baselines and validate history in the existing envelope',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Push-ups',unit:'reps',direction:'Increase',target:20,baseline:null,due:'',setup:'',history:[]}]`)
+ assert.equal(run('valid(data)'),true)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).latest'),null)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).fraction'),null)
+ run(`data.config.liftGoals[0].history=[{day:'2026-12-29',value:12}]`)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).latest'),12)
+ assert.equal(run('liftGoalProgress(data.config.liftGoals[0]).fraction'),null)
+ assert.equal(run('JSON.parse(JSON.stringify(data)).config.liftGoals[0].history[0].value'),12)
+ assert.equal(run('valid(data)'),true)
+ run(`data.config.liftGoals[0].history.push({day:'2026-02-29',value:5})`)
+ assert.equal(run('valid(data)'),false)
+})
+test('Training goals calculate increases and decreasing assistance without inventing values',()=>{
+ const run=sandbox()
+ run(`let g={baseline:4,target:20,direction:'Increase',history:[{day:'2026-12-29',value:12}]}`)
+ assert.equal(run('liftGoalProgress(g).fraction'),0.5)
+ assert.equal(run('liftGoalProgress({...g,history:[{value:20}]}).achieved'),true)
+ assert.equal(run("liftGoalProgress({baseline:30,target:0,direction:'Decrease',history:[{value:15}]}).fraction"),0.5)
+ assert.equal(run("liftGoalProgress({baseline:30,target:0,direction:'Decrease',history:[{value:0}]}).achieved"),true)
+ assert.equal(run("liftGoalProgress({baseline:10,target:0,direction:'Increase',history:[]}).fraction"),null)
+ assert.equal(run("liftGoalProgress({baseline:0,target:20,direction:'Increase',history:[{day:'2026-12-29',value:12},{day:'2026-12-01',value:6}]}).latest"),12)
+})
+
+test('Goal milestones retain backwards compatibility and reject invalid thresholds',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Pull-up',unit:'kg assistance',direction:'Decrease',target:0,baseline:30,due:'',setup:'Machine A',history:[{day:'2026-12-29',value:20}],milestones:[25,10,0]}]`)
+ assert.equal(run('valid(data)'),true)
+ assert.equal(run("JSON.parse(JSON.stringify(data)).config.liftGoals[0].milestones[1]"),10)
+ run('data.config.liftGoals[0].milestones=[5,5]')
+ assert.equal(run('valid(data)'),false)
+ run('data.config.liftGoals[0].milestones=[-1]')
+ assert.equal(run('valid(data)'),false)
+})
+
+test('Milestones use recorded dates and acknowledge undated baselines',()=>{
+ const run=sandbox()
+ run(`let g={direction:'Decrease',baseline:30,history:[{day:'2026-12-29',value:9},{day:'2026-12-01',value:18}]}`)
+ assert.equal(run('liftMilestoneStatus(g,25)'),'First recorded 2026-12-01')
+ assert.equal(run('liftMilestoneStatus(g,35)'),'Reached at baseline · date not recorded')
+ assert.equal(run('liftMilestoneStatus(g,0)'),'Not reached')
+})
+
+test('Goal milestone entry rejects blanks, duplicates and negative values',()=>{
+ const run=sandbox()
+ assert.equal(run("JSON.stringify(parseLiftMilestones('10, 15, 20'))"),'[10,15,20]')
+ assert.equal(run("JSON.stringify(parseLiftMilestones(''))"),'[]')
+ for(const value of ['10,,20','5,5','-1,5','bad'])assert.equal(run(`parseLiftMilestones(${JSON.stringify(value)})`),null)
+})
+
+test('Goal deletion requires an in-page confirmation and identifies the affected goal',()=>{
+ const run=sandbox()
+ run(`data.config.liftGoals=[{id:'g1',name:'Test goal',unit:'reps',direction:'Increase',target:20,baseline:null,due:'',setup:'',history:[]}]`)
+ assert.match(run('liftGoals()'),/Delete goal · Test goal/)
+ run("liftDeleteGoal='g1'")
+ assert.match(run('liftGoals()'),/Delete this goal and its manual result history/)
+ assert.match(run('liftGoals()'),/Confirm delete · Test goal/)
+ assert.match(run('liftGoals()'),/Cancel delete · Test goal/)
+})
