@@ -39,3 +39,26 @@ test('buddy reads, conflicts, invalid photos and identity changes',async()=>{
  assert.equal((await call({action:'accept',userId:'another'})).status,409);
  assert.equal((await call({action:'save',data:{},revision:1})).status,400);
 });
+test('two account sessions cast independently, conceal pending votes and retry a collision',async()=>{
+ const ids=['a','b','c','d','e','f','g','h'];
+ let revision=1,workspace={...data,podiumRounds:[{id:'s',state:'active',members:['owner','guest'],remaining:ids,duels:[[...ids.slice(0,2)]],votes:{owner:'a'},ties:[],choices:[]}]};
+ const rpc=async(path,opt)=>{
+  const {request,expected_revision,payload}=JSON.parse(opt.body);
+  const result=x=>new Response(JSON.stringify(x));
+  if(request?.action==='people')return result({people:['owner','guest'].map(id=>({id,active:true,notes:Object.fromEntries(ids.map(i=>[i,{rating:4,completedAt:'yes'}]))}))});
+  if(request?.action==='open')return result({data:workspace,revision});
+  if(path.endsWith('_read'))return result([{data:workspace,revision}]);
+  if((request?.revision??expected_revision)!==revision)return result(request?{conflict:true}:[]);
+  workspace=request?.data??payload;revision++;
+  return result(request?{revision}:[{revision}]);
+ };
+ const guest={operation:'buddy',workspace:'owner',invite:'x',userId:'guest'};
+ const open=async()=> (await habitatWorkspace('POST',{...guest,action:'open'},rpc,respond,{sub:'guest'})).body.data;
+ assert.equal((await open()).podiumRounds[0].votes.owner,true);
+ const cast=(id,i)=>habitatWorkspace('POST',{...(id==='guest'?{...guest,action:'save'}:{}),userId:id,revision,data:{...structuredClone(workspace),arenaRequest:{session:'s',attempt:0,match:'r1m'+i,choice:ids[i*2]}}},rpc,respond,{sub:id});
+ for(const i of [1,2,3])assert.equal((await cast('owner',i)).status,200);
+ assert.equal((await open()).podiumRounds[0].asyncTournament.rounds[0].matches[2].ballots.owner,true);
+ for(const i of [0,1,2,3])assert.equal((await cast('guest',i)).status,200);
+ assert.equal(workspace.podiumRounds[0].asyncTournament.rounds.length,2);
+ assert.equal((await cast('guest',3)).status,409);
+});
