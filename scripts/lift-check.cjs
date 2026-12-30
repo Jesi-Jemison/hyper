@@ -25,7 +25,7 @@ return {run,click,elements}
 const custom=await boot('custom')
 assert.equal(custom.run("mlMoves.length"),100)
 assert.equal(custom.run("mlMoves.filter(x=>x.timed).length"),8)
-assert.ok(custom.run("mlMoves.every(x=>x.area&&x.kit&&x.type&&(x.i<43?labFrames(x.g).includes('<svg'):x.i<63?labFrames(x.g).includes('neon/'):labFrames(x.g).includes('artMap')))"))
+assert.ok(custom.run("mlMoves.every(x=>x.area&&x.kit&&x.type&&(x.i<43?labFrames(x.g).includes('<svg'):x.i<73?labFrames(x.g).includes('neon/'):labFrames(x.g).includes('artMap')))"))
 assert.ok(custom.run("Object.assign(mlFilters,{area:'Glutes',kit:'Machine',type:'Isolation'});mlResults().includes('Booty Builder')&&!mlResults().includes('Glute bridge')"))
 custom.run("mlMount=()=>{}; $('mlBuilder').querySelectorAll=()=>[]; $('mlSaved').scrollIntoView=()=>{}; mlName='Strength';mlCart=[{name:'Glute bridge',sets:2,target:12,kg:'',rest:60},{name:'Plank',sets:1,target:30,kg:'',rest:20}]")
 await custom.run('mlSave()')
