@@ -22,6 +22,31 @@ run('run('+m[1]+')');await new Promise(r=>setImmediate(r))
 return {run,click,elements}
 }
 ;(async()=>{
+const pilot=await boot('pilot')
+await pilot.run(`change(()=>{
+ data.config.gymProfile={face:'Rick skin',suit:'Ice'}
+ data.config.gymKit={kit:'Mat and bodyweight',avoid:'Frog pumps'}
+ data.config.gymRecovery={activity:'Mobility',duration:'12',reminder:'8',prompt:'Hide'}
+},null)`)
+const synced=await boot('pilot')
+assert.match(synced.run('gymAvatar()'),/skin1 on/)
+assert.equal(synced.run('Object.keys(data.log).length'),0)
+assert.equal(synced.run('data.config.gymRecovery.duration'),'12')
+assert.ok(!synced.run('alternatives(liftPlans.A[1]).some(g=>g[0]==="Frog pumps")'))
+assert.equal((await boot('stranger')).run('data.config.gymProfile'),undefined)
+await synced.click('Glute Dimension · Mon')
+await synced.click('A · Booty Builder')
+await synced.click('Glute bridge · Mat')
+synced.run("$('liftReps').value='8'")
+await synced.click('Log set')
+const replay=await boot('pilot')
+assert.equal(replay.run('allLogs()[0].plannedExercise'),'Booty Builder')
+assert.equal(replay.run('allLogs()[0].exercise'),'Glute bridge')
+assert.equal(replay.run('liftStats(allLogs(),liftPlans,day,day).working.length'),1)
+assert.match(replay.run("skillPath([5,10,15],5,15,' reps')"),/Completed.*Available.*Locked/)
+await replay.click('Glute Dimension · Mon')
+await replay.click('Undo last set')
+assert.equal((await boot('pilot')).run('allLogs().length'),0)
 const sa=await boot('heat')
 await sa.run("change(()=>{data.liftHeat={day,rounds:[[100,1100],[2100,null]],before:[],during:[],readings:[]}})")
 const restoredHeat=await boot('heat')
