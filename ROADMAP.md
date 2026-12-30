@@ -204,3 +204,10 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 
 - Merged PR #34 to add the booked workout suggestion, alternative routine cards, direct routine creation, exercise completion, movement frame playback, and per-exercise or session rest controls in Hyper Train.
 - Local syntax and jsdom interaction checks passed. Visual mobile and desktop acceptance remains to be confirmed in the live deployment.
+
+
+## Editable workouts | 31 December 2026
+
+LIFT #14 (4f200127) and Hyper #35 (a69e16ce) deployed successfully. Lateral raise v1 verified live, including original Workout C, controls, 375 px layout in LIFT and history access in Hyper. Second review compares 79, 95, 80, 96, 97, 89, shared 23/82, 69, 73 and 68. Publish 95 and 80 with original portrait proportions. See LIFT artwork/eight-panel/register.csv for paths and remaining corrections.
+
+Next ten unreviewed guides in editable then guided order are 74, 72, 71, 98, 99, 77, 100, 78, 49, 70. Recheck current data before continuing. Keep the Step-up fourth frame withheld. No account data changes.
