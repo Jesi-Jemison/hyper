@@ -160,70 +160,6 @@ function timers(){let t=data.timer;if(t)return card(t.label+' · '+t.day,row('<s
 
 function allLogs(){return Object.keys(data.log).sort().reverse().flatMap(d=>get(d).items.map(i=>({...i,date:d})))}
 // Lift guided sessions. Row format: block | name | sets | low | high | setup | unit | goal
-// Position keys encode neck, hip, elbow, wrist, knee, ankle and optional opposite limbs as xxyy.
-const liftPoses=Object.fromEntries(`stand 5030 5058 5145 5260 5076 5094
-chair 5030 5058 5145 6560 7370 7394 2769 2794
-bridge 2079 5183 3588 4890 6860 7893
-up 2079 5166 3588 4890 6860 7893
-thrust 2055 5482 3749 5459 7553 7593
-top 2055 5455 3749 5459 7553 7593
-hinge 7439 4560 7455 7470 5475 5094
-wide 5030 5058 5145 6560 8770 8794 1370 1394
-arms 5030 5058 7040 8850 5076 5094 5076 5094 3040 1250
-fly 5030 5058 7032 8836 7370 7394 2769 2794 3032 1236
-close 5030 5058 6040 5344 7370 7394 2769 2794 4040 4744
-seated 3530 3558 3745 5260 6058 6086
-extend 3530 3558 3745 5260 6058 8658
-curl 3530 3558 3745 5260 6058 4781
-press 2534 4359 4645 5130 6859 6886
-pressed 2534 4359 3419 4808 6859 6886
-out 5030 5058 5145 5260 6774 8190 5076 5094
-hang 5041 5067 3526 3008 5080 5096 5080 5096 6526 7008
-pull 5018 5044 3029 3008 5060 5076 5060 5076 7029 7008
-sled 2250 4078 2858 4070 5149 7554
-push 2250 4078 2858 4070 6148 8120
-split 5030 5058 5145 5260 6576 7094 3576 2594
-down 5044 5072 5159 5274 7072 7094 4789 2594
-row 3530 3558 5240 6941 6058 8180
-draw 3530 3558 2447 4546 6058 8180
-lat 5030 5058 3314 2703 7370 7394 2769 2794 6714 7303
-pulled 5030 5058 2846 2930 7370 7394 2769 2794 7246 7130
-cross 5044 5072 5159 5274 6475 6594 3887 7494
-kick 6433 4558 7850 8059 5176 5094
-back 6433 4558 7850 8059 2970 1180 5176 5094
-over 3530 3558 3515 3503 6058 6086
-ready 3530 3558 4746 4728 6058 6086
-fold 7849 5059 6249 7340 3377 1894
-long 7229 5059 5450 6829 3377 1894
-bicep 5030 5058 5145 6129 5076 5094
-toe 5025 5053 5140 5255 5071 5089
-high 2549 5258 2569 2589 7271 9290
-low 2570 5277 1181 2589 7283 9290
-sit 4260 5183 5460 6672 6860 7893
-legs 2079 5183 3588 4890 5460 7960
-tuck 2079 5173 3588 4890 4349 6841
-wall 3530 3558 3745 5260 6058 6094
-plank 2559 5269 2589 4389 7280 9290
-one 5030 5058 5145 5260 6870 6889 5076 5094
-clam 2076 5178 2589 4089 6968 8880
-open 2076 5178 2589 4089 6948 8880 6968 8880
-hollow 2167 5183 3867 5567 6660 8768
-side 2550 5266 2589 4389 7278 9290 7278 9290 2530 2510
-tri 5030 5058 4711 3527 5076 5094
-reach 5030 5058 4711 4701 5076 5094
-bend 7439 4560 5640 5758 5475 5094
-straight 7439 4560 5640 3841 5475 5094
-chest 5030 5058 5246 5731 5076 5094
-away 5030 5058 7030 8930 5076 5094
-slide 5030 5058 3019 3003 5076 5094 5076 5094 7019 7003
-squat 5345 3871 7050 8852 6470 5394
-chpress 3530 3558 2546 4341 6058 6086
-rest 2083 5183 3588 4890 6860 7893
-sitstart 2083 5183 3580 5080 6860 7893
-toes 5025 5053 5140 5255 5071 5089`.split('\n').map(line=>{
- const [key,...pairs]=line.split(' ')
- return [key,pairs.map(p=>[+p.slice(0,2),+p.slice(2)])]
-}))
 const liftBook=`Glute bridge|bridge up|Hip extension|Glutes|Hamstrings|Mat|Bend knees, feet hip width.|Push through feet, lift hips and lower slowly.|Keep ribs down.|Frog pumps
 Booty Builder|thrust top|Hip extension|Glutes|Hamstrings|Hip thrust machine|Set the back pad below shoulder blades and belt across hip crease. Start unloaded.|Drive through feet to bring hips level with shoulders. Lower under control.|Avoid arching past neutral.|Glute bridge
 Romanian deadlift|stand hinge|Hip hinge|Hamstrings|Glutes, back|Dumbbells|Stand tall with weights against thighs and knees soft.|Send hips back, slide weights close to legs and stand tall.|Stop before your back rounds.|Back extension
@@ -269,102 +205,367 @@ Scapular wall slides|pulled slide|Shoulder mobility|Serratus anterior|Lower trap
 Chest press machine|chpress row|Horizontal push|Chest|Triceps|Seated machine|Set grips at chest height, feet flat.|Press forward then return under control.|Keep wrists straight.|Push-ups`.split('\n').map(line=>line.split('|'))
 const guideKey=name=>name.replace(/ · each$| [LR]$/g,'')
 const excludedMove=name=>/\b(?:dead[\s_-]*bugs?|bird[\s_-]*dogs?|burpees?)\b/i.test(name)
-// Joint coordinates in the same 100-unit plane as liftPoses. The view box follows the exercise.
-function labPlate(g,key,label){
- const i=liftBook.indexOf(g)
- const pose=liftPoses[key].map(p=>[...p])
- if(i===41)pose.splice(4,2,[59,76],[59,94],[41,76],[41,94])
- if(i===17)pose.splice(4,2,[70,65],[79,93],[58,71],[76,93])
- if([12,18,23,36].includes(i))pose.splice(2,2,[63,pose[0][1]+8],[80,46])
- if(i===9)pose.push(...(key==='stand'?[[44,76],[44,94]]:[]),[33,36],[21,43])
- if([0,17,27,30,33].includes(i))pose.splice(0,1,[20,86])
- if(i===1)pose[0]=[20,55]
- if(i===10)pose.splice(4,2,[56,pose[1][1]+11],[56,pose[1][1]+22],[44,pose[1][1]+11],[44,pose[1][1]+22])
- if(i===24&&key==='high')pose.splice(0,1,[25,56])
- if(i===24&&key==='low')pose.splice(3,1,[25,94])
- if(i===29||i===34)pose.splice(2,2,[25,94],[42,94])
- if(i===20||i===38)pose[3][1]=Math.max(5,pose[3][1])
- 
- if(i===19&&key==='kick')pose.splice(4,2,[44,76],[40,94],[51,76],[50,94])
- if([22,37].includes(i)&&key==='stand')pose[3]=[56,59]
- if(i===42&&key==='row')pose.splice(2,2,[54,34],[72,33])
- const [n,h,e,w,k,a,j=k,b=a,u=e,v=w]=pose
- const front=['chair','wide','arms','fly','close','hang','pull','lat','pulled','slide','one','out'].includes(key)||key==='stand'&&[4,9].includes(i)
- const floor=[0,17,24,25,27,29,30,32,33,34,35].includes(i)
- const facing=['high','low','plank','side'].includes(key)?-1:1
- const ink='#07171f',mint='#5febe1',lime='#c5fa44',blue='#759bc5',skin='#ffc795',far='#507186'
- const stroke=(p,c,d)=>'<polyline points="'+p.join(' ')+'" stroke="'+c+'" stroke-width="'+d+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
- const bar=(p,d=3,c=far)=>stroke(p,ink,d+1.5)+stroke(p,c,d)
- const dot=(p,r,c)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+c+'" stroke="'+ink+'" stroke-width=".8"/>'
- const link=(s,t,r,q,c)=>{
- const len=Math.hypot(t[0]-s[0],t[1]-s[1]),angle=Math.atan2(t[1]-s[1],t[0]-s[0])*180/Math.PI
- return '<g transform="translate('+s+') rotate('+angle+')"><path d="M0 -'+r+' Q'+len*.42+' -'+(r+1)+' '+len+' -'+q+' a'+q+' '+q+' 0 0 1 0 '+2*q+' L0 '+r+' a'+r+' '+r+' 0 0 1 0 -'+2*r+'Z" fill="'+c+'" stroke="'+ink+'" stroke-width=".9"/><path d="M0 -'+r*.6+' L'+len*.8+' -'+q*.6+'" stroke="#fff" opacity=".29" stroke-width="1.2"/></g>'
+const mlDefaultCast=[0,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,2,1,0,2,0,1,2,0,1,2,0,1,0,2,1,0,1,2,0,1,2,0,1,2,0]
+// Hands, feet, action and the arrow for the first plate, in catalogue order.
+const mlCues=[
+['Palms flat beside hips','Feet hip-width, heels under bent knees','Lift the hips, pause, then lower.',[80,124,80,100]],
+['Hold the belt grips or handles','Whole feet on the raised plate, knees tracking toes','Set the belt across the hip crease. Pivot against the back pad and drive the hips up.',[63,107,63,84]],
+['One dumbbell per hand, palms towards thighs','Hip-width, weight across the whole foot','Push hips back as the weights skim your legs. Stand tall.',[65,86,38,95]],
+['Steady yourself with the side grips','Feet on pegs, pads outside thighs','Open both knees against the outside pads, then ease back in.',[113,84,146,84]],
+['Palms in, elbows slightly bent','Feet under hips, knees soft','Raise the weights out to the sides without shrugging.',[126,91,146,64]],
+['Full grip at chest height, elbows soft','Both feet planted below the knees','Bring the handles together in front of the chest. Control the return.',[152,48,123,48]],
+['Keep both hands on side grips','Feet on pegs, pads inside thighs','Draw both thighs towards the centre, then reopen slowly.',[147,88,118,88]],
+['Hold the seat handles','Heels beyond the roller, ankles relaxed','Align the knee with the pivot. Curl the heels back against the rear pad.',[143,119,120,141]],
+['Hold both grips near upper chest','Both soles flat, beside the seat','Keep your back on the angled pad. Press up and forward.',[85,64,110,40]],
+['One hand on a fixed support','Plant the support foot, moving toes forward','Move the free leg sideways without leaning. Repeat on the other side.',[114,126,141,116]],
+['Grip both overhead handles evenly','Use steps to mount, then kneel on the moving pad','Pull your elbows down. Let the pad descend slowly and use the steps to exit.',[62,100,62,69]],
+['Grip the handles beside the seat','Feet around shoulder-width, heels flat on sled','Keep pelvis against the seat. Press the sled away and return before your hips roll.',[121,76,149,47]],
+['Light grip on a fixed rail','Front foot flat, rear heel raised on a separate track','Drop the rear knee, then push through the front foot. Switch sides.',[59,85,59,112]],
+['Grasp the handles in front at shoulder height','Feet flat, chest against the pad','Sweep arms apart with elbows soft. Keep the chest supported.',[114,49,145,49]],
+['Hold the cable handle with neutral wrists','Brace both feet against the angled stops','Pull towards lower ribs. Return with a tall torso.',[108,76,77,76]],
+['Keep both hands on the seat handles','Roller on lower shins just above ankles','Match knees to pivot. Lift the front pad and lower without swinging.',[116,136,139,118]],
+['Grasp the bar just outside shoulder-width','Feet flat, thigh pad snug','Draw elbows down and bring the bar towards the upper chest. Return slowly.',[143,26,143,56]],
+['Palms down alongside the body','Soles together, knees open comfortably','Keep the heels together and lift your hips a short distance.',[76,124,76,104]],
+['Hold a stable rail for balance','Plant front foot, step other toes back and slightly across','Bend into a shallow dip. Stand and switch sides.',[141,84,141,109]],
+['Hold handles, torso supported','Plant one foot, press working foot against plate','Push the working heel behind you with hips square. Return and switch.',[59,128,32,114]],
+['Grips above elbows, palms forward','Both feet flat beneath the knees','Press overhead with the back supported. Lower to shoulder level.',[142,54,142,22]],
+['Cross arms against chest','Heels secured below rollers, soles on footplate','Set pad below hip crease. Hinge down, then rise only to a straight line.',[148,106,148,74]],
+['Palms facing each other throughout','Feet hip-width, both heels down','Keep elbows beside ribs. Curl with thumbs up and lower.',[107,98,110,70]],
+['Lightly hold a rail with both hands','Balls of both feet planted, feet parallel','Rise onto forefeet, pause, then lower both heels.',[66,145,66,125]],
+['Palms slightly wider than shoulders','Toes tucked under, legs together or hip-width','Bend elbows to lower as one unit, then press away.',[80,89,80,113]],
+['Reach forwards without pulling the neck','Knees bent and feet flat','Curl shoulders towards thighs, then roll back down.',[55,118,71,92]],
+['Reach forwards to balance','Around shoulder-width, toes slightly out','Sit down between your heels, keep knees tracking toes and rise.',[71,83,54,108]],
+['Press both palms into mat','Feet together, knees bent and shins lifted','Curl pelvis towards ribs and slowly unroll.',[109,125,93,106]],
+['Cross arms or rest them beside you','Feet forward of wall, flat and parallel','Hold with your back against the wall. Breathe steadily.',null],
+['Forearms down, elbows below shoulders','Toes tucked, heels reaching back','Hold shoulders, hips and heels in one line.',null],
+['Palms down, arms by sides','Heels grounded below knees','Hold the hips up with ribs down and keep breathing.',null],
+['Use fingertips on a rail as needed','Stand on one foot with a soft knee','Keep hips level. Hold, lower and change sides.',null],
+['Support head with lower hand, top palm in front','Stack the feet and keep heels touching','Open the top knee without rolling the hips back. Close and switch sides.',[119,119,118,94]],
+['Arms long, palms pressing down','Start with both feet flat and knees bent','Bring bent legs to tabletop, then lower gently.',[144,133,144,103]],
+['Lower forearm flat, elbow beneath shoulder','Stagger feet, press outer edge of lower foot down','Lift hips and hold a straight line. Change sides.',null],
+['Reach forwards alongside legs','Knees bent, feet off the floor','Hold shoulder blades up and keep lower back supported.',null],
+['Hold a stable rail','Front foot flat, rear heel up','Hold a shallow split squat with front knee tracking toes. Change sides.',null],
+['Palms facing forwards, then towards shoulders','Feet under hips, knees relaxed','Curl with upper arms still. Lower without rocking.',[108,96,109,68]],
+['Both hands around the upper end of one dumbbell','Stable hip-width stance','Keep upper arms close to ears. Straighten elbows, then lower behind head.',[53,52,64,22]],
+['Grip dumbbell with palm facing in','Stagger slightly for balance or stand hip-width','Keep upper arm beside torso. Extend elbow backwards and return.',[81,124,54,107]],
+['Clasp the handle at chest height','Stand side-on to cable, feet shoulder-width','Press straight ahead. Resist the side pull, return, then change sides.',[106,42,137,42]],
+['Forearms against wall where comfortable','Both feet flat a little forward of wall','Slide arms up with ribs down. Return without shrugging.',[139,41,139,14]],
+['Full grip level with mid-chest, wrists straight','Plant both feet on the floor or footrests','Press forwards with shoulders against pad. Return slowly.',[78,55,111,55]]
+]
+// Static form plates. Shoulder, hip, elbow, grip, knee and ankle in a common equipment plane.
+// The far side is explicit on staggered stances. Front and rear views mirror paired limbs.
+function labSkeleton(i,end){
+ const side=(s,h,e,w,k,a,k2,e2,w2,a2)=>({s,h,e,w,k,a,k2,e2,w2,a2})
+ const mirror=p=>[180-p[0],p[1]]
+ const front=(y,hip,e,w,k,a)=>({...side([90,y],[90,hip],e,w,k,a,mirror(k),mirror(e),mirror(w),mirror(a)),front:true})
+ const stand=(e,w)=>side([82,52],[82,92],e,w,[84,119],[82,145])
+ const seated=(e,w,k=[99,103],a=[103,145])=>side([53,62],[58,103],e,w,k,a)
+ const dumb=()=>stand([83,76],end?[96,57]:[85,99])
+ const split=()=>end?side([89,70],[86,111],[110,81],[126,67],[117,113],[114,145],[69,137],null,null,[47,140]):side([87,54],[84,94],[108,65],[126,67],[103,117],[114,145],[67,117],null,null,[47,140])
+ const bridge=high=>side([42,140],high?[87,122]:[88,141],[65,146],[90,147],high?[122,107]:[114,110],[124,145])
+ switch(i){
+ case 0:return bridge(end)
+ case 1:return side([43,96],end?[87,96]:[80,120],[60,108],end?[82,93]:[80,115],end?[122,96]:[109,98],[124,132])
+ case 2:return end?side([108,82],[70,100],[106,105],[104,128],[93,117],[87,145]):stand([87,76],[91,99])
+ case 3:case 6:{
+ const wide=i===3?end:!end
+ return front(55,95,[111,78],[119,100],[wide?135:103,107],[wide?142:106,139])
  }
- let kit='',gear=''
- const seat=(x,y)=>bar([[x+7,y],[x+7,97]],4)+bar([[x-4,97],[x+18,97]])+bar([[x-5,y],[x+18,y]],6,blue)
- if([3,5,6,7,8,13,15,16,20,42].includes(i))kit+=seat(h[0],h[1]+7)+bar([[h[0]-6,h[1]+4],[n[0]-7,n[1]]],5)
- if(i===1)kit+=seat(13,63)+bar([[13,62],[25,62]],5,blue)
- if(i===11)kit+=bar([[13,46],[35,85],[48,85]],6)+bar([[31,81],[91,12]],3)+bar([[a[0]-9,a[1]-10],[a[0]+8,a[1]+9]],5,blue)
- if([7,15].includes(i))kit+=bar([[k[0],k[1]],a],3)+dot(a,5,blue)
- if([10,16].includes(i))kit+=bar([[10,97],[10,3],[89,3],[89,97]])+bar([[w[0],w[1]],[v[0],v[1]]],3,blue)+bar([[50,3],[50,w[1]]],1)
- if(i===10)kit+=bar([[40,k[1]+5],[60,k[1]+5]],4)
- if([14,40].includes(i))kit+=bar([[96,97],[96,12]],4)+bar([w,[96,w[1]]],1,mint)+dot([96,w[1]],3,blue)
- if(i===19)kit+=bar([[a[0]-3,a[1]-6],[a[0]+3,a[1]+2]],3,blue)
- if(i===14)kit+=seat(28,65)
- if(i===21)kit+=bar([[14,97],[47,68]],5)+bar([[47,68],[47,97]],3)
- if(i===9)kit+=bar([[21,97],[21,43],[16,43]],2)
- if([12,18,19,23,36].includes(i))kit+=bar([[w[0],97],[w[0],w[1]],[w[0]+9,w[1]]],2)
- if(i===28)kit+=bar([[28,14],[28,97]],3)
- if(i===41)kit+=bar([[12,96],[12,5],[88,5],[88,96]],2)
- if([5,8,13,20,42].includes(i))kit+=bar([[h[0]-14,90],[h[0]-14,16],w],2)
- const leg=(hip,knee,ankle,near,dir)=>{
- const toe=['high','low','plank','side'].includes(key)?[ankle[0]-2,96]:[ankle[0]+dir*6,ankle[1]+(key==='toes'?6:2)]
- return link(hip,knee,5.5,3.6,near?'#5573ad':far)+link(knee,ankle,3.5,2,near?blue:far)+bar([ankle,toe],4,near?'#e1ebfb':far)+stroke([[toe[0]-dir*4,toe[1]+2],[toe[0]+dir,toe[1]+2]],lime,1.3)
+ case 4:return front(52,92,end?[127,55]:[108,76],end?[151,60]:[111,99],[99,119],[101,145])
+ case 5:case 13:{
+ const open=i===5?!end:end
+ return front(61,101,open?[128,64]:[106,68],open?[148,63]:[95,63],[106,112],[109,145])
  }
- const arm=(shoulder,elbow,hand,near)=>{
- if(/Dumbbell/.test(g[5]))gear+=bar([[hand[0]-5,hand[1]],[hand[0]+5,hand[1]]],2)+[-5,5].map(d=>bar([[hand[0]+d,hand[1]-3],[hand[0]+d,hand[1]+3]],3,'#ff72ae')).join('')
- return link(shoulder,elbow,3.3,2.4,near?mint:far)+link(elbow,hand,2.6,1.7,near?skin:'#bc8468')+dot(hand,2.2,near?skin:'#bc8468')
+ case 7:return seated([62,84],[75,102],[99,103],end?[87,141]:[138,107])
+ case 8:return side([44,68],[66,103],end?[69,53]:[51,84],end?[92,42]:[70,68],[103,103],[106,145])
+ case 9:return {...front(52,92,[106,76],[106,97],end?[111,116]:[98,118],end?[128,138]:[100,145]),k2:[80,118],a2:[80,145],e2:[59,68],w2:[39,73]}
+ case 10:{
+ const y=end?35:62
+ return front(y,y+39,end?[126,49]:[113,37],[121,17],[100,y+67],[105,y+85])
  }
- const dx=h[0]-n[0],dy=h[1]-n[1],rot=-Math.atan2(dx,dy)*180/Math.PI
- const side=front?(e[0]<n[0]?-6:6):0
- const neck=[n[0]-dx*.22,[0,17,27,30,33].includes(i)?87:n[1]-dy*.22]
- const head='<g transform="translate('+neck+') rotate('+rot+')"><path d="M-5 -3 Q-5 -9 0 -9 Q6 -9 5 -2 L4 2 Q0 6 -4 2Z" fill="'+skin+'" stroke="'+ink+'"/><path d="M-5 0 Q-7 -9 -2 -9 L5 -11 L6 -6 L-2 -5 L-4 0Z" fill="#25364b" stroke="'+ink+'"/>'+bar([[-4,-4],[5,-4]],1.4,lime)+dot([facing*2,-1],.53,ink)+(front?dot([-2,-1],.53,ink):'')+'</g>'
- if([3,6].includes(i)){
- const pad=i===3?1:-1
- kit+=bar([[50,69],[k[0]+pad*6,69]],2)+bar([[50,69],[j[0]-pad*6,69]],2)
- gear+=bar([[k[0]+pad*6,64],[k[0]+pad*6,73]],3,'#ff82b6')+bar([[j[0]-pad*6,64],[j[0]-pad*6,73]],3,'#ff82b6')
+ case 11:return side([34,90],[64,122],[28,113],[50,128],end?[94,88]:[67,80],end?[129,62]:[103,89])
+ case 12:return split()
+ case 14:return side([50,81],[53,120],end?[39,102]:[75,83],end?[63,99]:[99,87],[92,109],[128,131])
+ case 15:return seated([62,85],[75,102],[99,103],end?[138,105]:[98,142])
+ case 16:return front(67,107,end?[127,89]:[114,40],[127,end?69:16],[107,115],[108,145])
+ case 17:return {...side([40,138],end?[83,119]:[86,140],[59,147],[81,147],[113,end?97:113],[133,145],[100,end?116:131],null,null,[129,145]),frog:true}
+ case 18:return end?{...front(68,107,[107,89],[106,111],[104,123],[97,145]),k2:[82,133],a2:[119,141],e2:[60,78],w2:[40,76]}:{...front(52,92,[107,75],[106,98],[100,118],[101,145]),e2:[60,66],w2:[40,76]}
+ case 19:return side([110,71],[76,95],[125,90],[144,78],end?[50,103]:[81,119],end?[26,115]:[67,142],[90,118],null,null,[88,145])
+ case 20:return front(66,105,end?[110,39]:[125,72],end?[112,15]:[125,47],[106,115],[109,145])
+ case 21:return side(end?[119,62]:[125,108],[88,94],end?[121,86]:[105,121],end?[102,75]:[109,103],[64,118],[39,141])
+ case 22:case 37:return dumb()
+ case 23:return side([86,end?43:52],[86,end?83:92],[105,62],[126,71],[87,end?110:119],[86,end?136:145])
+ case 24:return end?side([46,128],[91,133],[27,142],[48,148],[121,137],[151,141]):side([48,99],[91,116],[48,124],[48,148],[121,128],[151,141])
+ case 25:return end?side([66,102],[88,140],[89,105],[111,109],[113,109],[127,145]):side([43,140],[88,140],[66,133],[88,127],[113,109],[127,145])
+ case 26:return end?side([100,75],[69,106],[124,74],[148,74],[109,110],[96,145]):side([93,52],[93,92],[102,75],[109,97],[96,119],[96,145])
+ case 27:return side([42,140],end?[85,126]:[88,140],[65,146],[89,147],end?[64,93]:[88,101],end?[99,82]:[126,101])
+ case 28:return side([60,63],[60,104],[78,81],[91,66],[100,104],[100,145])
+ case 29:return side([54,121],[97,130],[54,147],[31,147],[127,136],[155,141])
+ case 30:return bridge(true)
+ case 31:return {...front(52,92,[117,69],[136,80],[105,115],[117,128]),k2:[81,119],a2:[81,145],e2:[60,67],w2:[40,70]}
+ case 32:return side([45,124],[89,134],[58,143],[79,147],[120,end?104:133],[148,143],[120,138],[25,142],[29,126],[148,145])
+ case 33:return end?side([42,140],[88,140],[65,146],[90,147],[88,101],[126,101]):bridge(false)
+ case 34:return side([52,118],[95,129],[52,147],[28,147],[125,137],[155,145],[122,139],[72,107],[92,123],[148,145])
+ case 35:return side([46,123],[88,140],[68,122],[92,122],[109,107],[144,119])
+ case 36:return split()
+ case 38:return side([91,65],[90,102],[85,39],end?[87,15]:[65,54],[93,127],[90,153])
+ case 39:return side([106,77],[71,98],[84,89],end?[64,101]:[86,112],[91,118],[87,145])
+ case 40:return side([79,53],[81,92],end?[103,55]:[79,78],end?[126,55]:[96,60],[92,120],[91,145],[75,119],null,null,[73,145])
+ case 41:return front(57,97,end?[112,36]:[125,63],end?[119,12]:[125,39],[104,121],[105,145])
+ case 42:return seated(end?[79,64]:[45,82],end?[102,66]:[65,68])
+ default:throw Error('No movement plate')
  }
- if(i===1)gear+=bar([[h[0]-3,h[1]-5],[h[0]+4,h[1]+4]],3,'#ff82b6')
- const legs=leg([h[0]+(front?3:0),h[1]],k,a,true,1)
- const farK=front&&j===k&&key!=='out'?[43,k[1]]:j,farA=front&&b===a&&key!=='out'?[43,a[1]]:b
- const farW=front&&w===v?[100-w[0]-5,w[1]]:v,farE=front&&e===u?[100-e[0]-6,e[1]]:u
- const silhouette=(front||j!==k?leg([h[0]-3,h[1]],farK,farA,false,-1):'')+(front||u!==e?arm([n[0]-side,n[1]],farE,farW,false):'')+
- link(n,h,front?9:6.7,5.6,'#20bcb8')+bar([[h[0]-4,h[1]],[h[0]+4,h[1]]],4,'#273454')+legs+head+arm([n[0]+side,n[1]],e,w,true)
- const y=[20,38].includes(i)?-12:floor?(i===34?0:i===24||i===32?26:36):i===1?27:-8
- const floorY=[0,17,25,27,30,33,35].includes(i)?95:98
- return '<svg role="img" aria-label="'+g[0]+' · '+label+'" viewBox="-4 '+y+' 108 '+(104-y)+'">'+stroke([[4,floorY],[98,floorY]],'#547384',1.2)+(floor?bar([[8,floorY],[95,floorY]],2,'#348d90'):'')+kit+silhouette+gear+'</svg>'
 }
-function labFrames(g){
+function labPlate(g,key,label,coach,plain=false){
+ const i=liftBook.indexOf(g),end=key===g[1].split(' ')[1]
+ const {s,h,e,w,k,a,k2,e2,w2,a2,front}=labSkeleton(i,end)
+ const edge='#07121b',steel='#617a90',ice='#b6d7e7',pad='#344663',rubber='#eb608c',gold='#ffcc5c',aqua='#56efde'
+ const path=(d,c,b=edge,r=1.4)=>'<path d="'+d+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+r+'" stroke-linejoin="round" stroke-linecap="round"/>'
+ const stroke=(v,c,r)=>path('M'+v.join(' L'),'none',c,r)
+ const tube=(p,q,d=5,c=steel)=>stroke([p,q],edge,d+2)+stroke([p,q],c,d)+stroke([[p[0]-.65,p[1]-.8],[q[0]-.65,q[1]-.8]],'#ffffff44',d*.2)
+ const circle=([x,y],r,c,b=edge,d=1.2)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" stroke="'+b+'" stroke-width="'+d+'" fill="'+c+'"/>'
+ const box=(x,y,width,height,fill,r=3)=>'<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" rx="'+r+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="1.4"/>'
+ const grp=(transform,content)=>'<g transform="'+transform+'">'+content+'</g>'
+ const hinge=p=>circle(p,5,steel)+circle(p,2,ice)
+ const bar=(x,y,z,t,d,c)=>tube([x,y],[z,t],d,c)
+ const cushion=(x,y,z,t,d=9)=>bar(x,y,z,t,d,pad)+bar(x,y,z,t,1.4,'#879bc6')
+ const base=(x,y,z)=>bar(x,151,z,151,5)+bar(y,149,y,110,6)+hinge([y,126])
+ const stack=x=>box(x,31,20,121,'#233946')+box(x+3,36,14,13,steel)+circle([x+10,42],3,aqua)+bar(x+6,55,x+6,140,1,ice)+bar(x+14,55,x+14,140,1,ice)+Array.from({length:9},(_,n)=>box(x+1,83+7*n,18,6,steel,1)).join('')+circle([x+8,101],2,gold)
+ const grip=(x,y)=>bar(x,y-6,x,y+6,4,rubber)
+ const rail=(x,y)=>bar(x,151,x,y,4)+bar(x-9,y,x+9,y,5,pad)+bar(x-8,151,x+8,151,5)
+ const mat=[0,17,24,25,27,29,30,32,33,34,35].includes(i)
+ let back=bar(8,154,172,154,1.2,'#648091'),over='',footAngle=0
+ if(mat)back+=box(9,151,162,4,'#359092',2)
+ if([3,5,6,13,16,20].includes(i))back+=base(59,90,121)+box(66,s[1]-9,48,h[1]-s[1]+17,pad,6)+cushion(64,h[1]+10,116,h[1]+10)
+ if([7,8,15,42].includes(i))back+=stack(6)+base(32,73,118)+bar(42,147,42,73)+cushion(s[0]-11,s[1]-8,h[0]-9,108,12)+cushion(52,113,95,113)
+ switch(i){
+ case 1:
+ back+=stack(151)+bar(20,150,162,150,6)+bar(42,148,42,104,7)+cushion(31,105,56,105,13)+bar(115,148,115,138)+bar(142,148,142,138)+box(106,137,44,6,steel)+bar(48,149,h[0],h[1],6)+hinge([48,149])
+ over+=bar(h[0]-6,h[1]-8,h[0]+7,h[1]+6,7,rubber)+box(h[0]-2,h[1]-3,7,6,gold,1)
+ break
+ case 3:case 6:
+ back+=stack(8)+bar(52,100,128,100,5)
+ for(const sign of [-1,1]){
+ const x=90+sign*(k[0]-90),f=90+sign*(a[0]-90),m=x+(i===3?1:-1)*sign*8
+ back+=bar(90,105,m,107,5)+bar(m,107,f,145,4)+bar(f-8,145,f+8,145,4,ice)+grip(90+sign*29,100)
+ over+=cushion(m,100,m,115,7)+bar(m-sign*2,101,m-sign*2,114,2.4,rubber)+hinge([m,120])
+ }
+ break
+ case 5:case 13:
+ back+=stack(7)+bar(90,43,90,6)+bar(45,6,135,6,5)
+ for(const sign of [-1,1]){
+ const x=90+sign*(w[0]-90),pivot=90+sign*35
+ back+=bar(pivot,6,x,35,4)+bar(x,35,x,77,4)+hinge([pivot,6])+grip(x,63)
+ }
+ break
+ case 7:case 15:{
+ const angle=Math.atan2(a[1]-k[1],a[0]-k[0])
+ const f=i===7?1:-1
+ const roller=[k[0]+Math.cos(angle)*31-Math.sin(angle)*f*8,k[1]+Math.sin(angle)*31+Math.cos(angle)*f*8]
+ back+=bar(32,151,49,102,4)+grip(75,102)+bar(100,149,99,103,5)
+ over+=tube(k,roller,3.6,ice)+hinge(k)+circle(roller,6,rubber)+circle(roller,2,ice)
+ if(i===7)over+=cushion(81,94,94,94,6)
+ footAngle=angle*180/Math.PI-90
+ break}
+ case 8:case 42:
+ back+=bar(30,149,30,23)+bar(30,23,70,23)+bar(70,23,w[0]+9,w[1],4)+bar(w[0]+9,w[1],...w,4)+grip(...w)+hinge([70,23])
+ break
+ case 9:case 18:case 31:back+=rail(...w2);break
+ case 10:
+ back+=stack(7)+bar(33,151,33,12)+bar(147,151,147,12)+bar(33,12,147,12)+bar(46,17,134,17,5)+bar(51,17,67,17,4,rubber)+bar(113,17,129,17,4,rubber)+bar(90,151,90,k[1]+6,8)+cushion(67,k[1]+6,113,k[1]+6)+bar(32,138,54,138,4)+bar(126,138,148,138,4)
+ break
+ case 11:{
+ const p=[a[0]+7,a[1]+3]
+ back+=bar(18,150,164,150,6)+bar(159,149,159,47,5)+bar(65,147,165,38,6)+bar(20,150,61,128,6)+cushion(20,85,57,131,11)+cushion(59,132,74,125)+grip(50,128)
+ back+=bar(p[0]-20,p[1]-22,p[0]+23,p[1]+21,7,ice)+bar(p[0]+22,p[1]+18,p[0]+33,p[1]+6,5)+circle([p[0]+22,p[1]+2],10,pad)+circle([p[0]+22,p[1]+2],4,rubber)
+ footAngle=-135
+ break}
+ case 12:case 23:case 36:back+=rail(...w);break
+ case 14:
+ back+=stack(151)+bar(18,150,158,150)+bar(52,149,52,128,6)+cushion(30,130,74,130)+bar(125,144,142,114,5)+bar(161,88,...w,1.5,ice)+grip(...w)
+ footAngle=-61
+ break
+ case 16:
+ back+=stack(5)+bar(156,152,156,5,5)+bar(156,5,90,5,5)+bar(90,5,90,w[1]-4,1.4,ice)+hinge([90,5])
+ over+=stroke([[39,w[1]+3],[59,w[1]-4],[121,w[1]-4],[141,w[1]+3]],edge,6)+stroke([[39,w[1]+3],[59,w[1]-4],[121,w[1]-4],[141,w[1]+3]],ice,3)+cushion(65,106,115,106,8)
+ break
+ case 19:
+ back+=stack(155)+bar(24,151,163,151)+bar(125,150,125,78,6)+cushion(108,83,134,98,10)+grip(144,78)+bar(125,95,144,81,4)+bar(38,148,...a,4)+hinge([38,148])
+ back+=bar(a[0]-5,a[1]-11,a[0]-5,a[1]+6,5,ice)
+ footAngle=75
+ break
+ case 20:
+ back+=stack(5)
+ for(const x of [w[0],w2[0]])back+=bar(90,89,x,47,4)+bar(x,47,x,w[1],4)+bar(x-9,w[1],x+9,w[1],4,rubber)
+ break
+ case 21:
+ back+=bar(18,150,124,150)+bar(29,148,82,98,7)+bar(104,148,76,105,5)+cushion(72,111,85,99,12)+bar(30,129,44,150,5)+circle([49,139],6,rubber)
+ break
+ case 28:back+=bar(49,13,49,152,4)+bar(43,13,43,152,1);break
+ case 40:back+=stack(14)+bar(25,59,...w,1.5,ice)+grip(...w);break
+ case 41:back+=box(33,6,114,145,'#263946',0)+[25,55,85,115].map(y=>bar(34,y,145,y,1,'#415267')).join('');break
+ }
+ const who=plain?3:coach??mlDefaultCast[i]
+ const skin=['#d6bba3','#ffc597','#ffdb41','#dfaa84'][who],shirt=['#7be9e8','#f37dab','#ef9730','#48d9be'][who],shorts=['#977452','#536ccc','#496d9d','#566dab'][who]
+ const dark=['#978a81','#c28367','#c6952c','#a87655'][who]
+ const angle=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI
+ const direction=angle(s,h)-90
+ const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
+ function muscle(p,q,r,t,c){
+ const d=distance(p,q)
+ return grp('translate('+p+') rotate('+angle(p,q)+')',path('M0 -'+r+' Q'+.36*d+' -'+(r+1.7)+' '+d+' -'+t+' a'+t+' '+t+' 0 0 1 0 '+2*t+' Q'+.65*d+' '+(t+1)+' 0 '+r+' a'+r+' '+r+' 0 0 1 0 -'+2*r+'Z',c,edge,1.25)+bar(0,-r*.55,d*.55,-t*.6,.65,'#ffffff44'))
+ }
+ function shoe(p,rotation,flip,near){
+ return grp('translate('+p+') rotate('+rotation+') scale('+(flip?-1:1)+' 1)',path('M-4 -3 L3 -3 Q6 1 12 2 Q15 3 13 7 H-5Z',near?'#f2f3ea':'#94a6b1')+bar(-4,6,12,6,1.6,near?aqua:steel)+path('M2 -2L0 2M5 0L4 3','none',edge,1))
+ }
+ function leg(knee,ankle,near){
+ const hip=[h[0]+(front?(near?6:-6):0),h[1]]
+ const handoff=[hip[0]+.50*(knee[0]-hip[0]),hip[1]+.50*(knee[1]-hip[1])]
+ let rot=near?footAngle:0
+ if([24,29].includes(i))rot=53
+ if(!near&&[12,18,36].includes(i))rot=35
+ if(i===23&&end)rot=33
+ if([27,33,35].includes(i)&&ankle[1]<130)rot=-60
+ if(i===10)rot=55
+ if([32,34].includes(i))rot=-22
+ return muscle(hip,knee,7.4,4.7,near?skin:dark)+muscle(knee,ankle,4.5,2.7,near?skin:dark)+muscle(hip,handoff,8.1,7.2,near?shorts:'#384961')+shoe(ankle,rot,!near&&front,near)
+ }
+ const arm=(el,hand,near)=>{
+ const sh=[s[0]+(front?(near?11:-11):0),s[1]]
+ const flat=[0,17,24,27,29,30,32,33,34].includes(i)&&hand[1]>134
+ const db=[2,4,22,37,38,39].includes(i)
+ return muscle(sh,el,4.8,3.3,near?skin:dark)+muscle(el,hand,3.4,2.35,near?skin:dark)+
+ (db?grp('translate('+hand+') rotate('+(i===22?90:i===38?0:angle(el,hand)-90)+')',bar(-9,0,9,0,3,ice)+[-9,6].map(x=>box(x-1,-7,5,14,rubber,1.8)).join('')):'')+
+ (flat?bar(hand[0]-3,hand[1],hand[0]+(i===24||i===29||i===34?-8:7),hand[1]+2,4,skin):circle(hand,3.9,near?skin:dark)+path('M'+(hand[0]-2)+' '+hand[1]+'l3 1','none',edge,.85))
+ }
+ const eyes=(x,y,r)=>circle([x,y],r,'#fff',edge,.95)+circle([x+.7,y+.1],.95,edge,edge,.4)
+ const head=()=>{
+ const hair=who===0?'#bce2fa':'#e27625'
+ const face=who===2?box(-8,-14,16,28,skin,8):path('M-10 -6 Q-10 -14 0 -14 Q10 -14 10 -5 L10 4 Q9 13 1 14 Q-8 14 -10 4Z',skin)
+ const hairBack=who===0?path('M-6 12L-15 15L-13 7L-20 5L-14 0L-21 -6L-13 -8L-18 -17L-7 -14L-7 -23L1 -16L8 -23L10 -14L19 -17L14 -8L20 -5L13 0L16 7L11 6L13 12Z',hair):who===1?path('M-9 4 Q-14 0 -14 -9 Q-27 -15 -22 4 L-24 12 Q-12 8 -14 -6 Q-12 -20 2 -17 Q13 -16 11 -3Z',hair):''
+ const top=who===2?box(-7,-24,14,13,'#292b36',2)+box(-7,-16,14,4,'#7994a6',1)+box(-12,-13,24,3,'#292b36',1):who===0?path('M-8 -5 Q0 -10 9 -5L9 -8 Q0 -13 -8 -8Z',hair,edge,.95):who===1?path('M-11 2 Q-14 -15 -3 -16 Q9 -19 11 -7 Q4 -9 1 -12 Q-2 -5 -9 -4Z',hair):path('M-11 -2L-11 -13L7 -16L12 -9L-5 -7L-7 0Z','#273948')
+ const details=who===0?path('M-5 7Q1 5 6 8 M-6 5L-7 8 M7 5L8 8','none',edge,1)+path('M0 8L1 11L3 8','#8fc975',edge,.5):path('M-3 7Q1 9 5 6','none',edge,1.1)
+ const rear=i===10||i===13
+ const faceArt=rear?(who===2?face+top:face+hairBack+circle([0,-2],11,hair)+top):hairBack+face+circle([-9,2],2.2,skin)+eyes(-3.3,-1,4.2)+eyes(5,-1,4.2)+path('M1 1q4 4 0 3','none',edge,1)+details+top
+ const horizontal=[0,17,25,27,30,33,35].includes(i)&&s[1]>118
+ const tilt=horizontal?-89:[24,29,34].includes(i)?89:i===21&&!end?48:direction*.72
+ const x=horizontal?s[0]-21:[24,29,34].includes(i)?s[0]-19:s[0]+Math.sin(direction*Math.PI/180)*17
+ const y=horizontal?139:[24,29,34].includes(i)?s[1]-4:s[1]-Math.cos(direction*Math.PI/180)*17
+ return tube(s,[x,y],6,skin)+grp('translate('+x+' '+y+') rotate('+tilt+') scale('+(i===10||i===16||i===20?.76:.86)+')',faceArt)
+ }
+ const wide=front?13:9
+ const torso=grp('translate('+s+') rotate('+direction+')',path('M-'+wide+' 0 Q0 -8 '+wide+' 0 L8 24 L9 '+distance(s,h)+' L-9 '+distance(s,h)+' L-8 25Z',shirt)+path('M-'+wide+' 0L-6 -2Q0 9 6 -2L'+wide+' 0M-7 30L6 33','none',edge,1)+path('M-7 4L-5 27','none','#ffffff80',2.2))
+ const farLeg=k2?leg(k2,a2,false):''
+ const farArm=e2?arm(e2,w2,false):''
+ const nearer=leg(k,a,true)
+ const person=farArm+(front?torso+farLeg:farLeg+torso)+nearer+head()+arm(e,w,true)
+ const ring=(p,c)=>circle(p,6.8,'none',c,1.35)
+ const hands=ring(w,gold)+(w2?ring(w2,gold):'')
+ const feet=ring(a,aqua)+(a2?ring(a2,aqua):'')
+ const vector=(p,q)=>grp('translate('+p+') rotate('+angle(p,q)+')',bar(0,0,distance(p,q)-4,0,2.6,'#d1ff4d')+path('M'+distance(p,q)+' 0l-8 -5v10Z','#d1ff4d',edge,.75))
+ const arrow=mlCues[i][3]
+ const pointer=!end&&arrow?vector(arrow.slice(0,2),arrow.slice(2)):''
+ const vb=mat&&i!==25&&i!==34?'-9 53 198 112':i===1?'-6 17 192 148':i===38?'-5 -6 190 176':'-6 -8 192 174'
+ return '<svg role="img" aria-label="'+g[0]+' · '+label+'" viewBox="'+vb+'">'+back+person+over+hands+feet+pointer+'</svg>'
+}
+// Insets isolate contacts that are hidden in profile or behind the frame.
+function labDetail(i){
+ const ink='#0c1b24',pad='#f582a9',steel='#526b80',lime='#d2fe51',aqua='#67eddb',gold='#ffce64'
+ const line=(x,y,u,v,c,d)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+d+'" stroke-linecap="round"/>'
+ const rect=(x,y,w,h,c,r=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+ink+'" stroke-width="1.5"/>'
+ const ring=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="7" stroke="'+c+'" stroke-width="2" fill="none"/>'
+ const pin=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+c+'" stroke="'+ink+'"/>'
+ const point=(x,y,z,t)=>line(x,y,z,t,lime,1.5)+pin(x,y,lime)
+ const grip=(x,y)=>rect(x-5,y-6,10,14,gold,3)+line(x-2,y-5,x-2,y,ink,1)+line(x+1,y-5,x+1,y,ink,1)
+ const shoe=(x,y)=>rect(x-7,y-16,14,33,aqua,7)+line(x-4,y+7,x+4,y+7,ink,2)+line(x-4,y-6,x+4,y-6,ink,1)+line(x-4,y-2,x+4,y-2,ink,1)
+ let title,copy,art
+ if(i===7||i===15){
+ const curl=i===7
+ title=curl?'Roller behind the calf':'Roller in front of the shin'
+ copy='Side view. Line the knee up with the round machine pivot. '+(curl?'The rear roller sits above the heel. Secure the upper pad across the thighs.':'The front roller rests above the ankle, clear of the foot.')
+ art=rect(6,31,53,9,steel)+line(17,22,66,22,'#b3c6dc',15)+line(66,22,66,65,'#b3c6dc',11)+line(66,66,81,66,aqua,7)+ring(66,22,lime)+pin(66,22,ink)+rect(curl?46:73,48,13,15,pad)+(curl?rect(21,6,32,9,pad):'')+point(curl?52:80,55,curl?24:100,43)+line(66,22,96,10,lime,1)
+ }else if(i===3||i===6){
+ const outside=i===3
+ title=outside?'Pads outside the knees':'Pads inside the knees'
+ copy='View from above. Place each pad against the '+(outside?'outer':'inner')+' thigh just above the knee. Keep your feet on the matching supports.'
+ art=rect(18,41,84,30,steel)+line(48,55,33,18,'#b3c6dc',17)+line(72,55,87,18,'#b3c6dc',17)+[33,87].map((x,j)=>rect(x-5+(outside?1:-1)*(j?15:-15),13,10,25,pad)+ring(x,18,aqua)).join('')
+ }else if(i===11||i===1||i===0||i===30){
+ title=i===1?'Belt and footplate':i===11?'Footplate looking forward':'Feet from above'
+ copy=i===1?'Centre the belt across your hip crease. Plant both feet evenly on the raised platform.':i===11?'Use the full sole on each side of the plate. Knees follow the direction of your toes as the sled moves.':'Place feet parallel and about hip-width apart. Keep both heels down as the hips lift.'
+ art=rect(8,6,104,66,steel)+[16,28,40,52,64].map(y=>line(13,y,107,y,ink,1)).join('')+shoe(37,38)+shoe(83,38)+line(59,11,59,66,'#9eb1c3',1.4)
+ }else if([5,8,13,20,42].includes(i)){
+ title=i===20?'Stack hands above elbows':i===13?'Chest against the pad':i===5?'Handles at chest level':i===8?'Grips at upper chest':'Grips at mid-chest'
+ copy=i===20?'Set the seat so the handles start near shoulder height. Aim for upright forearms.':i===13?'Face the support. Start with the grips in front of you, then open your arms without lifting your shoulders.':i===5?'Set a small bend in each elbow. Keep this angle as the handles sweep together.':'Adjust the seat before loading. Wrap thumbs around the handles and keep hands in line with forearms.'
+ const y=i===20?13:i===8?34:i===13?29:42
+ art=rect(40,24,40,49,'#349d9c',10)+line(51,25,69,25,ink,1.4)+[19,101].map((x,j)=>line(j?77:43,30,x,i===20?42:50,'#b3c6dc',9)+line(x,i===20?42:50,x,y,'#b3c6dc',8)+line(x-8,y,x+8,y,steel,5)+grip(x,y)).join('')+line(35,y,85,y,lime,1.6)
+ }else if(i===10||i===16){
+ title=i===10?'Knees on the moving pad':'Pad above the knees'
+ copy=i===10?'Use the step and overhead grips to get on and off. The pad follows your knees. More counterweight gives more help.':'Sit facing the stack. Secure both thighs and draw the bar down in front of your face towards your collarbone.'
+ art=line(10,13,110,13,steel,7)+grip(22,13)+grip(98,13)+rect(32,30,56,22,steel)+line(45,36,45,60,'#b3c6dc',14)+line(75,36,75,60,'#b3c6dc',14)+rect(24,i===10?62:41,72,10,pad)
+ }else if(i===14||i===40){
+ title=i===14?'Both feet braced':'Cable pulls from the side'
+ copy=i===14?'Place feet evenly on the stops. Hold the handle with both hands and pull towards your lower ribs.':'View from above. Stand with one shoulder towards the stack. Press straight out from your chest. Resist the sideways pull.'
+ art=i===14?rect(8,32,104,42,steel)+shoe(25,53)+shoe(95,53)+line(60,2,60,29,'#c6d3df',2)+line(47,29,73,29,steel,6)+grip(48,29)+grip(72,29):rect(3,10,12,57,steel)+line(12,35,75,12,'#c6d3df',2)+rect(54,48,42,20,'#349d9c',10)+line(57,54,75,12,'#b3c6dc',6)+line(93,54,75,12,'#b3c6dc',6)+grip(75,12)+point(101,16,101,43)
+ }else if(i===19||i===21){
+ title=i===19?'Centre the working foot':'Pad below the hip crease'
+ copy=i===19?'Keep the other foot on the fixed base. Press the moving plate with your heel while your torso stays against the support.':'Leave the hip crease free so you can hinge. Secure the ankles and finish in line with your legs.'
+ art=i===19?rect(8,5,43,53,steel)+shoe(29,30)+rect(59,66,53,8,steel)+shoe(84,49):line(18,66,92,9,'#b3c6dc',15)+line(60,34,93,9,'#349d9c',17)+line(37,63,57,47,pad,11)+pin(61,33,lime)+point(53,50,85,56)
+ }else return ''
+ return '<aside class="mlInset"><svg role="img" aria-label="'+title+'" viewBox="0 0 120 80">'+art+'</svg><div><b>'+title+'</b><p>'+copy+'</p></div></aside>'
+}
+function labFrames(g,coach,plain=false){
  const keys=g[1].split(' ')
- return '<div class="mlFrames">'+keys.map((k,j)=>{const label=keys.length===1?'Hold':j?'Finish':'Start';return '<figure>'+labPlate(g,k,label)+'<figcaption>'+label+'</figcaption></figure>'}).join('')+'</div>'
+ return '<div class="mlFrames">'+keys.map((k,j)=>{const label=keys.length===1?'Hold':j?'Finish':'Start';return '<figure>'+labPlate(g,k,label,coach,plain)+'<figcaption>'+label+'</figcaption></figure>'}).join('')+'</div>'
 }
 function formCard(g){
- return '<div class="mlGuide">'+labFrames(g)+(g[1].includes(' ')?'<button onclick="mlReplay(this)">Replay positions</button>':'')+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · '+(g[1].includes(' ')?'Move':'Hold')+'</b>'+g[7]+'</p><p><b>Form check</b>'+g[8]+'</p></div><p>Alternative · '+g[9]+'</p><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
+ const i=liftBook.indexOf(g),[hands,feet,action]=mlCues[i]
+ const zoom=g[1].includes(' ')?'<div class=mlZoom role=group aria-label="Pose view">'+['Start','Finish','Both'].map((label,n)=>'<button type=button aria-pressed="'+(n===2)+'" onclick="mlZoom(this,'+n+')">'+label+'</button>').join('')+'</div>':''
+ const controls=['Rick','Summer','Mr Poopybutthole'].map((c,n)=>'<button type="button" aria-pressed="'+(n===mlDefaultCast[i])+'" onclick="mlCast(this,'+i+','+n+')">'+c+'</button>').join('')
+ return '<div class="mlGuide"><div class="mlCast" role="group" aria-label="Illustration character">'+controls+'</div>'+zoom+'<div class="mlPlates">'+labFrames(g)+'</div><div class="mlLegend"><span>Hands</span><span>Feet</span>'+(g[1].includes(' ')?'<span>Direction</span>':'')+'</div><div class="mlContacts"><p><b>Hands</b>'+hands+'</p><p><b>Feet</b>'+feet+'</p></div>'+labDetail(i)+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · '+(g[1].includes(' ')?'Move':'Hold')+'</b>'+action+'</p><p><b>Form check</b>'+g[8]+'</p></div>'+(/machine|cable|deck|bench/i.test(g[5])?'<small>Equipment varies. Match the adjustment points and safety stops on your machine.</small>':'')+
+ (g[1].includes(' ')?'<button class="mlAuto" type="button" onclick="mlReplay(this,'+i+')">Replay positions · training model</button>':'')+
+ '<p>Alternative · '+g[9]+'</p><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
 }
-function mlReplay(button){
- const screens=button.previousElementSibling.querySelectorAll('figure')
- const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
- let step=Number(button.dataset.step||0)
- function advance(){
- if(!button.isConnected)return
- step=(step+1)%3
- screens.forEach((s,i)=>s.hidden=step!==0&&step!==i+1)
- button.dataset.step=step
- button.textContent=['Replay positions','Show finish','Show both'][step]
- if(!reduced&&step){button.disabled=true;setTimeout(advance,1300)}else button.disabled=false
+
+function mlPose(root,n){
+ root.querySelectorAll('.mlPlates figure').forEach((f,j)=>{f.hidden=n!==2&&j!==n})
+ root.querySelectorAll('.mlZoom button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===n)))
+}
+function mlZoom(button,n){
+ const root=button.closest('.mlGuide')
+ root.mlStop?.()
+ mlPose(root,n)
+}
+function mlCast(b,i,n){
+ const root=b.closest('.mlGuide')
+ root.mlStop?.()
+ root.querySelector('.mlPlates').innerHTML=labFrames(liftBook[i],n)
+ root.querySelectorAll('.mlCast button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
+ const chosen=[...root.querySelectorAll('.mlZoom button')].findIndex(t=>t.getAttribute('aria-pressed')==='true')
+ mlPose(root,chosen<0?2:chosen)
+}
+function mlReplay(b,i){
+ const root=b.closest('.mlGuide')
+ if(root.mlStop){root.mlStop();return}
+ if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
+ const stage=root.querySelector('.mlPlates'),prior=stage.innerHTML,caption=b.textContent
+ stage.innerHTML=labFrames(liftBook[i],3,true)
+ const frames=stage.querySelectorAll('figure')
+ b.textContent='Stop replay'
+ let timer
+ root.mlStop=()=>{
+  clearTimeout(timer)
+  stage.innerHTML=prior
+  b.textContent=caption
+  delete root.mlStop
  }
- advance()
+ function step(n){
+  if(!root.isConnected||n===2){root.mlStop();return}
+  frames.forEach((f,j)=>f.hidden=j!==n)
+  timer=setTimeout(()=>step(n+1),1600)
+ }
+ step(0)
 }
+
 const mlPrivate=typeof guidedLift==='function'
 const mlMoves=liftBook.map((g,i)=>{
  const type=[2,8,10,11,12,14,16,18,20,24,26,42].includes(i)?'Compound':[28,29,30,31,34,35,36,40].includes(i)?'Stability':[41].includes(i)?'Mobility':'Isolation'
