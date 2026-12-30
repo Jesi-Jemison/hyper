@@ -135,3 +135,64 @@ body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2v
 .lab .scan[data-selected]{border-bottom:3px solid var(--frame)}
 @media(min-width:800px){.lab .breakPanel{display:flex;gap:16px;align-items:center}.lab .breakPanel h3{min-width:190px}.lab .breakPanel .row{flex:1}}
 @media(max-width:560px){.lab header{margin-bottom:14px;padding:8px}.lab header h1{font-size:28px;margin:4px 0}.lab #nav{gap:6px}.lab #nav button:has(i){font-size:.87rem;padding:5px}.lab #nav button:has(i) .prop{display:block;margin:0 auto}.lab #nav details{flex-basis:100%}.lab #nav details summary,.lab #timer summary{padding:8px 0}.lab #main #recharge details,.lab #main #radar details{padding:4px 7px}}
+
+/* Movement Lab */
+.lab #library{grid-column:1/-1;scroll-margin-top:12px;padding:clamp(10px,2vw,24px);border:1px solid #44626b;background:#10191f;container-type:inline-size}
+.lab #library>summary{display:flex;align-items:center;color:var(--lime);gap:8px;padding:0}
+.lab #library>summary:after{content:"+";margin-left:auto;font-size:1.5rem}
+.lab #library[open]>summary:after{content:"−"}
+.lab #mlBox{--muted:#b3c5cd;font-size:16px;color:var(--cream)}
+.lab .mlHead{display:flex;align-items:center;gap:16px;padding:24px 16px 24px 22px;border-left:6px solid var(--lime);border-radius:8px;background:repeating-linear-gradient(115deg,transparent 0 16px,#40e9d310 16px 21px),linear-gradient(105deg,#213a40,#0f1b22);box-shadow:0 3px var(--cyan),0 7px #f951a7;margin:6px 0 22px}
+.lab .mlHead h2{font:italic 1000 clamp(2rem,6cqw,4.6rem)/1 system-ui;letter-spacing:-.055em;margin:4px 0;color:var(--cream);text-shadow:2px 3px #061011}
+.lab .mlHead small{font-weight:800;color:var(--cyan);font-size:.75rem;letter-spacing:.16em}
+.lab .mlHead .prop{font-size:clamp(40px,7cqw,75px)}
+.lab #mlBar,.lab .mlTools,.lab .mlBtns{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.lab #mlBar{margin:10px 0 16px;padding:12px;background:#23333c;border-radius:14px}
+.lab #mlBar strong{font:800 1rem system-ui;color:var(--cream);letter-spacing:0;flex:auto}
+.lab #mlBar a{font-size:.92rem;padding:10px 6px;text-decoration:underline}
+.lab #mlBox :is(button,input,select),.lab .mlJump{border-radius:10px;min-height:44px;padding:10px 12px;font:750 .94rem/1.2 system-ui;box-shadow:none;max-width:100%;border:1px solid #516772}
+.lab #mlBox button:not(.on),.lab .mlJump{background:#253740;color:#e4f5f6}
+.lab #mlBox button:hover{border-color:var(--cyan);color:var(--cyan);background:#15262e}
+.lab #mlBox .on{background:var(--lime);color:#152113;border-color:transparent}
+.lab #mlBox :is(input,select){background:#0e161c;color:#edf6f7;width:100%;min-width:0;color-scheme:dark}
+.lab #mlBox input::placeholder{color:#a7b7c1}
+.lab #mlBox .mlTools input{flex:1 1 150px;padding-inline:14px;font-weight:550}
+.lab .mlFilters,.lab .mlFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:10px;margin-top:12px}
+.lab #mlBox label{display:grid;gap:6px;color:#c1d6dd;font-size:.83rem;font-weight:700}
+.lab .mlCount{font-size:.88rem;color:var(--muted);margin:16px 0}
+.lab .mlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:14px}
+.lab .mlTile{min-width:0;background:#1b2931;border-radius:17px;border:1px solid #38505a;display:flex;flex-direction:column;overflow:hidden;transition:border-color .15s}
+.lab .mlTile:focus-within,.lab .mlTile:hover{border-color:var(--cyan)}
+.lab #mlBox .mlPhoto{display:block;width:100%;padding:0;border:0;background:#101d24;border-radius:0}
+.lab #mlBox .mlPhoto:focus-visible{outline-offset:-4px}
+.lab .mlFrames{display:flex;align-items:stretch;gap:2px;background:#243a43;border-radius:10px;overflow:hidden;width:100%}
+.lab .mlFrames figure{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0;margin:0;padding:10px;background-color:#101c22;background-image:linear-gradient(#94dede09 1px,transparent 1px),linear-gradient(90deg,#94dede09 1px,transparent 1px);background-size:22px 22px}
+.lab .mlFrames svg{width:100%;display:block;height:clamp(138px,23vw,255px)}
+.lab .mlTile .mlFrames svg{height:128px}
+.lab .mlFrames figcaption{font:800 .71rem system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);text-align:center}
+.lab .mlFrames figure+figure figcaption{color:var(--lime)}
+.lab .mlInfo{flex:auto;padding:14px 15px 8px}
+.lab .mlInfo small{font-weight:750;font-size:.8rem}
+.lab .mlInfo h4{font-size:1.23rem;line-height:1.18;letter-spacing:-.025em;margin:5px 0;color:#fff5dd}
+.lab .mlInfo p{font-size:.86rem;color:#b5c7ce}
+.lab .mlTile .mlBtns{padding:0 14px 14px}
+.lab .mlTile .mlBtns button{flex:auto}
+.lab #mlModal{width:min(94vw,740px);max-width:94vw;max-height:92dvh;overflow:auto;margin:auto;padding:clamp(14px,3vw,26px);background:#142128}
+.lab #mlModal::backdrop{background:#010509cf;backdrop-filter:blur(5px)}
+.lab .mlSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:12px 0}
+.lab .mlSteps p{background:#22353f;padding:13px;border-radius:12px;font-size:.94rem;margin:0}
+.lab .mlSteps b{display:block;margin-bottom:6px;color:var(--cyan)}
+.lab .mlSteps p:last-child b{color:#ff94bb}
+.lab #mlBuilder,.lab .mlSession{padding:15px;border-radius:16px;border:1px solid var(--cyan);background:#101a21;margin:14px 0}
+.lab .mlSlot{padding:12px;background:#20303a;margin:10px 0;border-radius:10px}
+.lab .mlSlot b{display:block;margin-bottom:6px}
+.lab .mlSlot .mlBtns{justify-content:flex-start}
+.lab #mlSaved:not(:empty){margin-bottom:18px}
+.lab .mlJump{display:inline-block;text-decoration:none;margin:12px 0}
+@container(max-width:590px){.lab .mlHead{padding:14px 10px;gap:8px}.lab .mlHead small{letter-spacing:.06em;font-size:.65rem}.lab .mlHead h2{font-size:clamp(1.45rem,7cqw,2rem)}.lab .mlHead .prop{font-size:30px}.lab .mlFilters,.lab .mlFields{grid-template-columns:repeat(2,minmax(0,1fr))}.lab .mlFilters label:first-child{grid-column:1/-1}.lab #mlBox select{font-size:.89rem;padding:8px}.lab .mlGrid{gap:12px}.lab #mlBox .mlFields input{padding:6px}.lab #mlBox input{font-size:16px}}
+.lab .mlGuide .mlFrames{margin:14px 0}
+.lab .mlGuide details .scan{max-width:244px}
+.lab #mlBox #mlBar{position:sticky;top:4px;z-index:3;border:1px solid #47636d;box-shadow:0 4px 20px #0006}
+.lab #mlBuilder{scroll-margin-top:140px}
+.lab #mlSaved{scroll-margin-top:140px}
+@media(max-height:510px){.lab #mlBox #mlBar{position:static}}

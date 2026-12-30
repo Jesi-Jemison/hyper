@@ -88,6 +88,7 @@ function valid(x){
  const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&shift(v,0)===v
  const slots=v=>Array.isArray(v)&&v.length===3&&v.every(i=>Number.isInteger(i)&&i>=-1&&i<7)
  const c=x.config
+ if(c.mlRoutines!==undefined&&(!Array.isArray(c.mlRoutines)||!c.mlRoutines.every(mlValid)||new Set(c.mlRoutines.map(r=>r.id)).size!==c.mlRoutines.length))return false
  if(c.gymProfile!==undefined&&(!obj(c.gymProfile)||!faces.includes(c.gymProfile.face)||typeof c.gymProfile.suit!=='string'||!Object.hasOwn(suits,c.gymProfile.suit)))return false
  if(c.gymRecovery!==undefined&&(!obj(c.gymRecovery)||!recoveries.includes(c.gymRecovery.activity)||!['Show','Hide'].includes(c.gymRecovery.prompt)||![c.gymRecovery.duration,c.gymRecovery.reminder].every(v=>typeof v==='string'&&validMinutes(v))))return false
  if(c.gymKit!==undefined&&(!obj(c.gymKit)||!equipment.includes(c.gymKit.kit)||typeof c.gymKit.avoid!=='string'))return false
@@ -268,55 +269,231 @@ Scapular wall slides|pulled slide|Shoulder mobility|Serratus anterior|Lower trap
 Chest press machine|chpress row|Horizontal push|Chest|Triceps|Seated machine|Set grips at chest height, feet flat.|Press forward then return under control.|Keep wrists straight.|Push-ups`.split('\n').map(line=>line.split('|'))
 const guideKey=name=>name.replace(/ · each$| [LR]$/g,'')
 const excludedMove=name=>/\b(?:dead[\s_-]*bugs?|bird[\s_-]*dogs?|burpees?)\b/i.test(name)
-function figure(key,label){
- const [n,h,e,w,k,a,j=k,b=a,u=e,v=w]=liftPoses[key]
- const head=[n[0]+(n[0]-h[0])*.26,n[1]+(n[1]-h[1])*.26]
- const line=(color,...points)=>'<polyline stroke="'+color+'" points="'+points.join(' ')+'"/>'
- const foot=p=>[p[0]+6,Math.min(96,p[1]+(key==='toes'?7:1))]
- return '<svg aria-label="'+label+'" role="img" viewBox="-4 -4 108 116" style="width:48%;max-width:200px;background:#131722;border-radius:14px"><g fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">'+
- line('#8695b3',h,j,b,foot(b))+line('#8695b3',n,u,v)+line('#d2bdff',head,n,h)+line('#bafa70',h,k,a,foot(a))+line('#65eeda',n,e,w)+
- '<circle cx="'+head[0]+'" cy="'+head[1]+'" r="6" fill="#f4ebff"/><circle cx="'+h[0]+'" cy="'+h[1]+'" r="3" fill="white"/></g><text x="50" y="107" font-size="7" text-anchor="middle" fill="white">'+label+'</text></svg>'
-}
-function showRep(button){
- const box=button.previousElementSibling,frames=box.querySelectorAll('svg')
- if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-  const next=((Number(button.dataset.frame)||0)+1)%3
-  button.dataset.frame=next
-  frames.forEach((f,j)=>f.style.display=!next||j===next-1?'':'none')
-  button.textContent=['Show start','Show finish','Show both positions'][next]
-  return
+// Joint coordinates in the same 100-unit plane as liftPoses. The view box follows the exercise.
+function labPlate(g,key,label){
+ const i=liftBook.indexOf(g)
+ const pose=liftPoses[key].map(p=>[...p])
+ if(i===41)pose.splice(4,2,[59,76],[59,94],[41,76],[41,94])
+ if(i===17)pose.splice(4,2,[70,65],[79,93],[58,71],[76,93])
+ if([12,18,23,36].includes(i))pose.splice(2,2,[63,pose[0][1]+8],[80,46])
+ if(i===9)pose.push(...(key==='stand'?[[44,76],[44,94]]:[]),[33,36],[21,43])
+ if([0,17,27,30,33].includes(i))pose.splice(0,1,[20,86])
+ if(i===24&&key==='high')pose.splice(0,1,[25,56])
+ if(i===24&&key==='low')pose.splice(3,1,[25,94])
+ if(i===29||i===34)pose.splice(2,2,[25,94],[42,94])
+ if(i===20||i===38)pose[3][1]=Math.max(5,pose[3][1])
+ if(i===1)pose.splice(0,1,[20,55])
+ if(i===19)pose.push(...(key==='kick'?[[51,76],[50,94]]:[]))
+ if([22,37].includes(i)&&key==='stand')pose[3]=[56,59]
+ if(i===42&&key==='row')pose.splice(2,2,[54,34],[72,33])
+ const [n,h,e,w,k,a,j=k,b=a,u=e,v=w]=pose
+ const front=['chair','wide','arms','fly','close','hang','pull','lat','pulled','slide','one','out'].includes(key)||key==='stand'&&[4,9].includes(i)
+ const floor=[0,17,24,25,27,29,30,32,33,34,35].includes(i)
+ const facing=['high','low','plank','side'].includes(key)?-1:1
+ const ink='#07171f',mint='#5febe1',lime='#c5fa44',blue='#759bc5',skin='#ffc795',far='#507186'
+ const stroke=(p,c,d)=>'<polyline points="'+p.join(' ')+'" stroke="'+c+'" stroke-width="'+d+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+ const bar=(p,d=3,c=far)=>stroke(p,ink,d+1.5)+stroke(p,c,d)
+ const dot=(p,r,c)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+c+'" stroke="'+ink+'" stroke-width=".8"/>'
+ const link=(s,t,r,q,c)=>{
+ const len=Math.hypot(t[0]-s[0],t[1]-s[1]),angle=Math.atan2(t[1]-s[1],t[0]-s[0])*180/Math.PI
+ return '<g transform="translate('+s+') rotate('+angle+')"><path d="M0 -'+r+' Q'+len*.42+' -'+(r+1)+' '+len+' -'+q+' a'+q+' '+q+' 0 0 1 0 '+2*q+' L0 '+r+' a'+r+' '+r+' 0 0 1 0 -'+2*r+'Z" fill="'+c+'" stroke="'+ink+'" stroke-width=".9"/><path d="M0 -'+r*.6+' L'+len*.8+' -'+q*.6+'" stroke="#fff" opacity=".29" stroke-width="1.2"/></g>'
  }
- button.disabled=true
- let i=0
- function tick(){
- if(!box.isConnected)return
- frames.forEach((f,j)=>f.style.display=i===6||j===i%2?'':'none')
- if(i++<6)setTimeout(tick,850)
- else button.disabled=false
+ let kit='',gear=''
+ const seat=(x,y)=>bar([[x+7,y],[x+7,97]],4)+bar([[x-4,97],[x+18,97]])+bar([[x-5,y],[x+18,y]],6,blue)
+ if([3,5,6,7,8,13,15,16,20,42].includes(i))kit+=seat(h[0],h[1]+7)+bar([[h[0]-6,h[1]+4],[n[0]-7,n[1]]],5)
+ if(i===1)kit+=seat(13,63)+bar([[13,62],[25,62]],5,blue)
+ if(i===11)kit+=bar([[13,46],[35,85],[48,85]],6)+bar([[31,81],[91,12]],3)+bar([[a[0]-9,a[1]-10],[a[0]+8,a[1]+9]],5,blue)
+ if([7,15].includes(i))kit+=bar([[k[0],k[1]],a],3)+dot(a,5,blue)
+ if([10,16].includes(i))kit+=bar([[10,97],[10,3],[89,3],[89,97]])+bar([[w[0],w[1]],[v[0],v[1]]],3,blue)+bar([[50,3],[50,w[1]]],1)
+ if(i===10)kit+=bar([[40,k[1]+5],[60,k[1]+5]],4)
+ if([14,40].includes(i))kit+=bar([[96,97],[96,12]],4)+bar([w,[96,w[1]]],1,mint)+dot([96,w[1]],3,blue)
+ if(i===19)kit+=bar([[a[0]-3,a[1]-6],[a[0]+3,a[1]+2]],3,blue)
+ if(i===14)kit+=seat(28,65)
+ if(i===21)kit+=bar([[14,97],[47,68]],5)+bar([[47,68],[47,97]],3)
+ if(i===9)kit+=bar([[21,97],[21,43],[16,43]],2)
+ if([12,18,19,23,36].includes(i))kit+=bar([[w[0],97],[w[0],w[1]],[w[0]+9,w[1]]],2)
+ if(i===28)kit+=bar([[28,14],[28,97]],3)
+ if(i===41)kit+=bar([[12,96],[12,5],[88,5],[88,96]],2)
+ if([5,8,13,20,42].includes(i))kit+=bar([[h[0]-14,90],[h[0]-14,16],w],2)
+ const leg=(hip,knee,ankle,near,dir)=>{
+ const toe=['high','low','plank','side'].includes(key)?[ankle[0]-2,96]:[ankle[0]+dir*6,ankle[1]+(key==='toes'?6:2)]
+ return link(hip,knee,5.5,3.6,near?'#5573ad':far)+link(knee,ankle,3.5,2,near?blue:far)+bar([ankle,toe],4,near?'#e1ebfb':far)+stroke([[toe[0]-dir*4,toe[1]+2],[toe[0]+dir,toe[1]+2]],lime,1.3)
  }
- tick()
+ const arm=(shoulder,elbow,hand,near)=>{
+ if(/Dumbbell/.test(g[5]))gear+=bar([[hand[0]-5,hand[1]],[hand[0]+5,hand[1]]],2)+[-5,5].map(d=>bar([[hand[0]+d,hand[1]-3],[hand[0]+d,hand[1]+3]],3,'#ff72ae')).join('')
+ return link(shoulder,elbow,3.3,2.4,near?mint:far)+link(elbow,hand,2.6,1.7,near?skin:'#bc8468')+dot(hand,2.2,near?skin:'#bc8468')
+ }
+ const dx=h[0]-n[0],dy=h[1]-n[1],rot=-Math.atan2(dx,dy)*180/Math.PI
+ const side=front?(e[0]<n[0]?-6:6):0
+ const neck=[n[0]-dx*.22,n[1]-dy*.22]
+ const head='<g transform="translate('+neck+') rotate('+rot+')"><path d="M-5 -3 Q-5 -9 0 -9 Q6 -9 5 -2 L4 2 Q0 6 -4 2Z" fill="'+skin+'" stroke="'+ink+'"/><path d="M-5 0 Q-7 -9 -2 -9 L5 -11 L6 -6 L-2 -5 L-4 0Z" fill="#25364b" stroke="'+ink+'"/>'+bar([[-4,-4],[5,-4]],1.4,lime)+dot([facing*2,-1],.53,ink)+(front?dot([-2,-1],.53,ink):'')+'</g>'
+ const legs=leg([h[0]+(front?3:0),h[1]],k,a,true,1)
+ const farK=front&&j===k&&key!=='out'?[43,k[1]]:j,farA=front&&b===a&&key!=='out'?[43,a[1]]:b
+ const farW=front&&w===v?[100-w[0]-5,w[1]]:v,farE=front&&e===u?[100-e[0]-6,e[1]]:u
+ const silhouette=(front||j!==k?leg([h[0]-3,h[1]],farK,farA,false,-1):'')+(front||u!==e?arm([n[0]-side,n[1]],farE,farW,false):'')+
+ link(n,h,front?9:6.7,5.6,'#20bcb8')+bar([[h[0]-4,h[1]],[h[0]+4,h[1]]],4,'#273454')+legs+head+arm([n[0]+side,n[1]],e,w,true)
+ const y=[20,38].includes(i)?-12:floor?(i===34?0:i===24||i===32?26:36):i===1?27:-8
+ const floorY=[0,17,25,27,30,33,35].includes(i)?95:98
+ return '<svg role="img" aria-label="'+g[0]+' · '+label+'" viewBox="-4 '+y+' 108 '+(104-y)+'">'+stroke([[4,floorY],[98,floorY]],'#547384',1.2)+(floor?bar([[8,floorY],[95,floorY]],2,'#348d90'):'')+kit+silhouette+gear+'</svg>'
 }
-function formCard(g){return guideScan(g)+instructions(g)}
-function instructions([name,poses,type,main,other,gear,setup,move,avoid,alt]){
- const [first,end]=poses.split(' ')
- return '<p><b style="color:#bafa70">'+type+'</b> · '+gear+'</p><div style="display:flex;justify-content:center;gap:4%">'+figure(first,end?'START':'HOLD')+(end?figure(end,'FINISH'):'')+'</div>'+
- (end?'<button type="button" onclick="showRep(this)">▶ Replay positions</button>':'')+
- '<p><b>Primary</b> · '+main+'<br><b>Supporting</b> · '+other+'</p><p><b>Set up</b> · '+setup+'</p><p><b>'+(end?'Move':'Hold')+'</b> · '+move+'</p><p style="color:#ffd692">'+avoid+'</p><p>Alternative · '+alt+'</p>'
+function labFrames(g){
+ const keys=g[1].split(' ')
+ return '<div class="mlFrames">'+keys.map((k,j)=>{const label=keys.length===1?'Hold':j?'Finish':'Start';return '<figure>'+labPlate(g,k,label)+'<figcaption>'+label+'</figcaption></figure>'}).join('')+'</div>'
 }
+function formCard(g){
+ return '<div class="mlGuide">'+labFrames(g)+(g[1].includes(' ')?'<button onclick="mlReplay(this)">Replay positions</button>':'')+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · '+(g[1].includes(' ')?'Move':'Hold')+'</b>'+g[7]+'</p><p><b>Form check</b>'+g[8]+'</p></div><p>Alternative · '+g[9]+'</p><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
+}
+function mlReplay(button){
+ const screens=button.previousElementSibling.querySelectorAll('figure')
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ let step=Number(button.dataset.step||0)
+ function advance(){
+ if(!button.isConnected)return
+ step=(step+1)%3
+ screens.forEach((s,i)=>s.hidden=step!==0&&step!==i+1)
+ button.dataset.step=step
+ button.textContent=['Replay positions','Show finish','Show both'][step]
+ if(!reduced&&step){button.disabled=true;setTimeout(advance,1300)}else button.disabled=false
+ }
+ advance()
+}
+const mlPrivate=typeof guidedLift==='function'
+const mlMoves=liftBook.map((g,i)=>{
+ const type=[2,8,10,11,12,14,16,18,20,24,26,42].includes(i)?'Compound':[28,29,30,31,34,35,36,40].includes(i)?'Stability':[41].includes(i)?'Mobility':'Isolation'
+ const kit=/Dumbbell/.test(g[5])?'Free weights':/Cable/.test(g[5])?'Cable':/machine|deck/i.test(g[5])?'Machine':'Bodyweight'
+ const area=['Glutes','Glutes','Hamstrings','Glutes','Shoulders','Chest','Thighs','Hamstrings','Chest','Glutes','Back','Quads','Quads','Shoulders','Back','Quads','Back','Glutes','Glutes','Glutes','Shoulders','Back','Arms','Calves','Chest','Core','Quads','Core','Quads','Core','Glutes','Balance','Glutes','Core','Core','Core','Quads','Arms','Arms','Arms','Core','Shoulders','Chest'][i]
+ return {g,i,type,kit,area,timed:[28,29,30,31,34,35,36].includes(i)}
+})
+const mlFilters={q:'',area:'',type:'',kit:'',group:'',sort:'A–Z'}
+let mlCart=[],mlEdit='',mlName='',mlOpen=false,mlRunning='',mlBuild=false
+const mlText=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const mlBox=()=>document.getElementById('mlBox')
+const mlRoutines=()=>mlPrivate?data.config.mlRoutines||[]:[]
+function mlSelect(key,title,values){
+ return '<label>'+title+'<select onchange="mlFilters[\''+key+'\']=this.value;mlRefresh()">'+values.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return '<option value="'+v+'" '+(mlFilters[key]===v?'selected':'')+'>'+l+'</option>'}).join('')+'</select></label>'
+}
+function mlResults(){
+ const {area,type,kit,q,group,sort}=mlFilters
+ const list=mlMoves.filter(x=>(!area||x.area===area)&&(!type||type===x.type)&&(!kit||kit===x.kit||kit==='Machine'&&x.kit==='Cable')&&q.toLowerCase().trim().split(/\s+/).every(w=>[x.g[0],...x.g.slice(2,6),x.area,x.kit,x.type].join(' ').toLowerCase().includes(w)))
+ list.sort((a,b)=>(group?a[group].localeCompare(b[group]):0)||(sort==='Catalogue'?a.i-b.i:a.g[0].localeCompare(b.g[0])*(sort==='A–Z'?1:-1)))
+ let html='<p class="mlCount" role="status">'+list.length+' of '+mlMoves.length+' exercises</p>'
+ if(!list.length)return html+'<p>No matches. Clear a filter or try another search.</p>'
+ let last
+ for(const x of list){
+ const {g,i}=x,added=mlCart.some(a=>a.name===g[0])
+ if(!last||group&&last[group]!==x[group])html+=(last?'</div>':'')+(group?'<h3>'+x[group]+'</h3>':'')+'<div class="mlGrid">'
+ html+='<article class="mlTile"><button class="mlPhoto" aria-label="View guide for '+g[0]+'" onclick="mlShow('+i+')">'+labFrames(g)+'</button><div class="mlInfo"><small>'+g[3]+' · '+x.type+'</small><h4>'+g[0]+'</h4><p>'+(x.kit===g[5]?x.kit:x.kit+' · '+g[5])+'</p></div><div class="mlBtns"><button onclick="mlShow('+i+')" aria-label="How to do '+g[0]+'">Guide</button><button aria-label="'+(added?'Review ':'Add ')+g[0]+' in routine" onclick="mlAdd('+i+')" class="'+(added?'':'on')+'">'+(added?'✓ Added':'+ Routine')+'</button></div></article>'
+ last=x
+ }
+ return html+'</div>'
+}
+function mlRefresh(){document.getElementById('mlResults').innerHTML=mlResults()}
+function mlShow(i){
+ const {g,type,kit}=mlMoves[i],modal=document.getElementById('mlModal')
+ modal.innerHTML='<div class="mlTools"><small>'+type+' / '+kit+'</small><button onclick="this.closest(\'dialog\').close()">Close</button></div><h2 id="mlTitle">'+g[0]+'</h2><p>'+g[2]+' · '+g[5]+'</p>'+formCard(g)+'<button class="on" onclick="this.closest(\'dialog\').close();mlAdd('+i+')">'+(mlCart.some(x=>x.name===g[0])?'Review routine':'+ Add to routine')+'</button>'
+ modal.showModal();modal.scrollTop=0
+}
+function mlAdd(i){
+ const x=mlMoves[i]
+ if(mlCart.some(a=>a.name===x.g[0]))return mlReview()
+ mlCart.push({name:x.g[0],sets:3,target:x.timed?30:10,kg:'',rest:60})
+ mlRefresh();mlBar();if(mlBuild){mlBuild=false;document.getElementById('mlBuilder').hidden=true}
+}
+function mlBar(){
+ const box=document.getElementById('mlBar')
+ box.innerHTML='<strong aria-live="polite">'+(mlEdit?'Editing '+mlText(mlName):'My routine')+' · '+mlCart.length+'</strong><button class="on" onclick="mlReview()">'+(mlCart.length?'Review routine':'Build routine')+'</button>'+(mlPrivate?'':'<a href="https://hyper.jesicat.online/reset.html?mode=train#library">Saved routines ↗</a>')
+}
+function mlReview(){
+ const box=document.getElementById('mlBuilder')
+ mlBuild=true;box.hidden=false
+ box.innerHTML='<div class="mlTools"><h3>'+ (mlPrivate?'Routine builder':'Your selection')+'</h3><button onclick="mlBuild=false;this.parentElement.parentElement.hidden=true">Back to exercises</button></div>'+
+ (!mlCart.length?'<p>Choose + Routine on an exercise to add it here.</p>':'')+
+ (mlPrivate&&mlCart.length?'<label>Routine name<input maxlength="70" value="'+mlText(mlName)+'" oninput="mlName=this.value" placeholder="e.g. Tuesday legs"></label>':'')+
+ mlCart.map((a,k)=>{
+ const x=mlMoves.find(y=>y.g[0]===a.name)
+ const field=(title,key,min,max,step=1)=>'<label>'+title+'<input type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+mlText(a[key])+'" oninput="mlCart['+k+'].'+key+'=this.value===\'\'?\'\':Number(this.value)" '+(key==='kg'?'placeholder="Optional"':'required')+'></label>'
+ return '<div class="mlSlot"><b>'+(k+1)+' · '+a.name+'</b><div class="mlBtns">'+(k?'<button aria-label="Move '+a.name+' up" onclick="mlShift('+k+',-1)">↑</button>':'')+(k<mlCart.length-1?'<button aria-label="Move '+a.name+' down" onclick="mlShift('+k+',1)">↓</button>':'')+'<button onclick="mlCart.splice('+k+',1);mlReview();mlRefresh();mlBar()">Remove</button></div>'+(mlPrivate?'<div class="mlFields">'+field('Sets','sets',1,99)+field(x.timed?'Seconds':'Reps','target',1,86400)+(x.timed?'':field(x.i===10?'Assist kg':'Load kg','kg',0,9999,'any'))+field('Rest (s)','rest',0,3600)+'</div>':'')+'</div>'
+ }).join('')+(mlCart.length?(mlPrivate?'<button class="on" onclick="mlSave()">'+(mlEdit?'Update routine':'Save routine')+'</button>':'<p>Set reps, weights and rest in your private workspace.</p><a class="action" href="https://hyper.jesicat.online/reset.html?mode=train#build='+mlCart.map(a=>mlMoves.find(x=>x.g[0]===a.name).i).join(',')+'">Continue to setup →</a>'):'')+
+ (mlCart.length||mlEdit?'<button onclick="mlClear()">Discard draft</button>':'')+'<p id="mlNotice" role="status"></p>'
+ box.scrollIntoView({block:'start'})
+}
+function mlShift(k,d){mlCart.splice(k+d,0,mlCart.splice(k,1)[0]);mlReview()}
+function mlClear(){if(!confirm('Discard the unsaved routine draft?'))return;mlCart=[];mlName=mlEdit='';mlBuild=false;mlMount()}
 function browseLifts(){
- return '<input type="search" style="width:100%" placeholder="Try glutes, hinge or machine" aria-label="Search exercises" oninput="searchLifts(this)"><p aria-live="polite">'+liftBook.length+' movements</p><div>'+liftBook.map(g=>'<details ontoggle="if(this.open&&!this.lastElementChild.childNodes.length)this.lastElementChild.innerHTML=formCard(liftBook[+this.dataset.idx])" data-idx="'+liftBook.indexOf(g)+'"><summary style="padding:12px 0;cursor:pointer">'+g[0]+'<br><small>'+g[2]+' · '+g[3]+'</small></summary><div></div></details>').join('')+'</div>'
+ return '<div id="mlBox"><div class="mlHead">'+prop(2)+'<div><small>RICK’S GYM / EXERCISE LIBRARY</small><h2>Movement Lab</h2></div></div><div id="mlBar"></div><div id="mlBuilder" hidden></div><div id="mlSaved"></div><div class="mlTools"><input type="search" aria-label="Search exercises" value="'+mlText(mlFilters.q)+'" placeholder="Search exercises, muscles or equipment" oninput="mlFilters.q=this.value;mlRefresh()"><button onclick="mlReset()">Reset</button></div><div class="mlFilters">'+
+ ['area','kit','type'].map((k,i)=>mlSelect(k,['Muscle group','Equipment','Movement type'][i],[['','All'],...new Set(mlMoves.map(x=>x[k]).sort())])).join('')+
+ mlSelect('group','Group by',[['','None'],['area','Muscle group'],['kit','Equipment'],['type','Movement type']])+mlSelect('sort','Sort',['A–Z','Z–A','Catalogue'])+'</div><div id="mlResults">'+mlResults()+'</div><dialog id="mlModal" aria-labelledby="mlTitle"></dialog></div>'
 }
-function searchLifts(input){
- let total=0
- const words=input.value.toLowerCase().trim().split(/\s+/)
- for(const el of input.nextElementSibling.nextElementSibling.children){
- const g=liftBook[+el.dataset.idx],hay=[g[0],...g.slice(2,6)].join(' ').toLowerCase()
- el.hidden=!words.every(w=>hay.includes(w))
- if(!el.hidden)total++
+function mlReset(){Object.assign(mlFilters,{q:'',kit:'',type:'',area:'',group:'',sort:'A–Z'});mlMount()}
+function mlMount(){
+ const root=document.getElementById('catalog')
+ if(!root)return
+ root.innerHTML=browseLifts();mlBar()
+ if(mlPrivate)mlSaved()
+ if(mlBuild)mlReview()
+}
+function mlValid(r){
+ return r&&typeof r.id==='string'&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=70&&Array.isArray(r.items)&&r.items.length>0&&r.items.length<=mlMoves.length&&new Set(r.items.map(a=>a.name)).size===r.items.length&&r.items.every(a=>mlMoves.some(x=>x.g[0]===a.name)&&Number.isInteger(a.sets)&&a.sets>=1&&a.sets<=99&&Number.isInteger(a.target)&&a.target>=1&&a.target<=86400&&(a.kg===''||Number.isFinite(a.kg)&&a.kg>=0&&a.kg<=9999)&&Number.isInteger(a.rest)&&a.rest>=0&&a.rest<=3600)
+}
+async function mlSave(){
+ if(busy||reloadRequired)return
+ const notice=$('mlNotice')
+ for(const input of $('mlBuilder').querySelectorAll('input'))if(!input.reportValidity())return
+ const draft={id:mlEdit||crypto.randomUUID(),name:mlName.trim(),items:structuredClone(mlCart)}
+ if(!mlValid(draft)){notice.textContent='Name your routine and check all exercise targets.';return}
+ if(mlRoutines().some(r=>r.id!==draft.id&&r.name.toLowerCase()===draft.name.toLowerCase())){notice.textContent='Choose a different routine name.';return}
+ await change(()=>{const list=data.config.mlRoutines??=[];const index=list.findIndex(x=>x.id===draft.id);if(index<0)list.push(draft);else list[index]=draft},null)
+ if(mlRoutines().includes(draft)){
+ mlBuild=false;mlEdit=mlName='';mlCart=[];mlRunning=draft.id;mlMount();$('mlSaved').scrollIntoView({block:'start'})
+ }else if($('mlNotice'))$('mlNotice').textContent=$('msg').textContent
+}
+function mlManage(index,task){
+ const r=mlRoutines()[index]
+ if(task==='run'){mlRunning=r.id;mlSaved();return}
+ if(task==='delete'){
+ if(!confirm('Delete this saved routine? Logged sets will stay in Field Notes.'))return
+ return change(()=>{data.config.mlRoutines=mlRoutines().filter(x=>x.id!==r.id)},null)
  }
- input.nextElementSibling.textContent=total?total+' movements':'No matches. Try a muscle or machine.'
+ if(mlCart.length&&!confirm('Replace your unsaved selection with this routine?'))return
+ mlEdit=task==='edit'?r.id:''
+ mlName=task==='edit'?r.name:r.name.slice(0,63)+' copy'
+ mlCart=structuredClone(r.items);mlBuild=true;mlMount()
 }
-
+function mlSaved(){
+ const el=$('mlSaved'),list=mlRoutines()
+ const button=(j,key,title)=>'<button onclick="mlManage('+j+',\''+key+'\')">'+title+'</button>'
+ const r=list.find(z=>z.id===mlRunning)
+ el.innerHTML='<h3>My routines · '+list.length+'</h3>'+list.map((a,j)=>'<div class="mlSlot"><b>'+esc(a.name)+' · '+a.items.length+' exercises</b><div class="mlBtns">'+button(j,'run','Train')+button(j,'edit','Edit')+button(j,'copy','Copy')+button(j,'delete','Delete')+'</div></div>').join('')+
+ (r?'<div class="mlSession"><div class="mlTools"><h3>'+esc(r.name)+' · '+esc(day)+'</h3><button onclick="mlRunning=\'\';mlSaved()">Close</button></div>'+r.items.map((a,j)=>{
+ const x=mlMoves.find(z=>z.g[0]===a.name),sets=get(day).items.filter(y=>y.routineId===r.id&&y.exercise===a.name&&y.kind==='Set Custom')
+ return '<div class="mlSlot"><b>'+a.name+'</b><p>'+sets.length+' / '+a.sets+' sets · '+a.target+(x.timed?' s':' reps')+(a.kg===''?'':' · '+a.kg+(x.i===10?' kg assist':' kg'))+' · '+a.rest+' s rest</p><div class="mlBtns"><button onclick="mlShow('+x.i+')">Guide</button><button class="on" onclick="mlLog('+j+')">'+(sets.length>=a.sets?'Log extra set':'Log set')+'</button></div></div>'
+ }).join('')+'<small>Daily totals use the selected date. Edit or undo sets in Field Notes.</small></div>':'')
+}
+function mlLog(j){
+ if(busy||reloadRequired)return
+ const r=mlRoutines().find(x=>x.id===mlRunning),a=r.items[j],x=mlMoves.find(z=>z.g[0]===a.name)
+ edit(a.name,[[x.timed?'Seconds':'Reps',a.target,'number',true],...(!x.timed?[[x.i===10?'Assistance kg':'Load kg',a.kg,'number',x.i===10],['Reps left','','number']]:[]),['Notes']],values=>{
+ const note=values.pop(),[amount,kg,rir]=values
+ if(!Number.isInteger(+amount)||+amount<1||+rir>10){$('msg').textContent='Enter whole reps or seconds and reserve from 0 to 10.';return}
+ const assist=x.i===10
+ add({kind:'Set Custom',routineId:r.id,routineName:r.name,exercise:a.name,note,name:x.timed?'Hold':(kg===''?'Load unspecified':kg+(assist?' kg assisted':' kg'))+' × '+amount,...(x.timed?{seconds:+amount}:{reps:+amount,assist,...(kg!==''?{kg:+kg}:{}),...(rir!==''?{rir:+rir}:{})})})
+ })
+}
+function mlInit(){
+ const section=$('library')
+ if(!section)return
+ const hash=location.hash||''
+ if(hash.startsWith('#build=')){
+ const ids=[...new Set(hash.slice(7).split(','))].filter(i=>/^\d{1,2}$/.test(i)&&mlMoves[+i])
+ if(ids.length&&!mlCart.length){mlCart=ids.map(i=>{const x=mlMoves[+i];return {name:x.g[0],sets:3,target:x.timed?30:10,kg:'',rest:60}});mlBuild=true}
+ history.replaceState(null,'',location.pathname+location.search+'#library')
+ }
+ section.open=mlOpen||hash==='#library'||mlBuild||hash.startsWith('#build=')
+ section.ontoggle=()=>{mlOpen=section.open;if(mlOpen&&!mlBox())mlMount()}
+ if(section.open)mlMount()
+ if(hash==='#library'||hash.startsWith('#build=')){section.scrollIntoView();history.replaceState(null,'',location.pathname+location.search)}
+ mlOpen=section.open
+}
 function exerciseHelp(x,logs,setup){
  const guide=liftBook.find(g=>g[0]===guideKey(x.name))
  if(!guide)return ''
@@ -557,7 +734,7 @@ function guidedLift(){
  (queue.length?'':'<p>All planned sets logged.</p>')+
  (act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):'')+
  fold('Session order · alternate matching letters',planRows.map(a=>row(btn(a.block+' · '+a.name,()=>select(a),slot===a)+'<small>'+count(a)+'/'+a.n+' · '+target(a)+'</small>')).join(''))+
- fold('Movement Lab · Exercise library · '+liftBook.length,browseLifts())+
+ '<a class=mlJump href="#library" onclick="document.getElementById(\'library\').open=true">Exercise library · Movement Lab</a>'+
  fold('Starts and milestones', '<p>First fortnight: one or two sets per lift. For machines test the minimum load first. For dumbbells record kg per hand. Record sled or lever settings in notes. Stop if painful or unstable. Hold targets are goals, never required durations.</p>'+planRows.map(a=>'<p><b>'+esc(a.name)+'</b> · '+esc(a.start)+' · '+esc(liftSuggest(a,[]))+'</p>').join(''))+
  (share?(shared?.done?'<p>Shared to Bullet via Quick.</p>':act.length?btn('Mark complete in Bullet · date and session only',publish):''):'<small>Bullet sync requires sign-in and Quick list sharing in Hyper.</small>'))
 }
@@ -609,7 +786,7 @@ function historyChart(history){
  return '<figure class=scopeChart><figcaption>'+esc(label)+'<br>'+esc(series[0].date)+' to '+esc(first.date)+' · '+vals[0]+' → '+vals.at(-1)+' · Best '+(first.assist?Math.min(...vals):Math.max(...vals))+'</figcaption><svg role="img" aria-label="Comparable sets in chronological order. Values in the history table." viewBox="0 0 320 104"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+dots.join(' ')+'"/>'+dots.map(([x,y])=>'<circle fill="currentColor" cx="'+x+'" cy="'+y+'" r="3"/>').join('')+'</svg></figure>'
 }
 
-function records(items){return card(([3,5,6].includes(view)?'Field Notes · ':'Log · ')+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.exercise,i.plannedExercise?'instead of '+i.plannedExercise:'',i.setup,i.modified?'Modified':'',i.name,i.kind!=='Baseline'&&i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(!i.date&&i.exercise&&(/^Set [A-E]$/.test(i.kind)||i.kind==='Baseline')&&(i.seconds!=null||i.reps!=null)?btn(i.kind==='Baseline'?'Edit assessment':'Edit set',()=>correctLift(i)):'')+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
+function records(items){return card(([3,5,6].includes(view)?'Field Notes · ':'Log · ')+items.length,items.map(i=>row('<span>'+esc([i.date,i.kind,i.routineName,i.exercise,i.plannedExercise?'instead of '+i.plannedExercise:'',i.setup,i.modified?'Modified':'',i.name,i.kind!=='Baseline'&&i.seconds!=null?i.seconds+' s':'',i.partial?'partial':'',i.note,i.values?.[0]?i.values[0]+' kcal':''].filter(Boolean).join(' · '))+'</span>'+(!i.date&&i.exercise&&(/^Set (?:[A-E]|Custom)$/.test(i.kind)||i.kind==='Baseline')&&(i.seconds!=null||i.reps!=null)?btn(i.kind==='Baseline'?'Edit assessment':'Edit set',()=>correctLift(i)):'')+(i.date?'':btn('Undo',()=>change(r=>r.items=r.items.filter(x=>x.id!==i.id)))))).join(''))}
 function lines(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
 let agenda=null
 async function loadAgenda(){
@@ -995,10 +1172,10 @@ function liftBounds(which,now,from,to){
 }
 function liftStats(logs,plans,from,to){
  const seen=new Set(),items=logs.filter(i=>{if(!i.id||seen.has(i.id))return false;seen.add(i.id);return i.date>=from&&i.date<=to})
- const sets=items.filter(i=>/^Set [A-E]$/.test(i.kind)&&typeof i.exercise==='string')
+ const sets=items.filter(i=>/^Set (?:[A-E]|Custom)$/.test(i.kind)&&typeof i.exercise==='string')
  const working=sets.filter(i=>{const k=i.kind.slice(-1),p=plans[k]?.find(x=>x.name===(i.plannedExercise||i.exercise));return !p||p.block!=='Warm'})
  const groups=new Map()
- for(const i of sets){const key=i.date+'|'+i.kind;(groups.get(key)||groups.set(key,[]).get(key)).push(i)}
+ for(const i of sets){if(i.kind==='Set Custom')continue;const key=i.date+'|'+i.kind;(groups.get(key)||groups.set(key,[]).get(key)).push(i)}
  let complete=0
  for(const [key,arr] of groups){const k=key.slice(-1),plan=plans[k];if(plan&&plan.every(x=>arr.filter(i=>(i.plannedExercise||i.exercise)===x.name).length>=x.n))complete++}
  const numeric=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0
@@ -1088,7 +1265,7 @@ let lens='Sets',scope='Week',muscle='',rangeStart='',rangeEnd=''
 function radar(){
  const k=data.holdTest?.k||liftChoice||strength(day)[0]||({1:'D',3:'E'})[index(day)]||'A',from=scope==='Week'?monday(day):scope==='30 days'?shift(day,-29):scope==='Custom'?rangeStart:day
  const end=scope==='Custom'?rangeEnd:day
- const list=scope==='Plan'?liftPlans[k].filter(x=>x.block!=='Warm').flatMap(x=>Array(x.n).fill({exercise:x.name,kind:'Set '+k})):allLogs().filter(i=>i.date>=from&&i.date<=end&&(scope!=='Session'||i.kind==='Set '+k)&&/^Set [A-E]$/.test(i.kind)&&i.exercise&&!i.modified&&!liftPlans[i.kind.at(-1)]?.some(x=>x.name===(i.plannedExercise||i.exercise)&&x.block==='Warm'))
+ const list=scope==='Plan'?liftPlans[k].filter(x=>x.block!=='Warm').flatMap(x=>Array(x.n).fill({exercise:x.name,kind:'Set '+k})):allLogs().filter(i=>i.date>=from&&i.date<=end&&(scope!=='Session'||i.kind==='Set '+k)&&/^Set (?:[A-E]|Custom)$/.test(i.kind)&&i.exercise&&!i.modified&&!liftPlans[i.kind.at(-1)]?.some(x=>x.name===(i.plannedExercise||i.exercise)&&x.block==='Warm'))
  const groups=new Map()
  for(const i of list){
  const g=liftBook.find(g=>g[0]===guideKey(i.exercise))
@@ -1180,6 +1357,8 @@ function garageRender(){
  top.insertAdjacentHTML('afterbegin','<section id=radar style="grid-column:1/-1"><details '+(view===6?'open':'')+'><summary>'+prop(3)+'Muscle Radar</summary><div id=radarBody></div></details></section>')
  drawRadar()
  if(view===3){
+ top.insertAdjacentHTML('afterbegin','<details id=library><summary>'+prop(2)+'Movement Lab · My routines</summary><div id=catalog></div></details>')
+ mlInit()
  $('radar').insertAdjacentHTML('afterend','<section id=recharge style="grid-column:1/-1"><details><summary>'+prop(8)+'Recharge Chamber</summary>'+recoveryOptions()+sauna()+'</details></section>')
  for(let id of ['liftWeight','liftReps','liftRir']){
  const input=$(id);if(!input)continue
