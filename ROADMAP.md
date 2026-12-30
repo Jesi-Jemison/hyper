@@ -154,3 +154,9 @@ Scanner skins, skill stages, regular gym swaps, short sessions, corrections, com
 
 
 **Released 30 December 2026** via LIFT #3 and Hyper #25. Both production hosts and reload-based two-tab create, edit and deletion passed. [Verification, SHAs, deployments and outstanding acceptance](docs/LIFT_GARAGE_HANDOVER.md#production-verification--30-december-2026-sydney).
+
+### Movement Lab | 30 December 2026 | paused by owner
+
+- Live via LIFT #5 and Hyper #27. Exercise cards, filters, custom routine saving and set logging.
+- Saved for review in [LIFT main](https://github.com/Jesi-Jemison/lift/tree/main/docs/movement-lab). Second-pass diagrams for 43 exercises, 79 positions, machine close-ups, static cast variants and coaching cues. Default public guides unchanged.
+- Next: review contact geometry and teaching accuracy, finish manual enlargement, validate responsive layouts, integrate both sites, regression test and release. See [current handover](docs/LIFT_GARAGE_HANDOVER.md#current-handover--30-december-2026--illustration-checkpoint).
