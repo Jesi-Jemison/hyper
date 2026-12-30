@@ -1054,9 +1054,10 @@ function labFrames(g){
 function frameSet(g){
  const step=g[0]==='Step-up'
  const nums=step?[0,1,2]:[0,1,2,3]
- return '<div class="frameSet"><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
+ return '<div class="frameSet"><button type="button" onclick="playGuide(this)">Play movement</button><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
 }
-function pickFrame(b,j){
+function pickFrame(b,j,auto=false){
+ if(!auto)stopGuide()
  const root=b.closest('.frameSet')
  root.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
  root.querySelectorAll('figure').forEach((f,k)=>f.hidden=!!j&&k+1!==j)
@@ -1162,12 +1163,12 @@ async function mlSave(){
  if(mlRoutines().some(r=>r.id!==draft.id&&r.name.toLowerCase()===draft.name.toLowerCase())){notice.textContent='Choose a different routine name.';return}
  await change(()=>{const list=data.config.mlRoutines??=[];const index=list.findIndex(x=>x.id===draft.id);if(index<0)list.push(draft);else list[index]=draft},null)
  if(mlRoutines().includes(draft)){
- mlBuild=false;mlEdit=mlName='';mlCart=[];mlRunning=draft.id;mlMount();$('mlSaved').scrollIntoView({block:'start'})
+ mlBuild=false;mlEdit=mlName='';mlCart=[];mlRunning=draft.id;mlOpen=true;render();$('mlSession')?.scrollIntoView({block:'start'})
  }else if($('mlNotice'))$('mlNotice').textContent=$('msg').textContent
 }
 function mlManage(index,task){
  const r=mlRoutines()[index]
- if(task==='run'){mlRunning=r.id;mlSaved();$('mlSession').scrollIntoView({block:'start'});return}
+ if(task==='run'){if(data.holdTest){$('msg').textContent='Finish your hold test first.';return}mlRunning=r.id;mlOpen=true;render();$('mlSession').scrollIntoView({block:'start'});return}
  if(task==='delete'){
  if(!confirm('Delete this saved routine? Logged sets will stay in Field Notes.'))return
  return change(()=>{data.config.mlRoutines=mlRoutines().filter(x=>x.id!==r.id)},null)
@@ -1189,12 +1190,15 @@ function openOriginal(k){
 function mlSaved(){
  const el=$('mlSaved'),list=mlRoutines()
  const button=(j,key,title)=>'<button onclick="mlManage('+j+',\''+key+'\')">'+title+'</button>'
- const r=list.find(z=>z.id===mlRunning)
+ const r=$('customTrain')&&list.find(z=>z.id===mlRunning)
+ const done=a=>get(day).items.filter(y=>y.routineId===r.id&&y.exercise===a.name&&y.kind==='Set Custom').length>=a.sets
+ const next=r?.items.find(a=>!done(a))
  el.innerHTML='<h3>Original workouts</h3><div class="mlTools">'+ABC.map(k=>'<button type="button" onclick="openOriginal(\''+k+'\')">Workout '+k+' · '+data.config.work[k].filter(n=>!excludedMove(n)).length+' exercises</button>').join('')+'</div><h3>Custom routines · '+list.length+'</h3>'+list.map((a,j)=>'<div class="mlSlot"><b>'+esc(a.name)+' · '+a.items.length+' exercises</b><div class="mlBtns">'+button(j,'run','Train')+button(j,'edit','Edit')+button(j,'copy','Copy')+button(j,'delete','Delete')+'</div></div>').join('')+
- (r?'<div class="mlSession" id="mlSession"><div class="mlTools"><h3>'+esc(r.name)+' · '+esc(day)+'</h3><button onclick="mlRunning=\'\';mlSaved()">Close</button></div><div class="mlTools"><strong id="mlClock"></strong><button onclick="mlRest(0)">Clear rest</button></div>'+r.items.map((a,j)=>{
+ (r?'<div class="mlSession" id="mlSession"><div class="mlTools"><h3>'+esc(r.name)+' · '+esc(day)+'</h3><button onclick="mlRunning=\'\';render()">Close</button></div><div class="mlTools" style="position:sticky;top:0;z-index:3;background:#101528"><strong id="mlClock"></strong><button onclick="mlRest(0)">Skip rest</button></div>'+exerciseProgress(r.items,done)+r.items.map((a,j)=>{
  const x=mlMoves.find(z=>z.g[0]===a.name),sets=get(day).items.filter(y=>y.routineId===r.id&&y.exercise===a.name&&y.kind==='Set Custom')
- return '<div class="mlSlot mlWorkout">'+labFrames(x.g)+'<div><b>'+a.name+'</b><progress aria-label="'+a.name+' sets" value="'+Math.min(a.sets,sets.length)+'" max="'+a.sets+'"></progress><p>'+sets.length+' / '+a.sets+' sets · '+a.target+(x.timed?' s':' reps')+(a.kg===''?'':' · '+a.kg+(x.i===10?' kg assist':' kg'))+' · '+a.rest+' s rest</p><div class="mlBtns"><button onclick="mlShow('+x.i+')">Guide</button>'+(a.rest?'<button onclick="mlRest('+a.rest+')">Rest '+a.rest+'s</button>':'')+'<button class="on" onclick="mlLog('+j+')">'+(sets.length>=a.sets?'Log extra set':'Log set')+'</button></div>'+(sets.length?'<small>Last · '+esc(a.target&&x.timed?sets.at(-1).seconds+' s':sets.at(-1).name)+'</small>':'')+'</div></div>'
+ return '<div class="mlSlot mlWorkout" '+(a===next?'data-next':'')+'>'+(mlNeon[x.g[0]]?frameSet(x.g):labFrames(x.g))+'<div><b>'+a.name+'</b><progress aria-label="'+a.name+' sets" value="'+Math.min(a.sets,sets.length)+'" max="'+a.sets+'"></progress><p>'+sets.length+' / '+a.sets+' sets · '+a.target+(x.timed?' s':' reps')+(a.kg===''?'':' · '+a.kg+(x.i===10?' kg assist':' kg'))+'</p>'+restPicker(r.id,a.name,a.rest)+'<div class="mlBtns"><button onclick="mlShow('+x.i+')">Guide</button>'+'<button class="on" onclick="mlLog('+j+')">'+(sets.length>=a.sets?'Log extra set':'Log set')+'</button></div>'+(sets.length?'<small>Last · '+esc(a.target&&x.timed?sets.at(-1).seconds+' s':sets.at(-1).name)+'</small>':'')+'</div></div>'
  }).join('')+'<small>Daily totals use the selected date. Edit or undo sets in Field Notes.</small></div>':'')
+ if(r)$('customTrain').replaceChildren(el.querySelector('#mlSession'))
 }
 function mlRest(seconds){
  liftRest=seconds?Date.now()+1000*seconds:0
@@ -1209,7 +1213,7 @@ function mlLog(j){
  const note=values.pop(),[amount,kg,rir]=values
  if(!Number.isInteger(+amount)||+amount<1||+rir>10){$('msg').textContent='Enter whole reps or seconds and reserve from 0 to 10.';return}
  const assist=x.i===10
- add({kind:'Set Custom',routineId:r.id,routineName:r.name,exercise:a.name,note,name:x.timed?'Hold':(kg===''?'Load unspecified':kg+(assist?' kg assisted':' kg'))+' × '+amount,...(x.timed?{seconds:+amount}:{reps:+amount,assist,...(kg!==''?{kg:+kg}:{}),...(rir!==''?{rir:+rir}:{})})})
+ logTrainingSet({id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set Custom',routineId:r.id,routineName:r.name,exercise:a.name,note,name:x.timed?'Hold':(kg===''?'Load unspecified':kg+(assist?' kg assisted':' kg'))+' × '+amount,...(x.timed?{seconds:+amount}:{reps:+amount,assist,...(kg!==''?{kg:+kg}:{}),...(rir!==''?{rir:+rir}:{})})},r.id,a.name,a.rest)
  })
 }
 function mlInit(){
@@ -1415,6 +1419,75 @@ function skillPath(levels,pb,goal,unit){
  }).join('')+'</ol>'
 }
 
+let playing, playbackTimer
+function stopGuide(){
+ clearInterval(playbackTimer)
+ if(playing)playing.textContent='Play movement'
+ playing=null
+}
+function playGuide(b){
+ const same=playing===b
+ stopGuide()
+ if(same)return
+ playing=b;b.textContent='Pause movement'
+ const root=b.closest('.frameSet'),frames=[...root.querySelectorAll('.frameButtons button')].slice(1)
+ let i=0
+ const tick=()=>{
+ if(!b.isConnected||!b.getClientRects().length||document.hidden)return stopGuide()
+ pickFrame(frames[i],i+1,true)
+ i=(i+1)%frames.length
+ }
+ tick()
+ if(playing)playbackTimer=setInterval(tick,850)
+}
+function trainMenu(k){
+ const booked=strength(day)
+ const choose=j=>{mlRunning='';replacement=null;liftChoice=j;liftPick='';render();$('guidedTrain')?.scrollIntoView()}
+ return '<section id="trainMenu" style="grid-column:1/-1"><h2>Train</h2><p>'+esc(day)+' · '+(booked.length?'Booked today':'Choose a routine')+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px">'+
+ [...new Set([...booked,...Object.keys(liftPlans)])].map(j=>btn((booked.includes(j)?'Booked · ':'')+missionName(j)+' · '+liftPlans[j].length+' exercises',()=>choose(j),!mlRunning&&k===j)).join('')+
+ mlRoutines().map((r,i)=>btn(r.name+' · '+r.items.length+' exercises',()=>mlManage(i,'run'),mlRunning===r.id)).join('')+
+ btn('+ Make new routine',()=>{
+ if((mlEdit||mlCart.length)&&!confirm('Discard your current draft and start a new routine?'))return
+ mlCart=[];mlEdit=mlName='';mlBuild=mlOpen=true
+ $('library').open=true;mlMount();$('mlBuilder').scrollIntoView()
+ })+'</div></section>'
+}
+function exerciseProgress(rows,done){
+ const n=rows.filter(done).length
+ return '<p role="status"><b>'+n+' of '+rows.length+' exercises complete</b>'+(n===rows.length?' · Routine complete':'')+'</p>'
+}
+function restKey(id){return 'lift.timer.'+day+'.'+id}
+function restSeconds(id,name,fallback){
+ const prefs=JSON.parse(sessionStorage.getItem(restKey(id))||'{}')
+ return prefs.moves?.[name]??prefs.all??fallback
+}
+function restPicker(id,name,fallback=0){
+ const n=restSeconds(id,name,fallback)
+ return '<div class="row restChoice" data-session="'+esc(id)+'" data-move="'+esc(name)+'"><label>Rest after set <select onchange="saveRest(this)">'+[...new Set([0,30,45,60,90,120,150,180,240,300,n])].sort((a,b)=>a-b).map(s=>'<option value="'+s+'" '+(s===n?'selected':'')+'>'+(s?s+' s':'Off')+'</option>').join('')+'</select></label><button type="button" onclick="saveRest(this,true)">Apply to all this session</button><small role="status"></small></div>'
+}
+function saveRest(el,all=false){
+ const root=el.closest('.restChoice'),key=restKey(root.dataset.session)
+ const prefs=JSON.parse(sessionStorage.getItem(key)||'{}'),n=+root.querySelector('select').value
+ if(all){
+ document.querySelectorAll('.restChoice').forEach(box=>{
+ if(box.dataset.session!==root.dataset.session)return
+ const input=box.querySelector('select')
+ if(![...input.options].some(o=>+o.value===n))input.add(new Option(n+' s',n))
+ input.value=n;box.querySelector('small').textContent=''
+ })
+ }else (prefs.moves??={})[root.dataset.move]=n
+ sessionStorage.setItem(key,JSON.stringify(all?{all:n}:prefs))
+ root.querySelector('small').textContent=all?'Applied to all exercises':'Saved for this exercise'
+}
+async function logTrainingSet(item,id,name,fallback=0){
+ if(!ready||busy||reloadRequired)return
+ const seconds=restSeconds(id,name,fallback),date=day
+ await change(r=>{r.items.push(item);if(data.holdTest&&item.kind!=='Set Custom')delete data.holdTest})
+ if(day===date&&get(day).items.some(x=>x.id===item.id)){
+ mlRest(seconds)
+ if(item.kind==='Set Custom')document.querySelector('#mlSession .mlWorkout[data-next]')?.scrollIntoView({block:'center'})
+ }
+}
 function guidedLift(){
  if(liftDay!==day){replacement=null;liftDay=day;liftChoice=initialMission;initialMission='';liftPick='';liftRest=Number(globalThis.sessionStorage?.getItem('lift.rest'))||0}
  const t=data.holdTest,k=t?.k||liftChoice||strength(day)[0]||({1:'D',3:'E'})[index(day)]||'A'
@@ -1435,7 +1508,9 @@ function guidedLift(){
  const suggestion=last?.setup?' · '+last.setup:''
  const select=a=>{if(!t){replacement=null;liftPick=a.name;render()}}
  const target=a=>a.lo+(a.hi>a.lo?'–'+a.hi:'')+(a.timed?' s':' reps')
- const nav=t?'':fold('Mission Control · change guided workout',row(Object.keys(liftPlans).map(j=>btn(missionName(j)+' · '+({A:'Mon',B:'Wed',C:'Flex',D:'Tue',E:'Thu'})[j],()=>{if(!t){replacement=null;liftChoice=j;liftPick='';render()}},j===k)).join('')))
+ const nav=exerciseProgress(planRows,a=>count(a)>=a.n)
+ const menu=t?'':trainMenu(k)
+ if(!t&&mlRoutines().some(r=>r.id===mlRunning))return menu+'<section id="customTrain" style="grid-column:1/-1"></section>'
  const stamp='Lift '+k+' · '+day
  const share=account?.data.user_preferences.some(p=>p.bullet_connection===true&&p.bullet_quick===true)
  const shared=account?.data.checklist?.find(i=>i.list==='quick'&&i.title===stamp)
@@ -1445,7 +1520,7 @@ function guidedLift(){
  if(item)item.done=true
  else next.checklist.push({id:crypto.randomUUID(),list:'quick',title:stamp,done:true})
  })
- const rest='<div class=breakPanel><h3>'+prop(6)+'Existential Break</h3>'+row([60,90,120].map(n=>btn(n+'s rest',()=>{liftRest=Date.now()+n*1000;sessionStorage.setItem('lift.rest',liftRest)})).join('')+'<strong id=liftRest></strong>'+btn('+30s',()=>{liftRest=liftRest<0?liftRest-30000:Math.max(Date.now(),liftRest)+30000;sessionStorage.setItem('lift.rest',liftRest)})+btn('Pause / resume',()=>{if(liftRest<0)liftRest=Date.now()-liftRest;else if(liftRest>Date.now())liftRest=Date.now()-liftRest;sessionStorage.setItem('lift.rest',liftRest)})+btn('Skip rest',()=>{liftRest=0;sessionStorage.removeItem('lift.rest')}))+'</div>'
+ const rest='<div class=breakPanel><h3>'+prop(6)+'Rest timer</h3>'+restPicker(k,slot.name)+row([60,90,120].map(n=>btn(n+'s rest',()=>{liftRest=Date.now()+n*1000;sessionStorage.setItem('lift.rest',liftRest)})).join('')+'<strong id=liftRest></strong>'+btn('+30s',()=>{liftRest=liftRest<0?liftRest-30000:Math.max(Date.now(),liftRest)+30000;sessionStorage.setItem('lift.rest',liftRest)})+btn('Pause / resume',()=>{if(liftRest<0)liftRest=Date.now()-liftRest;else if(liftRest>Date.now())liftRest=Date.now()-liftRest;sessionStorage.setItem('lift.rest',liftRest)})+btn('Skip rest',()=>{liftRest=0;sessionStorage.removeItem('lift.rest')}))+'</div>'
  const field=(id,label,val,step=1)=>'<label>'+label+'<br><input aria-label="'+esc(label)+'" style="width:88px" type=number min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></label>'
  const save=()=>{
  const input=$('liftReps'),reps=+input.value,kg=$('liftWeight')?.value?Number($('liftWeight').value):undefined,rir=$('liftRir')?.value,note=$('liftNote').value.trim()
@@ -1454,15 +1529,15 @@ function guidedLift(){
  if(t&&day!==t.day)return
  const item={id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set '+k,exercise:x.name,...(swap?{plannedExercise:slot.name}:{}),setup,modified:!!$('liftModified')?.checked,note,name:x.timed?'Hold':(x.assist?(kg==null?'Assistance unspecified':kg+' kg assisted'):kg?kg+' kg':kg===0?'Bodyweight':'Load unspecified')+' × '+reps,...(x.timed?{seconds:reps}:{kg,reps,assist:x.assist,...(rir?{rir:+rir}:{})})}
  replacement=null;liftPick='';liftChoice=k
- change(r=>{r.items.push(item);if(t)delete data.holdTest})
+ logTrainingSet(item,k,slot.name)
  }
  const benchmark=coach.base
  const levels=!weighted?'':(benchmark?'<p>Baseline '+benchmark.kg+' kg · Build to '+x.n+' × '+x.hi+' there, then '+x.n+' × '+x.lo+' at the next setting.</p>':'')+liftSettings(x)+'<p>'+esc(coach.tip)+'</p>'+(coach.next!=null?btn('Use '+coach.next+' kg',()=>{$('liftWeight').value=coach.next;$('liftReps').value=x.assist&&coach.next===0?1:x.lo}):'')
  const test=t?row('<strong id=liftTime></strong>'+btn(t.start?'Stop test':'Resume test',()=>change(()=>{if(t.start){t.ms+=Math.max(0,Date.now()-t.start);t.start=0}else t.start=Date.now()}))+btn('Discard test',()=>change(()=>delete data.holdTest))):x.timed?btn('Start test',()=>change(()=>{data.holdTest={day,k,name:x.name,start:Date.now(),ms:0}})):''
  const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input aria-label="Set notes" id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+'<label><input type=checkbox id=liftModified> Modified or substituted</label> '+btn('Log set',save,true)
  const act=items.filter(i=>i.kind==='Set '+k)
- return card('Guided workout '+k+' · '+missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),nav+(k<'D'?row(btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short)):'')+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small><br>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
- garageTools(k,x,step)+swapControl(k,slot,x)+'<h3>'+esc(x.block+' · '+x.name)+'</h3>'+exerciseHelp(x,logs,setup)+'<p>'+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
+ return menu+card('Guided workout '+k+' · '+missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),nav+(k<'D'?row(btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short)):'')+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small><br>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
+ garageTools(k,x,step)+swapControl(k,slot,x)+'<h3>'+esc(x.block+' · '+x.name)+'</h3>'+exerciseHelp(x,logs,setup)+'<p>'+(count(slot)>=slot.n?'Extra set':'Set '+(count(slot)+1)+' of '+slot.n)+' · '+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
  (queue.length?'':'<p>All planned sets logged.</p>')+
  (act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):'')+
  fold('Session order · alternate matching letters',planRows.map(a=>row(btn(a.block+' · '+a.name,()=>select(a),slot===a)+'<small>'+count(a)+'/'+a.n+' · '+target(a)+'</small>')).join(''))+
@@ -2106,6 +2181,15 @@ function garageRender(){
  if(view===3){
  top.insertAdjacentHTML('afterbegin','<details id=library><summary>'+prop(2)+'Movement Lab · Original workouts and my routines</summary><div id=catalog></div></details>')
  mlInit()
+ if($('trainMenu')){
+ const menu=$('trainMenu'),session=menu.nextElementSibling
+ if(!session.id)session.id='guidedTrain'
+ top.prepend(menu,session)
+ }
+ if($('customTrain')){
+ $('trainMenu').after($('customTrain'))
+ if(!$('mlSession'))mlMount()
+ }
  $('radar').insertAdjacentHTML('afterend','<section id=recharge style="grid-column:1/-1"><details><summary>'+prop(8)+'Recharge Chamber</summary>'+recoveryOptions()+sauna()+'</details></section>')
  for(let id of ['liftWeight','liftReps','liftRir']){
  const input=$(id);if(!input)continue
