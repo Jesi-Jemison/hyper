@@ -1040,28 +1040,82 @@ const mlNeon={
  "Farmer carry": "56_Farmer_Carry.png",
  "Glute cable kickback": "57_Glute_Cable_Kickback.png"
 }
+// Exact catalogue names only. Each approved entry supplies a file and eight descriptions.
+const approvedGuides = {
+ 'Lateral raise': {file:'62_Dumbbell_Lateral_Raise.v1.webp', frames:['Stand with both weights by your thighs','Begin lifting both arms outward','Continue lifting with soft elbows','Weights reach shoulder level','Lower both arms halfway','Bring the weights towards your sides','Return the weights beside your thighs','Pause in the starting stance']}
+}
+const failedGuides = new Set()
+function guideFor(g){
+ return !failedGuides.has(g[0]) && approvedGuides[g[0]]
+}
 function artFrame(g,n){
- const file=mlNeon[g[0]]
- return '<span class="artFrame"><img loading="lazy" alt="'+g[0]+' · Neon '+(n+1)+'" style="left:-'+100*n+'%" decoding="async" referrerpolicy="no-referrer" src="https://lift.jesicat.online/exercise-artwork/'+file+'" onerror="this.parentElement.textContent=\'Image unavailable\'"></span>'
+ const guide=guideFor(g)
+ const file=guide ? guide.file : mlNeon[g[0]]
+ const alt=guide ? guide.frames[n] : (n===0 ? g[6] : g[7])
+ const style='left:-'+100*(n%4)+'%;top:-'+100*Math.floor(n/4)+'%;height:'+(guide?200:100)+'%;width:400%;max-width:none;position:absolute'
+ return '<span class="artFrame" style="position:relative;display:block;overflow:hidden;aspect-ratio:'+(guide?'1':'512/682')+'"><img alt="'+(g[0]+', frame '+(n+1)+'. '+alt).replaceAll('"','&quot;')+'" style="'+style+'" decoding="async" referrerpolicy="no-referrer" src="https://lift.jesicat.online/exercise-artwork/'+file+'" onerror="guideError(this,'+liftBook.indexOf(g)+','+!!guide+')"></span>'
+}
+function guideError(img,id,eight){
+ if(!img.isConnected)return
+ const g=liftBook[id],root=img.closest('.frameSet')
+ if(eight){
+  failedGuides.add(g[0])
+  if(root){
+   if(root.contains(playing))stopGuide()
+   const focused=root.contains(document.activeElement)
+   const parent=root.parentElement
+   root.outerHTML=frameSet(g)
+   if(focused)parent.querySelector('.frameSet button')?.focus()
+  }else img.closest('.artPair').outerHTML='<span class="artPair">'+artFrame(g,0)+artFrame(g,guideFor(g)?4:2)+'</span>'
+ }else{
+  if(root){
+   if(root.contains(playing))stopGuide()
+   root.textContent=g[6]+' '+g[7]
+  }else img.parentElement.textContent='Image unavailable'
+ }
+}
+function frameSet(g){
+ const count=guideFor(g)?8:g[0]==='Step-up'?3:4
+ const nums=Array.from({length:count},(_,i)=>i)
+ return '<div class="frameSet lab" style="padding:0;min-width:0"><button type="button" style="min-height:44px" onclick="playGuide(this)">Play movement</button><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" style="min-width:44px;min-height:44px" aria-label="'+(j?'Frame '+j+' of '+count:'All frames')+'" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
+}
+let playing, playbackTimer
+function stopGuide(){
+ clearInterval(playbackTimer)
+ if(playing)playing.textContent='Play movement'
+ playing=null
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGuide()})
+function pickFrame(b,j,auto=false){
+ if(!auto)stopGuide()
+ const root=b.closest('.frameSet')
+ root.dataset.frame=j
+ root.querySelectorAll('.frameButtons button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
+ root.querySelectorAll('figure').forEach((f,k)=>f.hidden=!!j&&k+1!==j)
+ root.querySelector('.artGrid').classList.toggle('solo',!!j)
+}
+function playGuide(b){
+ const same=playing===b
+ stopGuide()
+ if(same)return
+ playing=b
+ b.textContent='Pause movement'
+ const root=b.closest('.frameSet'),frames=[...root.querySelectorAll('.frameButtons button')].slice(1)
+ let i=Math.max(0,Number(root.dataset.frame||0)-1)
+ const tick=()=>{
+  if(!b.isConnected||!b.getClientRects().length||document.hidden)return stopGuide()
+  pickFrame(frames[i],i+1,true)
+  i=(i+1)%frames.length
+ }
+ tick()
+ if(playing)playbackTimer=setInterval(tick,matchMedia('(prefers-reduced-motion: reduce)').matches?1800:850)
 }
 function artCard(g){
- if(mlNeon[g[0]])return '<span class="artPair">'+artFrame(g,0)+artFrame(g,2)+'</span><span class="artLabel">Movement guide</span>'
+ if(mlNeon[g[0]])return '<span class="artPair">'+artFrame(g,0)+artFrame(g,guideFor(g)?4:2)+'</span><span class="artLabel">Movement guide</span>'
  return '<span class="artMap">'+prop(3)+'<span>'+g[2]+'<br><small>Guide + muscle targets</small></span></span>'
 }
 function labFrames(g){
  return '<span data-art-card="'+liftBook.indexOf(g)+'">'+artCard(g)+'</span>'
-}
-function frameSet(g){
- const step=g[0]==='Step-up'
- const nums=step?[0,1,2]:[0,1,2,3]
- return '<div class="frameSet"><button type="button" onclick="playGuide(this)">Play movement</button><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
-}
-function pickFrame(b,j,auto=false){
- if(!auto)stopGuide()
- const root=b.closest('.frameSet')
- root.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
- root.querySelectorAll('figure').forEach((f,k)=>f.hidden=!!j&&k+1!==j)
- root.querySelector('.artGrid').classList.toggle('solo',!!j)
 }
 function artDetail(g){
  const cues=mlCues[liftBook.indexOf(g)]
@@ -1419,27 +1473,7 @@ function skillPath(levels,pb,goal,unit){
  }).join('')+'</ol>'
 }
 
-let playing, playbackTimer
-function stopGuide(){
- clearInterval(playbackTimer)
- if(playing)playing.textContent='Play movement'
- playing=null
-}
-function playGuide(b){
- const same=playing===b
- stopGuide()
- if(same)return
- playing=b;b.textContent='Pause movement'
- const root=b.closest('.frameSet'),frames=[...root.querySelectorAll('.frameButtons button')].slice(1)
- let i=0
- const tick=()=>{
- if(!b.isConnected||!b.getClientRects().length||document.hidden)return stopGuide()
- pickFrame(frames[i],i+1,true)
- i=(i+1)%frames.length
- }
- tick()
- if(playing)playbackTimer=setInterval(tick,850)
-}
+
 function trainMenu(k){
  const booked=strength(day)
  const choose=j=>{mlRunning='';replacement=null;liftChoice=j;liftPick='';render();$('guidedTrain')?.scrollIntoView()}
