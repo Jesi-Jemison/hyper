@@ -2148,7 +2148,7 @@ function liftStats(logs,plans,from,to){
 function liftVolume(sets){
  const volume=new Map(),numeric=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0
  for(const s of sets){
-  if(s.assist||/assist/i.test(s.exercise)||!numeric(s.kg)||!numeric(s.reps))continue
+  if(s.assist||/assist/i.test(s.exercise)||s.seconds!=null||!numeric(s.kg)||!numeric(s.reps))continue
   const key=JSON.stringify([s.exercise,s.setup||'Unspecified equipment']);volume.set(key,(volume.get(key)||0)+Number(s.kg)*Number(s.reps))
  }
  return volume
