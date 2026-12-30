@@ -13,7 +13,7 @@ function prop(i){
  const x=[35,362,680,998][i%4],y=[130,373,612][Math.floor(i/4)]
  return '<i aria-hidden="true" class="prop" style="background-position:'+x/12.36+'% '+y/8.28+'%"></i>'
 }
-const anchors={back:[536,310],'glutes':[503,396],'hamstrings':[578,455],quads:[129,445],chest:[177,237],core:[182,323],abdominals:[180,297],shoulders:[110,195],triceps:[638,268],biceps:[82,272],calves:[594,578],lats:[490,269],'upper back':[537,222],'inner thighs':[207,445],'outer glutes':[587,380],obliques:[225,308],'hip flexors':[143,374],'hip rotators':[488,376],'side deltoids':[254,195],'rear deltoids':[610,195],'front deltoids':[110,195],'upper chest':[180,218],'upper traps':[533,191],'lower traps':[540,264],'serratus anterior':[231,269],'forearms':[59,359],'ankle stabilisers':[569,684],'foot stabilisers':[586,744]}
+const anchors={adductors:[207,445],'spinal erectors':[539,320],'spinal stabilisers':[540,300],soleus:[591,617],gastrocnemius:[593,574],brachialis:[93,297],'external rotators':[602,226],'shoulder stabilisers':[465,215],back:[536,310],'glutes':[503,396],'hamstrings':[578,455],quads:[129,445],chest:[177,237],core:[182,323],abdominals:[180,297],shoulders:[110,195],triceps:[638,268],biceps:[82,272],calves:[594,578],lats:[490,269],'upper back':[537,222],'inner thighs':[207,445],'outer glutes':[587,380],obliques:[225,308],'hip flexors':[143,374],'hip rotators':[488,376],'side deltoids':[254,195],'rear deltoids':[610,195],'front deltoids':[110,195],'upper chest':[180,218],'upper traps':[533,191],'lower traps':[540,264],'serratus anterior':[231,269],'forearms':[59,359],'ankle stabilisers':[569,684],'foot stabilisers':[586,744]}
 function targets(g){return g?[g[3],g[4]].flatMap((v,j)=>v.toLowerCase().split(/, */).map(m=>[m,!!j])):[]}
 function scan(points){
  const selected=data.config.gymProfile
@@ -203,6 +203,692 @@ Dumbbell triceps kickback|bend straight|Elbow extension|Triceps|Rear deltoids|Du
 Pallof press|chest away|Anti-rotation|Core|Shoulders|Cable|Stand side-on to cable with handle at chest height.|Press forward, resist rotation and return. Switch sides.|Keep hips square.|Side plank
 Scapular wall slides|pulled slide|Shoulder mobility|Serratus anterior|Lower traps|Wall|Stand against wall with elbows bent.|Slide arms upwards comfortably then return.|Keep ribs down.|Seated shoulder slides
 Chest press machine|chpress row|Horizontal push|Chest|Triceps|Seated machine|Set grips at chest height, feet flat.|Press forward then return under control.|Keep wrists straight.|Push-ups`.split('\n').map(line=>line.split('|'))
+liftBook.push(...[
+ [
+  "Barbell back squat",
+  "",
+  "Squat",
+  "Quads, glutes",
+  "Adductors, spinal erectors",
+  "Barbell/rack",
+  "Set the bar on the upper back in a rack, brace and step back.",
+  "Bend hips and knees to a comfortable depth, press through both feet to stand.",
+  "Use rack safeties and keep the bar balanced over midfoot.",
+  ""
+ ],
+ [
+  "Barbell front squat",
+  "",
+  "Squat",
+  "Quads",
+  "Glutes, upper back",
+  "Barbell/rack",
+  "Rest the bar across the front shoulders with elbows raised, brace.",
+  "Squat between the feet, then push through the floor to stand.",
+  "Keep elbows up and use rack safeties.",
+  ""
+ ],
+ [
+  "Goblet squat",
+  "",
+  "Squat",
+  "Quads, glutes",
+  "Adductors, core",
+  "Dumbbell",
+  "Hold a dumbbell vertically against the chest, feet comfortably apart.",
+  "Bend hips and knees to squat, then stand by pushing through the feet.",
+  "Keep the weight close and use a comfortable depth.",
+  ""
+ ],
+ [
+  "Sumo squat",
+  "",
+  "Squat",
+  "Glutes, quads, adductors",
+  "Core",
+  "Dumbbell",
+  "Hold a dumbbell in front of the hips with a wide stance and toes comfortably turned out.",
+  "Bend knees in line with toes, lower between the hips and stand.",
+  "Do not force stance width or depth.",
+  ""
+ ],
+ [
+  "Supported sissy squat",
+  "",
+  "Squat",
+  "Quads",
+  "Core",
+  "Bodyweight/support",
+  "Stand beside a secure rail and hold it for support.",
+  "Rise onto the forefeet, bend knees forward and lean back slightly, return by straightening knees.",
+  "Begin with a small range and stop if knees hurt.",
+  ""
+ ],
+ [
+  "Bulgarian split squat",
+  "",
+  "Lunge",
+  "Quads, glutes",
+  "Adductors, calves",
+  "Bench",
+  "Stand a comfortable stride in front of a bench with the rear foot resting on it.",
+  "Bend the front knee and lower the rear knee toward the floor, press through the front foot and repeat on the other side.",
+  "Use support and bodyweight first, keep the front foot planted.",
+  ""
+ ],
+ [
+  "Forward lunge",
+  "",
+  "Lunge",
+  "Quads, glutes",
+  "Adductors, calves",
+  "Bodyweight",
+  "Stand tall with feet hip-width apart.",
+  "Step forward, lower both knees, then push off the front foot to return, alternate sides.",
+  "Keep your balance and choose a comfortable stride.",
+  ""
+ ],
+ [
+  "Reverse lunge",
+  "",
+  "Lunge",
+  "Quads, glutes",
+  "Adductors, calves",
+  "Bodyweight",
+  "Stand tall with feet hip-width apart.",
+  "Step backwards, lower both knees, then press through the front foot to stand, alternate sides.",
+  "Use a rail if balance is difficult.",
+  ""
+ ],
+ [
+  "Walking lunge",
+  "",
+  "Lunge",
+  "Quads, glutes",
+  "Adductors, calves",
+  "Dumbbells",
+  "Stand tall holding light dumbbells at your sides.",
+  "Step forward into a lunge, rise through the lead foot and step the other foot forward, alternate.",
+  "Use a clear path and avoid rushing.",
+  ""
+ ],
+ [
+  "Step-up",
+  "",
+  "Lunge",
+  "Quads, glutes",
+  "Calves, hamstrings",
+  "Box",
+  "Place one foot fully on a stable box at a manageable height.",
+  "Drive through the top foot to stand on the box, step down with control and switch sides.",
+  "Keep the box stable and avoid pushing off hard with the lower foot.",
+  ""
+ ],
+ [
+  "Conventional deadlift",
+  "",
+  "Hinge",
+  "Glutes, hamstrings",
+  "Quads, spinal erectors, forearms",
+  "Barbell",
+  "Stand with the bar over midfoot, hinge to grip it outside the legs and brace.",
+  "Push the floor away to lift the bar close to the legs, stand tall, then hinge and bend the knees to lower.",
+  "Use a manageable load and maintain a comfortable neutral spine.",
+  ""
+ ],
+ [
+  "Sumo deadlift",
+  "",
+  "Hinge",
+  "Glutes, adductors, quads",
+  "Hamstrings, spinal erectors",
+  "Barbell",
+  "Stand wide with toes comfortably out and the bar over midfoot, grip inside the knees and brace.",
+  "Push the floor apart and lift the bar close to the legs, lower with control.",
+  "Avoid forcing an unusually wide stance.",
+  ""
+ ],
+ [
+  "Single-leg Romanian deadlift",
+  "",
+  "Hinge",
+  "Hamstrings, glutes",
+  "Core, calves",
+  "Dumbbell",
+  "Stand on one leg holding a dumbbell, with the supporting knee soft.",
+  "Hinge at the hip as the free leg extends behind, return to standing and change sides.",
+  "Keep hips roughly level, use a support for balance.",
+  ""
+ ],
+ [
+  "Barbell hip thrust",
+  "",
+  "Hip extension",
+  "Glutes",
+  "Hamstrings, adductors",
+  "Barbell/bench",
+  "Sit with upper back against a stable bench and a padded bar across the hip crease, feet planted.",
+  "Lift hips until the torso is roughly level, pause and lower under control.",
+  "Secure the bar and avoid arching the lower back.",
+  ""
+ ],
+ [
+  "Cable pull-through",
+  "",
+  "Hinge",
+  "Glutes, hamstrings",
+  "Spinal erectors",
+  "Cable/rope",
+  "Attach a rope low on the cable and face away, holding it between the legs.",
+  "Step forward, hinge at the hips and then stand by extending the hips.",
+  "Keep the rope clear of the legs and avoid leaning back at the top.",
+  ""
+ ],
+ [
+  "Seated calf raise",
+  "",
+  "Calves",
+  "Soleus",
+  "Gastrocnemius",
+  "Calf machine",
+  "Sit on the machine with the pads across the lower thighs and forefeet on the platform.",
+  "Raise heels, pause, then lower them under control.",
+  "Use a comfortable ankle range and keep the pads secure.",
+  ""
+ ],
+ [
+  "Lying leg curl",
+  "",
+  "Knee flexion",
+  "Hamstrings",
+  "Calves",
+  "Leg curl machine",
+  "Lie face down on the machine and align knees with its pivot, position the roller above the heels.",
+  "Bend knees to draw heels towards the thighs, slowly lower.",
+  "Keep hips against the pad and avoid swinging.",
+  ""
+ ],
+ [
+  "Barbell bench press",
+  "",
+  "Horizontal push",
+  "Chest",
+  "Triceps, front deltoids",
+  "Barbell/bench",
+  "Lie on a flat bench with eyes below the racked bar and feet planted.",
+  "Unrack with help if needed, lower the bar toward the chest and press back up.",
+  "Use a spotter or correctly set safeties, keep wrists stacked.",
+  ""
+ ],
+ [
+  "Dumbbell bench press",
+  "",
+  "Horizontal push",
+  "Chest",
+  "Triceps, front deltoids",
+  "Dumbbells/bench",
+  "Lie on a flat bench with a dumbbell in each hand above the chest and feet planted.",
+  "Lower the weights beside the chest, then press them up under control.",
+  "Avoid forcing elbows far behind the torso.",
+  ""
+ ],
+ [
+  "Incline dumbbell press",
+  "",
+  "Incline push",
+  "Upper chest",
+  "Triceps, front deltoids",
+  "Dumbbells/incline bench",
+  "Set an incline bench and hold dumbbells above the upper chest, feet planted.",
+  "Lower weights beside the upper chest, then press upward.",
+  "Keep the bench stable and the shoulders comfortable.",
+  ""
+ ],
+ [
+  "Cable chest fly",
+  "",
+  "Horizontal adduction",
+  "Chest",
+  "Front deltoids",
+  "Cable handles",
+  "Stand between cable handles with a staggered stance and soft elbows.",
+  "Bring hands together in front of the chest, then open slowly to a comfortable stretch.",
+  "Keep the torso still and avoid forcing the shoulders back.",
+  ""
+ ],
+ [
+  "Dumbbell chest fly",
+  "",
+  "Horizontal adduction",
+  "Chest",
+  "Front deltoids",
+  "Dumbbells/bench",
+  "Lie on a flat bench holding dumbbells above the chest with soft elbows.",
+  "Open arms in a controlled arc to a comfortable stretch, bring the weights together.",
+  "Use a light load and avoid an excessive stretch.",
+  ""
+ ],
+ [
+  "Knee push-up",
+  "",
+  "Horizontal push",
+  "Chest",
+  "Triceps, front deltoids, core",
+  "Mat",
+  "Place hands on the floor slightly wider than shoulders and knees on a mat.",
+  "Lower the chest with the body in a straight line from knees to head, press the floor away.",
+  "Keep hips aligned and shoulders comfortable.",
+  ""
+ ],
+ [
+  "Barbell overhead press",
+  "",
+  "Vertical push",
+  "Front deltoids, side deltoids",
+  "Triceps, upper chest",
+  "Barbell/rack",
+  "Stand with a bar at shoulder height, hands just outside the shoulders and core braced.",
+  "Press the bar overhead, moving the head back slightly to clear the bar, lower to shoulders.",
+  "Avoid excessive back arch and keep the bar path controlled.",
+  ""
+ ],
+ [
+  "Dumbbell shoulder press",
+  "",
+  "Vertical push",
+  "Front deltoids, side deltoids",
+  "Triceps, upper chest",
+  "Dumbbells/bench",
+  "Sit supported with dumbbells near shoulder height and feet planted.",
+  "Press the weights overhead and lower them slowly.",
+  "Avoid arching the back or forcing the shoulders into a painful range.",
+  ""
+ ],
+ [
+  "Arnold press",
+  "",
+  "Vertical push",
+  "Front deltoids, side deltoids",
+  "Triceps",
+  "Dumbbells/bench",
+  "Sit with dumbbells in front of the shoulders, palms facing you.",
+  "Rotate palms outward as you press overhead, reverse the movement to lower.",
+  "Use a light load and avoid forcing the rotation.",
+  ""
+ ],
+ [
+  "Dumbbell front raise",
+  "",
+  "Shoulder flexion",
+  "Front deltoids",
+  "Upper chest",
+  "Dumbbells",
+  "Stand holding dumbbells at the thighs with palms facing the body.",
+  "Raise the weights forward to roughly shoulder level, lower slowly.",
+  "Keep the torso steady and avoid swinging.",
+  ""
+ ],
+ [
+  "Cable lateral raise",
+  "",
+  "Shoulder abduction",
+  "Side deltoids",
+  "Upper traps",
+  "Cable handle",
+  "Stand side-on to a low cable with the handle in the outside hand.",
+  "Raise the arm out to the side with a soft elbow, lower slowly.",
+  "Use a light load and avoid shrugging.",
+  ""
+ ],
+ [
+  "Dumbbell reverse fly",
+  "",
+  "Horizontal abduction",
+  "Rear deltoids",
+  "Upper back",
+  "Dumbbells",
+  "Hinge forward holding dumbbells with soft elbows.",
+  "Raise arms out to the sides, then lower slowly.",
+  "Keep the spine steady and avoid jerking the weights.",
+  ""
+ ],
+ [
+  "Face pull",
+  "",
+  "Horizontal pull",
+  "Rear deltoids, upper back",
+  "External rotators, biceps",
+  "Cable/rope",
+  "Set a cable rope around upper-chest height and step back holding both ends.",
+  "Pull the rope toward the face with elbows out, return slowly.",
+  "Choose a light load and avoid shrugging or pulling into the neck.",
+  ""
+ ],
+ [
+  "Pull-up",
+  "",
+  "Vertical pull",
+  "Lats, upper back",
+  "Biceps, forearms",
+  "Pull-up bar",
+  "Hang from a pull-up bar with a comfortable overhand grip.",
+  "Pull the elbows down until the chin approaches the bar, lower under control.",
+  "Avoid swinging, use the assisted machine if needed.",
+  ""
+ ],
+ [
+  "Chin-up",
+  "",
+  "Vertical pull",
+  "Lats, biceps",
+  "Upper back, forearms",
+  "Pull-up bar",
+  "Hang from a bar with palms facing you and hands about shoulder-width apart.",
+  "Pull the elbows down and lift the chin toward the bar, lower slowly.",
+  "Avoid swinging and use assistance if needed.",
+  ""
+ ],
+ [
+  "Barbell bent-over row",
+  "",
+  "Horizontal pull",
+  "Lats, upper back",
+  "Biceps, rear deltoids, spinal erectors",
+  "Barbell",
+  "Stand holding a barbell and hinge at the hips with knees soft.",
+  "Pull the bar toward the lower ribs, lower it while keeping the torso steady.",
+  "Use a manageable load and avoid jerking the back.",
+  ""
+ ],
+ [
+  "One-arm dumbbell row",
+  "",
+  "Horizontal pull",
+  "Lats, upper back",
+  "Biceps, rear deltoids",
+  "Dumbbell/bench",
+  "Support one hand and knee on a stable bench, holding a dumbbell in the other hand.",
+  "Pull the weight toward the hip, then lower, repeat on the other side.",
+  "Keep the back steady and avoid twisting.",
+  ""
+ ],
+ [
+  "Landmine row",
+  "",
+  "Horizontal pull",
+  "Lats, upper back",
+  "Biceps, rear deltoids",
+  "Landmine/barbell",
+  "Straddle a securely anchored landmine bar and hinge while holding the handle.",
+  "Pull the handle toward the torso, then lower with control.",
+  "Keep the anchor secure and the spine steady.",
+  ""
+ ],
+ [
+  "Seal row",
+  "",
+  "Horizontal pull",
+  "Upper back, lats",
+  "Biceps, rear deltoids",
+  "Elevated bench/barbell",
+  "Lie face down on a high stable bench with a barbell within reach below.",
+  "Pull the bar toward the underside of the bench, then lower slowly.",
+  "Ensure enough floor clearance and do not drop the bar.",
+  ""
+ ],
+ [
+  "Chest-supported machine row",
+  "",
+  "Horizontal pull",
+  "Upper back, lats",
+  "Biceps, rear deltoids",
+  "Row machine",
+  "Sit with the chest against the machine pad and feet supported, grip handles.",
+  "Pull handles toward the torso, then extend arms under control.",
+  "Keep the chest on the pad and avoid shrugging.",
+  ""
+ ],
+ [
+  "Straight-arm cable pulldown",
+  "",
+  "Shoulder extension",
+  "Lats",
+  "Triceps, core",
+  "Cable/bar",
+  "Face a high cable holding a bar with arms nearly straight, step back slightly.",
+  "Pull the bar down toward the thighs, then return slowly.",
+  "Keep a soft elbow bend and avoid leaning back.",
+  ""
+ ],
+ [
+  "Barbell biceps curl",
+  "",
+  "Elbow flexion",
+  "Biceps",
+  "Brachialis, forearms",
+  "Barbell",
+  "Stand holding a barbell with palms forward and elbows near the sides.",
+  "Curl the bar toward the shoulders, then lower slowly.",
+  "Avoid swinging the torso or bending wrists back.",
+  ""
+ ],
+ [
+  "Cable biceps curl",
+  "",
+  "Elbow flexion",
+  "Biceps",
+  "Brachialis, forearms",
+  "Cable/bar",
+  "Face a low cable with a bar attachment, elbows near the sides.",
+  "Curl the handle toward the shoulders, then lower slowly.",
+  "Keep the upper arms steady and avoid swinging.",
+  ""
+ ],
+ [
+  "Preacher curl",
+  "",
+  "Elbow flexion",
+  "Biceps, brachialis",
+  "Forearms",
+  "Preacher bench/EZ bar",
+  "Sit at a preacher bench with upper arms supported and grip the EZ bar.",
+  "Curl the bar upward, then lower slowly without dropping into the bottom.",
+  "Set the pad to fit and avoid locking elbows forcefully.",
+  ""
+ ],
+ [
+  "Skullcrusher",
+  "",
+  "Elbow extension",
+  "Triceps",
+  "Shoulder stabilisers",
+  "EZ bar/bench",
+  "Lie on a flat bench holding an EZ bar above the shoulders.",
+  "Bend elbows to lower the bar near the forehead, then extend the elbows.",
+  "Use a light load or spotter and keep the bar controlled.",
+  ""
+ ],
+ [
+  "Cable triceps pushdown",
+  "",
+  "Elbow extension",
+  "Triceps",
+  "Forearms",
+  "Cable/bar",
+  "Face a high cable holding a straight bar with elbows close to the ribs.",
+  "Press the bar down until elbows straighten, then return slowly.",
+  "Keep the upper arms still and avoid leaning onto the bar.",
+  ""
+ ],
+ [
+  "Rope triceps pushdown",
+  "",
+  "Elbow extension",
+  "Triceps",
+  "Forearms",
+  "Cable/rope",
+  "Face a high cable holding the rope ends with elbows near the ribs.",
+  "Press the rope down, gently separating its ends, return under control.",
+  "Keep wrists comfortable and avoid swinging.",
+  ""
+ ],
+ [
+  "Overhead rope cable triceps extension",
+  "",
+  "Elbow extension",
+  "Triceps",
+  "Shoulder stabilisers",
+  "Cable/rope",
+  "Set a rope on a low cable, face away and bring the rope behind the head with elbows raised.",
+  "Extend the elbows overhead, then slowly bend them.",
+  "Keep the ribs down and use a comfortable shoulder range.",
+  ""
+ ],
+ [
+  "Close-grip bench press",
+  "",
+  "Horizontal push",
+  "Triceps, chest",
+  "Front deltoids",
+  "Barbell/bench",
+  "Lie on a flat bench with hands slightly closer than a normal bench grip.",
+  "Lower the bar toward the chest, then press it up.",
+  "Use a spotter or rack safeties and avoid an excessively narrow grip.",
+  ""
+ ],
+ [
+  "Bench dip",
+  "",
+  "Elbow extension",
+  "Triceps",
+  "Chest, front deltoids",
+  "Bench",
+  "Place hands on a stable bench behind the hips, feet on the floor.",
+  "Bend elbows to lower a short comfortable distance, then press back up.",
+  "Stop if shoulders hurt, choose a cable pushdown if this position is uncomfortable.",
+  ""
+ ],
+ [
+  "Russian twist",
+  "",
+  "Trunk rotation",
+  "Obliques, abdominals",
+  "Hip flexors",
+  "Mat/plate",
+  "Sit with knees bent, feet supported and hold a light plate near the chest.",
+  "Turn the torso gently side to side while keeping balance.",
+  "Use a small controlled range and do not wrench the spine.",
+  ""
+ ],
+ [
+  "Bicycle crunch",
+  "",
+  "Trunk flexion and rotation",
+  "Abdominals, obliques",
+  "Hip flexors",
+  "Mat",
+  "Lie on a mat with hands lightly supporting the head, knees bent and feet raised.",
+  "Bring one shoulder toward the opposite knee while extending the other leg, alternate.",
+  "Avoid pulling on the neck and move slowly.",
+  ""
+ ],
+ [
+  "Plate rotations",
+  "",
+  "Trunk rotation",
+  "Obliques",
+  "Abdominals, shoulders",
+  "Weight plate",
+  "Stand with feet hip-width apart holding a plate at chest height.",
+  "Turn the trunk gently to one side and then the other while controlling the plate.",
+  "Use a light plate and avoid forcing the rotation.",
+  ""
+ ],
+ [
+  "Cable woodchop",
+  "",
+  "Trunk rotation",
+  "Obliques",
+  "Abdominals, shoulders",
+  "Cable handle",
+  "Stand side-on to a high cable holding a handle with both hands.",
+  "Draw the handle diagonally across the body toward the opposite hip, return slowly and switch sides.",
+  "Rotate within a comfortable range and keep feet stable.",
+  ""
+ ],
+ [
+  "Dead bug",
+  "",
+  "Anti-extension",
+  "Abdominals",
+  "Hip flexors",
+  "Mat",
+  "Lie on the back with arms up and hips and knees bent at right angles.",
+  "Extend one arm and the opposite leg, return, then switch sides.",
+  "Keep the lower back comfortably supported and use a shorter reach if needed.",
+  ""
+ ],
+ [
+  "Bird dog",
+  "",
+  "Anti-rotation",
+  "Spinal stabilisers, glutes",
+  "Abdominals, shoulders",
+  "Mat",
+  "Start on hands and knees with hands under shoulders and knees under hips.",
+  "Reach one arm forward and the opposite leg back, return and switch sides.",
+  "Keep hips level and avoid arching the back.",
+  ""
+ ],
+ [
+  "Hanging knee raise",
+  "",
+  "Hip flexion",
+  "Hip flexors, abdominals",
+  "Forearms",
+  "Pull-up bar",
+  "Hang from a pull-up bar with a comfortable grip.",
+  "Lift bent knees toward the torso, then lower slowly.",
+  "Avoid swinging, use a captain’s chair or floor variation if needed.",
+  ""
+ ],
+ [
+  "Mountain climber",
+  "",
+  "Dynamic core",
+  "Hip flexors, abdominals",
+  "Shoulders, quads",
+  "Mat",
+  "Start in a high plank with hands under shoulders and legs extended.",
+  "Draw one knee toward the chest, return and alternate at a controlled pace.",
+  "Keep shoulders supported and hips from sagging.",
+  ""
+ ],
+ [
+  "Farmer carry",
+  "",
+  "Loaded carry",
+  "Forearms, upper traps",
+  "Core, glutes",
+  "Dumbbells",
+  "Stand tall holding a dumbbell in each hand at the sides.",
+  "Walk under control for the selected time. Set the weights down carefully.",
+  "Keep the path clear, avoid shrugging and choose a manageable load.",
+  ""
+ ],
+ [
+  "Glute cable kickback",
+  "",
+  "Hip extension",
+  "Glutes",
+  "Hamstrings",
+  "Cable/ankle cuff",
+  "Attach an ankle cuff to a low cable and face the machine, holding support.",
+  "Move the cuffed leg back from the hip, then return slowly and switch sides.",
+  "Keep the pelvis square and avoid arching the back.",
+  ""
+ ]
+])
 const guideKey=name=>name.replace(/ · each$| [LR]$/g,'')
 const excludedMove=name=>/\b(?:dead[\s_-]*bugs?|bird[\s_-]*dogs?|burpees?)\b/i.test(name)
 const mlDefaultCast=[0,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,2,1,0,2,0,1,2,0,1,2,0,1,0,2,1,0,1,2,0,1,2,0,1,2,0]
@@ -513,15 +1199,15 @@ function labDetail(i){
  }else return ''
  return '<aside class="mlInset"><svg role="img" aria-label="'+title+'" viewBox="0 0 120 80">'+art+'</svg><div><b>'+title+'</b><p>'+copy+'</p></div></aside>'
 }
-function labFrames(g,coach,plain=false){
+function originalFrames(g,coach,plain=false){
  const keys=g[1].split(' ')
  return '<div class="mlFrames">'+keys.map((k,j)=>{const label=keys.length===1?'Hold':j?'Finish':'Start';return '<figure>'+labPlate(g,k,label,coach,plain)+'<figcaption>'+label+'</figcaption></figure>'}).join('')+'</div>'
 }
-function formCard(g){
+function originalGuide(g){
  const i=liftBook.indexOf(g),[hands,feet,action]=mlCues[i]
  const zoom=g[1].includes(' ')?'<div class=mlZoom role=group aria-label="Pose view">'+['Start','Finish','Both'].map((label,n)=>'<button type=button aria-pressed="'+(n===2)+'" onclick="mlZoom(this,'+n+')">'+label+'</button>').join('')+'</div>':''
  const controls=['Rick','Summer','Mr Poopybutthole'].map((c,n)=>'<button type="button" aria-pressed="'+(n===mlDefaultCast[i])+'" onclick="mlCast(this,'+i+','+n+')">'+c+'</button>').join('')
- return '<div class="mlGuide"><div class="mlCast" role="group" aria-label="Illustration character">'+controls+'</div>'+zoom+'<div class="mlPlates">'+labFrames(g)+'</div><div class="mlLegend"><span>Hands</span><span>Feet</span>'+(g[1].includes(' ')?'<span>Direction</span>':'')+'</div><div class="mlContacts"><p><b>Hands</b>'+hands+'</p><p><b>Feet</b>'+feet+'</p></div>'+labDetail(i)+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · '+(g[1].includes(' ')?'Move':'Hold')+'</b>'+action+'</p><p><b>Form check</b>'+g[8]+'</p></div>'+(/machine|cable|deck|bench/i.test(g[5])?'<small>Equipment varies. Match the adjustment points and safety stops on your machine.</small>':'')+
+ return '<div class="mlGuide"><div class="mlCast" role="group" aria-label="Illustration character">'+controls+'</div>'+zoom+'<div class="mlPlates">'+originalFrames(g)+'</div><div class="mlLegend"><span>Hands</span><span>Feet</span>'+(g[1].includes(' ')?'<span>Direction</span>':'')+'</div><div class="mlContacts"><p><b>Hands</b>'+hands+'</p><p><b>Feet</b>'+feet+'</p></div>'+labDetail(i)+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · '+(g[1].includes(' ')?'Move':'Hold')+'</b>'+action+'</p><p><b>Form check</b>'+g[8]+'</p></div>'+(/machine|cable|deck|bench/i.test(g[5])?'<small>Equipment varies. Match the adjustment points and safety stops on your machine.</small>':'')+
  (g[1].includes(' ')?'<button class="mlAuto" type="button" onclick="mlReplay(this,'+i+')">Replay positions · training model</button>':'')+
  '<p>Alternative · '+g[9]+'</p><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
 }
@@ -538,7 +1224,7 @@ function mlZoom(button,n){
 function mlCast(b,i,n){
  const root=b.closest('.mlGuide')
  root.mlStop?.()
- root.querySelector('.mlPlates').innerHTML=labFrames(liftBook[i],n)
+ root.querySelector('.mlPlates').innerHTML=originalFrames(liftBook[i],n)
  root.querySelectorAll('.mlCast button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
  const chosen=[...root.querySelectorAll('.mlZoom button')].findIndex(t=>t.getAttribute('aria-pressed')==='true')
  mlPose(root,chosen<0?2:chosen)
@@ -548,7 +1234,7 @@ function mlReplay(b,i){
  if(root.mlStop){root.mlStop();return}
  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
  const stage=root.querySelector('.mlPlates'),prior=stage.innerHTML,caption=b.textContent
- stage.innerHTML=labFrames(liftBook[i],3,true)
+ stage.innerHTML=originalFrames(liftBook[i],3,true)
  const frames=stage.querySelectorAll('figure')
  b.textContent='Stop replay'
  let timer
@@ -566,8 +1252,70 @@ function mlReplay(b,i){
  step(0)
 }
 
+// Artwork IDs follow the upload manifest, independent of saved routine positions.
+const mlNeon={"Barbell back squat": "01_Barbell_Back_Squat.webp", "Barbell front squat": "02_Barbell_Front_Squat.webp", "Goblet squat": "03_Goblet_Squat.webp", "Sumo squat": "04_Sumo_Squat.webp", "Supported sissy squat": "05_Supported_Sissy_Squat.webp", "Bulgarian split squat": "06_Bulgarian_Split_Squat.webp", "Forward lunge": "07_Forward_Lunge.webp", "Reverse lunge": "08_Reverse_Lunge.webp", "Walking lunge": "09_Walking_Lunge.webp", "Step-up": "10_Step_Up.webp", "Conventional deadlift": "11_Conventional_Deadlift.webp", "Sumo deadlift": "12_Sumo_Deadlift.webp", "Single-leg Romanian deadlift": "13_Single_Leg_Romanian_Deadlift.webp", "Barbell hip thrust": "14_Barbell_Hip_Thrust.webp", "Cable pull-through": "15_Cable_Pull_Through.webp", "Seated calf raise": "16_Seated_Calf_Raise.webp", "Lying leg curl": "17_Lying_Leg_Curl.webp", "Barbell bench press": "18_Barbell_Bench_Press.webp", "Dumbbell bench press": "19_Dumbbell_Bench_Press.webp", "Incline dumbbell press": "20_Incline_Dumbbell_Press.webp"}
+let mlStyle='Schwifty'
+try{if(localStorage.getItem('lift.art.v1')==='Neon')mlStyle='Neon'}catch{}
+function artModes(){
+ return '<div class="artModes" role="group" aria-label="Picture style">'+['Schwifty','Neon'].map(n=>'<button type="button" aria-pressed="'+(n===mlStyle)+'" onclick="chooseArt(this)">'+n+'</button>').join('')+'</div>'
+}
+function chooseArt(button){
+ mlStyle=button.textContent
+ try{localStorage.setItem('lift.art.v1',mlStyle)}catch{}
+ document.querySelectorAll('.artModes button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===mlStyle)))
+ document.querySelectorAll('[data-art-detail]').forEach(el=>{
+  const g=liftBook[+el.dataset.artDetail]
+  el.querySelector('.mlGuide')?.mlStop?.()
+  el.innerHTML=artDetail(g)
+ })
+ document.querySelectorAll('[data-art-card]').forEach(el=>{el.innerHTML=artCard(liftBook[+el.dataset.artCard])})
+}
+function artFrame(g,n){
+ const file=mlNeon[g[0]]
+ return '<span class="artFrame"><img loading="lazy" alt="'+g[0]+' · Neon '+(n+1)+'" style="left:-'+100*n+'%" src="neon/'+file+'" onerror="this.parentElement.textContent=\'Image unavailable\'"></span>'
+}
+function artCard(g){
+ if(mlNeon[g[0]])return '<span class="artPair">'+artFrame(g,0)+artFrame(g,2)+'</span><span class="artLabel">Neon'+(mlStyle==='Neon'?'':' · available style')+'</span>'
+ if(liftBook.indexOf(g)<43)return mlStyle==='Neon'?neonModel(g):originalFrames(g)
+ return '<span class="artMap">'+prop(3)+'<span>'+g[2]+'<br><small>Guide + muscle targets</small></span></span>'
+}
+function labFrames(g,coach,plain=false){
+ if(coach!=null&&liftBook.indexOf(g)<43)return originalFrames(g,coach,plain)
+ return '<span data-art-card="'+liftBook.indexOf(g)+'">'+artCard(g)+'</span>'
+}
+function frameSet(g){
+ const step=g[0]==='Step-up'
+ const nums=step?[0,1,2]:[0,1,2,3]
+ return '<div class="frameSet"><div class="frameButtons" role="group" aria-label="Show frame">'+['All',...nums.map(n=>n+1)].map((n,j)=>'<button type="button" aria-pressed="'+(!j)+'" onclick="pickFrame(this,'+j+')">'+n+'</button>').join('')+'</div><div class="artGrid">'+nums.map(n=>'<figure>'+artFrame(g,n)+'<figcaption>0'+(n+1)+'</figcaption></figure>').join('')+'</div></div>'
+}
+function pickFrame(b,j){
+ const root=b.closest('.frameSet')
+ root.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
+ root.querySelectorAll('figure').forEach((f,k)=>f.hidden=!!j&&k+1!==j)
+ root.querySelector('.artGrid').classList.toggle('solo',!!j)
+}
+function artDetail(g){
+ if(liftBook.indexOf(g)<43)return mlStyle==='Neon'?neonGuide(g):originalGuide(g)
+ const art=mlNeon[g[0]],notes={'Step-up':'Step down with the trailing foot first. Keep the lead foot on the box until the trailing foot lands. Frame 4 is withheld for correction.','Walking lunge':'Continue forward on the other leg after rising. The side view repeats the lowered position.','Barbell bench press':'The near plate hides part of the bar path. Use the written grip and chest cues below.'}
+ return '<div class="mlGuide">'+(art?'<small>Neon'+(mlStyle==='Schwifty'?' · Schwifty artwork pending':'')+'</small>'+frameSet(g):'<p>Written guide · illustration pending</p>')+(notes[g[0]]?'<p>'+notes[g[0]]+'</p>':'')+'<div class="mlSteps"><p><b>01 · Set up</b>'+g[6]+'</p><p><b>02 · Move</b>'+g[7]+'</p><p><b>Form check</b>'+g[8]+'</p></div><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
+}
+function formCard(g){return artModes()+'<div data-art-detail="'+liftBook.indexOf(g)+'">'+artDetail(g)+'</div>'}
+function neonModel(g){return '<div class="neonModel">'+originalFrames(g,3,true).replaceAll('#617a90','#8756c9').replaceAll('#344663','#573780').replaceAll('#48d9be','#94de34').replaceAll('#566dab','#7147a5')+'</div>'}
+function neonGuide(g){
+ const [hands,feet,move]=mlCues[liftBook.indexOf(g)]
+ const zoom=g[1].includes(' ')?'<div class="mlZoom" role="group" aria-label="Pose view">'+['Start','Finish','Both'].map((l,n)=>'<button type="button" aria-pressed="'+(n===2)+'" onclick="mlZoom(this,'+n+')">'+l+'</button>').join('')+'</div>':''
+ return '<div class="mlGuide"><small>Neon · training model</small>'+zoom+'<div class="mlPlates">'+neonModel(g)+'</div><div class="mlContacts"><p><b>Hands</b>'+hands+'</p><p><b>Feet</b>'+feet+'</p></div>'+labDetail(liftBook.indexOf(g))+'<div class="mlSteps"><p><b>Set up</b>'+g[6]+'</p><p><b>Movement</b>'+move+'</p><p><b>Form check</b>'+g[8]+'</p></div>'+(zoom?'<button class="mlAuto" type="button" onclick="mlReplay(this,'+liftBook.indexOf(g)+')">Replay positions · training model</button>':'')+'<p>Alternative · '+g[9]+'</p><details><summary>Muscle Radar · '+g[3]+'</summary>'+guideScan(g)+'</details></div>'
+}
+
 const mlPrivate=typeof guidedLift==='function'
 const mlMoves=liftBook.map((g,i)=>{
+ if(i>=43){
+ const n=i-42
+ const type=n===56?'Carry':n>=48&&n<=55?'Stability':[1,2,3,4,6,7,8,9,10,11,12,13,14,18,19,20,23,24,25,26,30,31,32,33,34,35,36,37,46,47].includes(n)?'Compound':'Isolation'
+ const kit=/Cable/.test(g[5])?'Cable':/machine/.test(g[5])?'Machine':/barbell|dumbbell|EZ bar|plate/i.test(g[5])?'Free weights':'Bodyweight'
+ const area=n<=10?(n===4?'Glutes':'Quads'):n<=15?(n===14||n===15?'Glutes':'Hamstrings'):n===16?'Calves':n===17?'Hamstrings':n<=23?'Chest':n<=30?'Shoulders':n<=38?'Back':n<=47?'Arms':n<=55?'Core':n===56?'Arms':'Glutes'
+ return {g,i,type,kit,area,timed:n===56}
+ }
  const type=[2,8,10,11,12,14,16,18,20,24,26,42].includes(i)?'Compound':[28,29,30,31,34,35,36,40].includes(i)?'Stability':[41].includes(i)?'Mobility':'Isolation'
  const kit=/Dumbbell/.test(g[5])?'Free weights':/Cable/.test(g[5])?'Cable':/machine|deck/i.test(g[5])?'Machine':'Bodyweight'
  const area=['Glutes','Glutes','Hamstrings','Glutes','Shoulders','Chest','Thighs','Hamstrings','Chest','Glutes','Back','Quads','Quads','Shoulders','Back','Quads','Back','Glutes','Glutes','Glutes','Shoulders','Back','Arms','Calves','Chest','Core','Quads','Core','Quads','Core','Glutes','Balance','Glutes','Core','Core','Core','Quads','Arms','Arms','Arms','Core','Shoulders','Chest'][i]
@@ -583,7 +1331,7 @@ function mlSelect(key,title,values){
 }
 function mlResults(){
  const {area,type,kit,q,group,sort}=mlFilters
- const list=mlMoves.filter(x=>(!area||x.area===area)&&(!type||type===x.type)&&(!kit||kit===x.kit||kit==='Machine'&&x.kit==='Cable')&&q.toLowerCase().trim().split(/\s+/).every(w=>[x.g[0],...x.g.slice(2,6),x.area,x.kit,x.type].join(' ').toLowerCase().includes(w)))
+ const list=mlMoves.filter(x=>(!area||x.area===area)&&(!type||type===x.type)&&(!kit||kit===x.kit||kit==='Machine'&&x.kit==='Cable')&&q.toLowerCase().replace(/[-_]/g," ").trim().split(/\s+/).every(w=>[x.g[0],...x.g.slice(2,6),x.area,x.kit,x.type].join(' ').toLowerCase().replace(/[-_]/g,' ').includes(w)))
  list.sort((a,b)=>(group?a[group].localeCompare(b[group]):0)||(sort==='Catalogue'?a.i-b.i:a.g[0].localeCompare(b.g[0])*(sort==='A–Z'?1:-1)))
  let html='<p class="mlCount" role="status">'+list.length+' of '+mlMoves.length+' exercises</p>'
  if(!list.length)return html+'<p>No matches. Clear a filter or try another search.</p>'
@@ -629,7 +1377,7 @@ function mlReview(){
 function mlShift(k,d){mlCart.splice(k+d,0,mlCart.splice(k,1)[0]);mlReview()}
 function mlClear(){if(!confirm('Discard the unsaved routine draft?'))return;mlCart=[];mlName=mlEdit='';mlBuild=false;mlMount()}
 function browseLifts(){
- return '<div id="mlBox"><div class="mlHead">'+prop(2)+'<div><small>RICK’S GYM / EXERCISE LIBRARY</small><h2>Movement Lab</h2></div></div><div id="mlBar"></div><div id="mlBuilder" hidden></div><div id="mlSaved"></div><div class="mlTools"><input type="search" aria-label="Search exercises" value="'+mlText(mlFilters.q)+'" placeholder="Search exercises, muscles or equipment" oninput="mlFilters.q=this.value;mlRefresh()"><button onclick="mlReset()">Reset</button></div><div class="mlFilters">'+
+ return '<div id="mlBox"><div class="mlHead">'+prop(2)+'<div><small>RICK’S GYM / EXERCISE LIBRARY</small><h2>Movement Lab</h2></div></div>'+artModes()+'<div id="mlBar"></div><div id="mlBuilder" hidden></div><div id="mlSaved"></div><div class="mlTools"><input type="search" aria-label="Search exercises" value="'+mlText(mlFilters.q)+'" placeholder="Search exercises, muscles or equipment" oninput="mlFilters.q=this.value;mlRefresh()"><button onclick="mlReset()">Reset</button></div><div class="mlFilters">'+
  ['area','kit','type'].map((k,i)=>mlSelect(k,['Muscle group','Equipment','Movement type'][i],[['','All'],...new Set(mlMoves.map(x=>x[k]).sort())])).join('')+
  mlSelect('group','Group by',[['','None'],['area','Muscle group'],['kit','Equipment'],['type','Movement type']])+mlSelect('sort','Sort',['A–Z','Z–A','Catalogue'])+'</div><div id="mlResults">'+mlResults()+'</div><dialog id="mlModal" aria-labelledby="mlTitle"></dialog></div>'
 }
@@ -878,7 +1626,7 @@ function alternatives(slot){
  const p=data.config.gymKit||{}
  const base=liftBook.find(g=>g[0]===guideKey(slot.name))
  if(!base||slot.timed||slot.block==='Warm'||slot.assist)return []
- return liftBook.filter(g=>g!==base&&g[0]!==p.avoid&&(g[2]===base[2]||g[3]===base[3])&&
+ return liftBook.filter(g=>!excludedMove(g[0])&&g[0]!=="Farmer carry"&&g!==base&&g[0]!==p.avoid&&(g[2]===base[2]||g[3]===base[3])&&
  !/hold|balance|plank|each|lunge|split squat|standing hip|kickback|assisted/i.test(g[0]+' '+g[2])&&
  (!p.kit||p.kit===equipment[0]||(p.kit===equipment[3]?/machine|deck|cable/i.test(g[5]):/^(Mat|Bodyweight)$/.test(g[5])||p.kit===equipment[2]&&/^Dumbbell/.test(g[5]))))
 }
