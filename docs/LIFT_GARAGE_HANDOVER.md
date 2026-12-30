@@ -16,3 +16,12 @@ Adventure stores scanner appearance, frame and gamification display in Life Rese
 Design references 2, 3, 5, 6, 9 to 12. Use garage.css, the existing prop sheet and scanner base. Hyper uses portrait crops from page 6. Preserve accessible names, recessed adjustable inputs, cyan focus, lime selection, labelled skill states and manual position changes with reduced motion.
 
 Acceptance at candidate creation: 15 focused Node tests passed, plus scripts/lift-check.cjs with 43 guides, 37 programme movements, synthetic account reload, isolation, swap undo and conflict checks. Signed-in baseline Train opened at 320, 390, 768, 1024 and 1440 px. Candidate deployment review, real-device sync, screen reader and full visual sign-off pending. Revert only web code on rollback, retain workspace records.
+
+
+## Production verification | 30 December 2026 Sydney
+
+- [lift #3](https://github.com/Jesi-Jemison/lift/pull/3) merged 248b3bd3697d1d50fcf0a19d8561f5b29bce777e. Production dpl_EAyXjotHszT9wMC9fM3RXm2bqsTR served the exact tested HTML over HTTPS.
+- [hyper #25](https://github.com/Jesi-Jemison/hyper/pull/25) merged 1fdd96c9e5c14f726dac6d61ef0ffd3738e80883. Production dpl_E5nSTN149GJhNT7fUxmwWZLAzKMC served the exact tested HTML over HTTPS.
+- Start workout opened a private Hyper account. Train, Adventure avatar editor and Data Mage history opened. Two signed-in tabs verified a labelled modified warm-up, correction, reload and deletion by ID. Both returned to zero logged sets. No existing workout was edited. Sync is reload-based.
+- Vercel build and Hyper TypeScript, targeted ESLint rules, 15 focused Node tests and synthetic workspace checks passed. Preview widths 320, 390, 768, 1024 and 1440 px showed no horizontal page overflow across all four modes. Search, empty results, short queue, swap, edit, reload and undo passed in preview. Two asynchronous message-channel errors around preview reload did not recur during the signed-in production smoke check.
+- Remaining acceptance includes independent-device sync, a fresh sign-in callback, physical phone, full screen reader and zoom testing, complete sauna workflow and visual sign-off across all 14 reference pages. The layout adapts the illustrated design. Scanner shows both views together. Explicit swaps cover eligible gym movements. Hyper draft #21 overlaps newer training code and needs separate reconciliation. No new database, auth or DNS changes.
