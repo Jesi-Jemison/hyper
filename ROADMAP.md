@@ -198,3 +198,9 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 - Against LIFT #6's draft data, all 43 original records match current LIFT and Hyper exactly and the two current 100-record catalogues match. Of the 57 proposed names, 56 match exactly; draft `Sissy squat` appears as `Supported sissy squat` in both current catalogues. Retain catalogue order and review technique, artwork and that rename before closing the draft.
 - Connected-browser check on the public leg-curl guide: selecting Start and Finish displayed one position; at 320, 390, 768, 1024 and 1440 CSS pixels the Finish view had no measured page or modal horizontal overflow. This single-guide smoke test does not establish overall responsive, accessibility, saved-workout or exercise-technique acceptance. The local automated Chromium binary was not available.
 - Six recovered goal tests plus 15 existing focused tests passed, as did `node scripts/lift-check.cjs` (100 guides / 37 programmed movements). Original concept artwork links from LIFT #6 were not visible to the connected Library account; do not treat those drafts as recovered or approved. No user workout data was modified.
+
+
+## Train routine flow
+
+- Merged PR #34 to add the booked workout suggestion, alternative routine cards, direct routine creation, exercise completion, movement frame playback, and per-exercise or session rest controls in Hyper Train.
+- Local syntax and jsdom interaction checks passed. Visual mobile and desktop acceptance remains to be confirmed in the live deployment.
