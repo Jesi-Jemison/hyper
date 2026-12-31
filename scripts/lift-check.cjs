@@ -4,8 +4,9 @@ const source=fs.readFileSync('public/reset.html','utf8').split('<script>')[1].sp
 let conflict=false;
 const db={};
 async function boot(user){
-const elements={},document={body:{setAttribute(){}},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>elements[id]??={value:'',reportValidity:()=>true,style:{}}};
-const ctx=vm.createContext({console,document,crypto:globalThis.crypto,window:{addEventListener(){}},URLSearchParams,location:{search:'?mode=train',protocol:'https:'},structuredClone,setInterval(){},fetch:async(url,opts)=>{
+const store=new Map(),sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)}
+const elements={},document={body:{setAttribute(){}},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>elements[id]??={value:'',reportValidity:()=>true,style:{},scrollIntoView(){},querySelectorAll:()=>[]}};
+const ctx=vm.createContext({console,document,crypto:globalThis.crypto,window:{addEventListener(){}},URLSearchParams,sessionStorage,location:{search:'?mode=train',protocol:'https:'},structuredClone,setInterval(){},fetch:async(url,opts)=>{
 const a=db[user]??={mode:'account',userId:user,revision:1,data:{checklist:[],user_preferences:[{id:'test',bullet_connection:true,bullet_quick:true}]}};
 if(opts?.body){const v=JSON.parse(opts.body);if(conflict||v.userId!==user||v.revision!==a.revision)return {ok:false,status:409};a.data=validateWorkspace(v.data);a.revision++}
 return {ok:true,json:async()=>structuredClone(a)}
@@ -15,7 +16,9 @@ await run(source.replace(/openApp\(\)\s*$/,';openApp()'))
 assert.ok(run('ready'),elements.msg.textContent)
 async function click(label){
 const html=elements.main.innerHTML
-const m=[...html.matchAll(/onclick="run\((\d+)\)">([^<]*)</g)].find(m=>m[2]===label)
+// routine cards read "Name · N exercises" (optionally "Booked · "), no longer "Name · Day"
+const routine=label.match(/^(.+) · (Mon|Tue|Wed|Thu|Flex)$/)?.[1]
+const m=[...html.matchAll(/onclick="run\((\d+)\)">([^<]*)</g)].find(m=>routine?m[2].replace(/^Booked · /,'').startsWith(routine+' · '):m[2]===label)
 assert.ok(m,label+' '+html.slice(0,170))
 run('run('+m[1]+')');await new Promise(r=>setImmediate(r))
 }
@@ -31,11 +34,11 @@ for(const k of "ABC"){
 assert.equal(custom.run("mlRoutines().length"),0)
 assert.equal(custom.run("mlMoves.length"),100)
 assert.equal(custom.run("mlMoves.filter(x=>x.timed).length"),8)
-assert.ok(custom.run("mlMoves.every(x=>x.area&&x.kit&&x.type&&labFrames(x.g).includes('/exercise-artwork/'+mlNeon[x.g[0]]))"))
+assert.ok(custom.run("mlMoves.every(x=>x.area&&x.kit&&x.type&&labFrames(x.g).includes('/exercise-artwork/'+(guideFor(x.g)?.file||mlNeon[x.g[0]])))"))
 assert.equal(custom.run("new Set(Object.values(mlNeon)).size"),100)
-assert.ok(custom.run("liftBook.every(g=>formCard(g).includes('/exercise-artwork/'+mlNeon[g[0]]))"))
+assert.ok(custom.run("liftBook.every(g=>formCard(g).includes('/exercise-artwork/'+(guideFor(g)?.file||mlNeon[g[0]])))"))
 assert.equal(custom.run("workoutGuides('Push-up progression ×3').split('Guide · ').length-1"),2)
-assert.ok(custom.run("workoutGuides('Assisted pull-up or lat pulldown ×3').includes('74_Lat_Pulldown.png')"))
+assert.ok(custom.run("workoutGuides('Assisted pull-up or lat pulldown ×3').includes('74_Lat_Pulldown.v1.webp')"))
 assert.equal(custom.run("workoutGuides('Unknown')"),'')
 assert.ok(custom.run("Object.assign(mlFilters,{area:'Glutes',kit:'Machine',type:'Isolation'});mlResults().includes('Booty Builder')&&!mlResults().includes('Glute bridge')"))
 custom.run("mlMount=()=>{}; $('mlBuilder').querySelectorAll=()=>[]; $('mlSaved').scrollIntoView=()=>{}; mlName='Strength';mlCart=[{name:'Glute bridge',sets:2,target:12,kg:'',rest:60},{name:'Plank',sets:1,target:30,kg:'',rest:20}]")
