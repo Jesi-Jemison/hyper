@@ -273,3 +273,21 @@ body.lab{background:#101519;color:#fff3d6;max-width:1120px;padding:clamp(10px,2v
 @media(min-width:740px){.lab .artGrid:not(.solo){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:359px){.lab .frameButtons{gap:2px}.lab #mlBox .frameButtons button{padding:3px;min-width:40px}}
 .lab .neonModel .mlFrames figure{background:radial-gradient(ellipse at top,#32195d,#0c0920);box-shadow:inset 0 0 0 2px #9558e3;border-radius:12px}.lab .neonModel figcaption{color:#c2ff31}
+
+/* Phone-first set logging */
+.lab .liftRow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;font-weight:800}
+.lab .liftRow .dial{flex-wrap:nowrap}
+.lab .rirPick{margin:8px 0;font-weight:800}
+.lab .rirPick>div{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr)) minmax(60px,1.3fr);gap:6px;margin-top:4px}
+.lab .rirPick button,.lab .rirPick input{min-width:0;width:100%;padding:6px 2px;text-align:center}
+.lab .rirPick button[aria-pressed=true]{background:linear-gradient(#dbff42,#b7ee17)}
+.lab button.logSet{display:block;width:100%;min-height:58px;font-size:1.2rem;margin:10px 0}
+.lab .modCheck{display:flex;align-items:center;gap:8px;min-height:44px}
+.lab #liftCurrent{scroll-margin-top:12px}
+.lab .setLine,.lab .lastLine,.lab .coachTip{margin:4px 0}
+.lab #liftNote{width:100%}
+.lab .restCard{display:block}
+#guideModal{width:min(94vw,740px);max-width:94vw;max-height:92dvh;overflow:auto;margin:auto;padding:clamp(14px,3vw,26px)}
+#guideModal .mlTools{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:360px){.lab .rirPick>div{grid-template-columns:repeat(5,minmax(0,1fr))}.lab .rirPick input{grid-column:1/-1}}
+.lab #customTrain{container-type:inline-size}

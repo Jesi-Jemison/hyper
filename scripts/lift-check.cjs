@@ -196,7 +196,7 @@ assert.ok(!restore.run("(()=>{const d=structuredClone(data);d.config.kitchenList
 assert.ok(a.run(`Object.values(liftPlans).flat().every(x=>exerciseHelp(x,[], '').includes('/exercise-artwork/'))`))
 assert.ok(a.run(`liftBook.every(g=>g.length===10 && (liftBook.indexOf(g)>=43||!excludedMove(g.join(' '))) && !/NaN|undefined/.test(formCard(g)))`))
 assert.ok(a.run(`['Dead bug','bird-dogs','Burpees'].every(excludedMove) && !excludedMove('Glute bridge')`))
-assert.ok(a.run(`guidedLift().includes('Form guide') && guidedLift().includes('Exercise library')`))
+assert.ok(a.run(`guidedLift().includes('View guide') && guidedLift().includes('Exercise library')`))
 assert.ok(a.run(`exerciseHelp(liftPlans.B[1],[40,20,10,5].map(kg=>({kg,date:day,kind:'Set B',exercise:'Assisted pull-up',assist:true,reps:5,modified:kg===5,setup:kg===10?'other':''})), '').includes('20 kg assistance')`))
 console.log(a.run("liftBook.length+' guides, '+new Set(Object.values(liftPlans).flat().map(x=>guideKey(x.name))).size+' programmed movements'"))
 conflict=true;a.run("$('liftReps').value='10'");await a.click('Log set')

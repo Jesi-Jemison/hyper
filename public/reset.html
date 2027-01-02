@@ -6,6 +6,7 @@ body[aria-busy=true] #msg{position:fixed;top:12px;right:12px;background:#181c24;
 <header><div><b>HYPER / DAILY</b><h1>Life Reset</h1></div><input aria-label="Selected date" id=date type=date></header>
 <div id=msg role=status>Opening…</div><button id=reloadRecords hidden onclick="location.reload()">Reload records</button><nav id=nav></nav><div id=timer></div><main id=main></main>
 <footer><a target="_top" href="https://lift.jesicat.online">Lift studio</a> <a target="_top" href="https://hyper.jesicat.online/settings">Hyper account</a> <a href="https://feed.jesicat.online">Feed kitchen</a> <button onclick="backup()">Export JSON</button><details><summary>Restore or set up</summary>Import a trusted Life Reset JSON file. Export first. Browser copies are unencrypted and visible to anyone using this browser profile.<input type=file accept=".json" onchange="restore(this)"></details></footer>
+<dialog id=guideModal aria-labelledby=guideTitle></dialog>
 <dialog id=dlg><form id=form></form></dialog>
 <script>
 const missions=['Glute Dimension','Total-body Takeover','Schwifty Strength','Microverse Express','Garage Gains']
@@ -101,6 +102,7 @@ function valid(x){
  const p=c.kitchenLists
  if(!obj(p)||!['basics','defaults','batch','extras'].every(k=>strings(p[k]))||!strings(p.picked??[])||typeof p.notes!=='string'||!Array.isArray(p.stock??[])||!(p.stock??[]).every(s=>obj(s)&&typeof s.food==='string'&&Number.isSafeInteger(s.portions)&&s.portions>=0&&date(s.date))||!obj(p.schedule??{})||!Object.values(p.schedule??{}).every(s=>obj(s)&&date(s.date)&&typeof s.dish==='string'))return false
  }
+ if(c.liftPrefill!==undefined&&!['Last time','Planned target'].includes(c.liftPrefill))return false
  if(c.liftSettings!==undefined&&(!obj(c.liftSettings)||Object.values(c.liftSettings).some(v=>!obj(v)||!num(v.step)||v.step>100||typeof v.setup!=='string'||v.setup.length>70)))return false
  if(c.liftGoals!==undefined&&!validLiftGoals(c.liftGoals,date))return false
  if(c.morning!==undefined&&!validMorning(c.morning))return false
@@ -1348,12 +1350,14 @@ function mlRest(seconds){
 function mlLog(j){
  if(busy||reloadRequired)return
  const r=mlRoutines().find(x=>x.id===mlRunning),a=r.items[j],x=mlMoves.find(z=>z.g[0]===a.name)
- edit(a.name,[[x.timed?'Seconds':'Reps',a.target,'number',true],...(!x.timed?[[x.i===10?'Assistance kg':'Load kg',a.kg,'number',x.i===10],['Reps left','','number']]:[]),['Notes']],values=>{
+ const prior=prefillLast()&&allLogs().filter(i=>i.date<=day&&i.kind==='Set Custom'&&i.routineId===r.id&&i.exercise===a.name&&!i.modified).sort((a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at)))[0]
+ edit(a.name,[[x.timed?'Seconds':'Reps',(prior&&(x.timed?prior.seconds:prior.reps))||a.target,'number',true],...(!x.timed?[[x.i===10?'Assistance kg':'Load kg',a.kg,'number',x.i===10],['Reps left','','number']]:[]),['Notes']],values=>{
  const note=values.pop(),[amount,kg,rir]=values
  if(!Number.isInteger(+amount)||+amount<1||+rir>10){$('msg').textContent='Enter whole reps or seconds and reserve from 0 to 10.';return}
  const assist=x.i===10
  logTrainingSet({id:crypto.randomUUID(),at:new Date().toISOString(),kind:'Set Custom',routineId:r.id,routineName:r.name,exercise:a.name,note,name:x.timed?'Hold':(kg===''?'Load unspecified':kg+(assist?' kg assisted':' kg'))+' × '+amount,...(x.timed?{seconds:+amount}:{reps:+amount,assist,...(kg!==''?{kg:+kg}:{}),...(rir!==''?{rir:+rir}:{})})},r.id,a.name,a.rest)
  })
+ dressSetForm()
 }
 function mlInit(){
  const section=$('library')
@@ -1376,7 +1380,7 @@ function exerciseHelp(x,logs,setup){
  const score=i=>x.timed?i.seconds:x.assist?-i.kg:i.kg??0
  const best=logs.filter(i=>i.date<=day&&i.exercise===x.name&&i.kind.startsWith('Set ')&&!i.modified&&!i.note&&(i.setup||'')===setup&&!!i.assist===x.assist&&Number.isFinite(score(i))).sort((a,b)=>score(b)-score(a)||b.reps-a.reps)[0]
  const record=best?(x.timed?best.seconds+' s':(best.kg!=null?best.kg+(x.assist?' kg assistance':' kg')+' × ':'')+best.reps+' reps')+' · '+best.date:'No qualifying set yet'
- return fold('Form guide · '+guide[2],'<p>Best · '+esc(record)+'</p>'+formCard(guide))
+ return '<p>'+esc(guide[2])+' · Best · '+esc(record)+'</p>'+formCard(guide)
 }
 const liftPlans=Object.fromEntries(Object.entries({
 A:`Warm|Glute bridge|1|15
@@ -1429,7 +1433,59 @@ E:`Warm|Clamshell · each|1|12
  return (type==='side'?[' L',' R']:['']).map(side=>({block,name:name+side,n:+n,lo:+lo,hi:+(hi||lo),start:start||(block==='Warm'||k>'C'?'Bodyweight':'Lightest controllable machine setting'),assist:type==='assist',timed:!!side||type==='sec',goal:+goal||0}))
 })]))
 let liftChoice='',liftDay='',liftPick='',liftRest=0
+function showGuide(x,logs,setup){
+ const modal=$('guideModal'),i=liftBook.findIndex(g=>g[0]===guideKey(x.name))
+ if(!modal||i<0)return
+ stopGuide()
+ modal.innerHTML='<div class="mlTools"><h2 id="guideTitle">'+esc(liftBook[i][0])+'</h2><button type="button" onclick="this.closest(\'dialog\').close()">Close</button></div>'+exerciseHelp(x,logs,setup)
+ modal.onclose=stopGuide
+ modal.showModal?.();modal.scrollTop=0
+ import('./video/init.mjs').then(m=>{
+  const target=modal.querySelector('[data-art-detail="'+i+'"]')
+  if(modal.open&&target)m.attachExerciseVideos(target,liftBook[i][0],i)
+ }).catch(()=>{})
+}
+function pickRir(b){
+ const root=b.closest('.rirPick'),input=root.querySelector('input')
+ input.value=input.value===b.dataset.rir?'':b.dataset.rir
+ markRir(input)
+}
+function markRir(input){
+ input.closest('.rirPick').querySelectorAll('[data-rir]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rir===input.value)))
+}
+const rirPick=input=>'<div class="rirPick" role="group" aria-label="Reps left"><span>Reps left</span><div>'+[0,1,2,3,4].map(n=>'<button type="button" data-rir="'+n+'" aria-pressed="false" onclick="pickRir(this)">'+n+'</button>').join('')+input+'</div></div>'
+// Same input layout for the custom routine set dialog. Field order and names are unchanged.
+function dressSetForm(){
+ const labels=[...($('form')?.querySelectorAll?.('label')||[])]
+ for(const label of labels){
+  const input=label.querySelector('input'),text=label.firstChild?.textContent
+  if(!input)continue
+  if(text==='Notes'){
+   const d=document.createElement('details');d.innerHTML='<summary>+ Note</summary>';label.before(d);d.append(label);continue
+  }
+  const row=document.createElement('div')
+  if(text==='Reps left'){
+   input.placeholder='5–10';input.min=0;input.max=10;input.setAttribute('aria-label','Reps left')
+   row.innerHTML=rirPick('');label.replaceWith(row)
+   row.querySelector('.rirPick>div').append(input);input.oninput=()=>markRir(input);continue
+  }
+  row.className='liftRow';const name=document.createElement('span');name.textContent=text
+  input.setAttribute('aria-label',text);row.append(name,dial(input,text,1));label.replaceWith(row)
+ }
+}
+function dial(input,name,step){
+ const wrap=document.createElement('span');wrap.className='dial'
+ if(input.parentNode)input.before(wrap)
+ wrap.append(input)
+ for(const n of [-1,1]){
+  const b=document.createElement('button');b.type='button';b.textContent=n<0?'−':'+';b.ariaLabel=(n<0?'Decrease ':'Increase ')+name
+  b.onclick=e=>{e.preventDefault();const amount=typeof step==='function'?step():step;input.value=Math.max(0,+(+input.value+n*amount).toFixed(3))}
+  if(n<0)wrap.prepend(b);else wrap.append(b)
+ }
+ return wrap
+}
 function liftClock(){
+ if($('restLive'))$('restLive').hidden=!liftRest
  if($('mlClock'))$('mlClock').textContent=liftRest<0?Math.ceil(-liftRest/1000)+' s paused':liftRest>Date.now()?Math.ceil((liftRest-Date.now())/1000)+' s remaining':liftRest?'Rest finished':'Rest timer'
  const el=$('liftTime'),t=data?.holdTest
  if(el&&t)el.textContent=Math.max(0,Math.floor(((t.start?Date.now()-t.start:0)+t.ms)/1000))+' s'
@@ -1518,8 +1574,9 @@ const suits={Lime:'#c3fb25',Ice:'#54ece1',Plasma:'#ff77b8'}
 const faces=['Your lifeform','Rick skin','Face off']
 const equipment=['All equipment','Mat and bodyweight','Dumbbells and mat','Machines']
 const recoveries=['Stretching','Mobility','Yin','Rest','EMS']
+const prefillLast=()=>data.config.liftPrefill!=='Planned target'
 function gymAvatar(){
- return row(btn('Training settings',()=>edit('Training settings',[['Gamification',data.config.gymGame||'On',['On','Off']]],([game])=>change(()=>{data.config.gymGame=game},null))))
+ return row(btn('Training settings',()=>edit('Training settings',[['Gamification',data.config.gymGame||'On',['On','Off']],['Reps start at',data.config.liftPrefill||'Last time',['Last time','Planned target']]],([game,prefill])=>change(()=>{data.config.gymGame=game;data.config.liftPrefill=prefill},null))))
 }
 function recoveryOptions(){
  const p=data.config.gymRecovery||{}
@@ -1561,15 +1618,18 @@ function skillPath(levels,pb,goal,unit){
 
 function trainMenu(k){
  const booked=strength(day)
- const choose=j=>{mlRunning='';replacement=null;liftChoice=j;liftPick='';render();$('guidedTrain')?.scrollIntoView()}
- return '<section id="trainMenu" style="grid-column:1/-1"><h2>Train</h2><p>'+esc(day)+' · '+(booked.length?'Booked today':'Choose a routine')+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px">'+
+ const choose=j=>{mlRunning='';replacement=null;liftChoice=j;liftPick='';render();$('liftCurrent')?.scrollIntoView()}
+ const started=get(day).items.some(i=>/^Set /.test(i.kind))
+ const name=mlRoutines().find(r=>r.id===mlRunning)?.name||missionName(k)
+ const picker='<p>'+esc(day)+' · '+(booked.length?'Booked today':'Choose a routine')+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px">'+
  [...new Set([...booked,...Object.keys(liftPlans)])].map(j=>btn((booked.includes(j)?'Booked · ':'')+missionName(j)+' · '+liftPlans[j].length+' exercises',()=>choose(j),!mlRunning&&k===j)).join('')+
  mlRoutines().map((r,i)=>btn(r.name+' · '+r.items.length+' exercises',()=>mlManage(i,'run'),mlRunning===r.id)).join('')+
  btn('+ Make new routine',()=>{
  if((mlEdit||mlCart.length)&&!confirm('Discard your current draft and start a new routine?'))return
  mlCart=[];mlEdit=mlName='';mlBuild=mlOpen=true
  $('library').open=true;mlMount();$('mlBuilder').scrollIntoView()
- })+'</div></section>'
+ })+'</div>'
+ return '<section id="trainMenu" style="grid-column:1/-1">'+(started?fold('Change routine · '+name,picker):'<h2>Train</h2>'+picker)+'</section>'
 }
 function exerciseProgress(rows,done){
  const n=rows.filter(done).length
@@ -1605,6 +1665,7 @@ async function logTrainingSet(item,id,name,fallback=0){
  if(day===date&&get(day).items.some(x=>x.id===item.id)){
  mlRest(seconds)
  if(item.kind==='Set Custom')document.querySelector('#mlSession .mlWorkout[data-next]')?.scrollIntoView({block:'center'})
+ else document.querySelector('#liftCurrent')?.scrollIntoView({block:'start'})
  }
 }
 function guidedLift(){
@@ -1624,7 +1685,6 @@ function guidedLift(){
  const {setup,step}=liftSetup(x),weighted=k<'D'&&x.block!=='Warm'
  const hist=logs.filter(i=>i.exercise===x.name&&i.date<=day&&i.kind==='Set '+k&&(i.setup||'')===setup&&!i.modified).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at))
  const prev=hist.filter(i=>i.date<day),last=prev[0],coach=swap?{tip:'Replacement set. Check the equipment and choose your own load.'}:liftCoach(liftPlans[k].find(a=>a.name===x.name)||x,k,logs,setup,step)
- const suggestion=last?.setup?' · '+last.setup:''
  const select=a=>{if(!t){replacement=null;liftPick=a.name;render()}}
  const target=a=>a.lo+(a.hi>a.lo?'–'+a.hi:'')+(a.timed?' s':' reps')
  const nav=exerciseProgress(planRows,a=>count(a)>=a.n)
@@ -1639,8 +1699,9 @@ function guidedLift(){
  if(item)item.done=true
  else next.checklist.push({id:crypto.randomUUID(),list:'quick',title:stamp,done:true})
  })
- const rest='<div class=breakPanel><h3>'+prop(6)+'Rest timer</h3>'+restPicker(k,slot.name)+row([60,90,120].map(n=>btn(n+'s rest',()=>{liftRest=Date.now()+n*1000;sessionStorage.setItem('lift.rest',liftRest)})).join('')+'<strong id=liftRest></strong>'+btn('+30s',()=>{liftRest=liftRest<0?liftRest-30000:Math.max(Date.now(),liftRest)+30000;sessionStorage.setItem('lift.rest',liftRest)})+btn('Pause / resume',()=>{if(liftRest<0)liftRest=Date.now()-liftRest;else if(liftRest>Date.now())liftRest=Date.now()-liftRest;sessionStorage.setItem('lift.rest',liftRest)})+btn('Skip rest',()=>{liftRest=0;sessionStorage.removeItem('lift.rest')}))+'</div>'
- const field=(id,label,val,step=1)=>'<label>'+label+'<br><input aria-label="'+esc(label)+'" style="width:88px" type=number min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></label>'
+ const rest='<div class="breakPanel restCard"><div id=restLive class=row hidden><strong id=liftRest></strong>'+btn('+30s',()=>{liftRest=liftRest<0?liftRest-30000:Math.max(Date.now(),liftRest)+30000;sessionStorage.setItem('lift.rest',liftRest)})+btn('Pause / resume',()=>{if(liftRest<0)liftRest=Date.now()-liftRest;else if(liftRest>Date.now())liftRest=Date.now()-liftRest;sessionStorage.setItem('lift.rest',liftRest)})+btn('Skip rest',()=>{liftRest=0;sessionStorage.removeItem('lift.rest')})+'</div>'+
+ fold('Rest timer',row([60,90,120].map(n=>btn(n+'s rest',()=>{liftRest=Date.now()+n*1000;sessionStorage.setItem('lift.rest',liftRest);liftClock()})).join(''))+restPicker(k,slot.name))+'</div>'
+ const field=(id,label,val,step=1)=>'<div class=liftRow><span>'+label+'</span><input aria-label="'+esc(label)+'" style="width:88px" type=number inputmode="'+(step===1?'numeric':'decimal')+'" min=0 step="'+step+'" id="'+id+'" value="'+esc(val??'')+'"></div>'
  const save=()=>{
  const input=$('liftReps'),reps=+input.value,kg=$('liftWeight')?.value?Number($('liftWeight').value):undefined,rir=$('liftRir')?.value,note=$('liftNote').value.trim()
  if(x.assist&&!$('liftWeight').value){$('msg').textContent='Enter assistance in kg. Use 0 for unassisted.';return}
@@ -1651,15 +1712,31 @@ function guidedLift(){
  logTrainingSet(item,k,slot.name)
  }
  const benchmark=coach.base
- const levels=!weighted?'':(benchmark?'<p>Baseline '+benchmark.kg+' kg · Build to '+x.n+' × '+x.hi+' there, then '+x.n+' × '+x.lo+' at the next setting.</p>':'')+liftSettings(x)+'<p>'+esc(coach.tip)+'</p>'+(coach.next!=null?btn('Use '+coach.next+' kg',()=>{$('liftWeight').value=coach.next;$('liftReps').value=x.assist&&coach.next===0?1:x.lo}):'')
  const test=t?row('<strong id=liftTime></strong>'+btn(t.start?'Stop test':'Resume test',()=>change(()=>{if(t.start){t.ms+=Math.max(0,Date.now()-t.start);t.start=0}else t.start=Date.now()}))+btn('Discard test',()=>change(()=>delete data.holdTest))):x.timed?btn('Start test',()=>change(()=>{data.holdTest={day,k,name:x.name,start:Date.now(),ms:0}})):''
- const controls=t&&t.start?'':row((k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):x.lo)+(x.timed?'':field('liftRir','Reps left','')))+'<input aria-label="Set notes" id=liftNote maxlength=250 placeholder="Settings, form or discomfort">'+'<label><input type=checkbox id=liftModified> Modified or substituted</label> '+btn('Log set',save,true)
  const act=items.filter(i=>i.kind==='Set '+k)
- return menu+card('Guided workout '+k+' · '+missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),nav+(k<'D'?row(btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short)):'')+'<p><progress style="width:100%" aria-label="Planned sets completed" max="'+planRows.reduce((sum,a)=>sum+a.n,0)+'" value="'+planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)+'"></progress></p><small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small><br>'+(t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
- garageTools(k,x,step)+swapControl(k,slot,x)+'<h3>'+esc(x.block+' · '+x.name)+'</h3>'+exerciseHelp(x,logs,setup)+'<p>'+(count(slot)>=slot.n?'Extra set':'Set '+(count(slot)+1)+' of '+slot.n)+' · '+target(x)+' · '+esc(x.start)+'</p><small>'+esc(liftSuggest(x,prev))+'</small><p>'+esc(last?'Last '+last.date+' · '+(x.timed?last.seconds+' s':last.name)+' '+suggestion:'First session · use a comfortable range and leave 2–3 reps in reserve.')+'</p>'+levels+test+controls+rest)+
+ const prior=hist[0]?'Previous: '+(x.timed?hist[0].seconds+' s':hist[0].name)+(hist[0].date===day?' · today':' · '+hist[0].date)+(hist[0].setup?' · '+hist[0].setup:''):'First session · use a comfortable range and leave 2–3 reps in reserve.'
+ const actions=row(btn('View guide',()=>showGuide(x,logs,setup))+(act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):''))
+ const controls=t&&t.start?'':(k<'D'&&!x.timed&&x.block!=='Warm'?field('liftWeight',x.assist?'Assist kg':'Load kg',hist[0]?.kg,'any'):'')+field('liftReps',x.timed?'Seconds':'Reps',t?Math.floor(t.ms/1000):(prefillLast()&&(x.timed?hist[0]?.seconds:hist[0]?.reps))||x.lo)+
+ '<p class=lastLine>'+esc(prior)+'</p>'+
+ (x.timed?'':rirPick('<input aria-label="Reps left, 5 to 10" type=number inputmode=numeric min=0 max=10 step=1 id=liftRir placeholder="5–10" oninput="markRir(this)">'))+
+ btn('Log set',save,true,'logSet')+actions+
+ '<label class=modCheck><input type=checkbox id=liftModified> Modified or substituted</label>'+
+ fold('+ Note','<input aria-label="Set notes" id=liftNote maxlength=250 placeholder="Settings, form or discomfort">')
+ const short_=k<'D'?btn(short?'Use full session':'Short session · one set each',()=>{shortSession=short?'':day+k;replacement=null;liftPick='';render()},short):''
+ const tools=garageTools(k,x,step)
+ const total=planRows.reduce((sum,a)=>sum+a.n,0),done=planRows.reduce((sum,a)=>sum+Math.min(count(a),a.n),0)
+ return menu+card(missionName(k)+' · '+(k<'D'?(short?'Short':'45 min'):'20 min'),
+ '<progress style="width:100%" aria-label="Planned sets completed" max="'+total+'" value="'+done+'"></progress>'+nav+'<small>'+esc(account?'Private account':'Device only · no cloud sync')+' · '+act.length+' logged · '+queue.length+' planned sets left</small>'+
+ (act.length?'':row(short_))+
+ (t&&day!==t.day?btn('Return to test date',()=>{day=t.day;render()}):
+ (slot!==x?'<p><strong>In place of '+esc(slot.name)+'</strong></p>':'')+'<h3 id=liftCurrent>'+esc(x.block+' · '+x.name)+'</h3><p class=setLine>'+(count(slot)>=slot.n?'Extra set':'Set '+(count(slot)+1)+' of '+slot.n)+' · '+target(x)+' · '+esc(x.start)+'</p>'+
+ (weighted?'<p class=coachTip>'+esc(coach.tip)+'</p>':'')+
+ (weighted&&coach.next!=null?row(btn('Use '+coach.next+' kg',()=>{$('liftWeight').value=coach.next;$('liftReps').value=x.assist&&coach.next===0?1:x.lo})):'')+
+ test+(controls||actions)+rest)+
  (queue.length?'':'<p>All planned sets logged.</p>')+
- (act.length&&!t?btn('Undo last set',()=>{liftPick='';change(r=>r.items=r.items.filter(i=>i.id!==act.at(-1).id))}):'')+
+ (t&&day!==t.day?'':swapControl(k,slot,x))+
  fold('Session order · alternate matching letters',planRows.map(a=>row(btn(a.block+' · '+a.name,()=>select(a),slot===a)+'<small>'+count(a)+'/'+a.n+' · '+target(a)+'</small>')).join(''))+
+ fold('More · coaching, equipment and debrief',(act.length?row(short_):'')+tools+(weighted?(benchmark?'<p>Baseline '+benchmark.kg+' kg · Build to '+x.n+' × '+x.hi+' there, then '+x.n+' × '+x.lo+' at the next setting.</p>':'')+liftSettings(x):'')+'<p><small>'+esc(liftSuggest(x,prev))+'</small></p>')+
  '<a class=mlJump href="#library" onclick="document.getElementById(\'library\').open=true">Exercise library · Movement Lab</a>'+
  fold('Starts and milestones', '<p>First fortnight: one or two sets per lift. For machines test the minimum load first. For dumbbells record kg per hand. Record sled or lever settings in notes. Stop if painful or unstable. Hold targets are goals, never required durations.</p>'+planRows.map(a=>'<p><b>'+esc(a.name)+'</b> · '+esc(a.start)+' · '+esc(liftSuggest(a,[]))+'</p>').join(''))+
  (share?(shared?.done?'<p>Shared to Bullet via Quick.</p>':act.length?btn('Mark complete in Bullet · date and session only',publish):''):'<small>Bullet sync requires sign-in and Quick list sharing in Hyper.</small>'))
@@ -2275,7 +2352,7 @@ setInterval(()=>{let s=data.liftHeat;if(s&&$('heatClock')){
 }},500)
 function garageTools(k,x,step){
  currentStep=step;let v=data.config.liftVoice||'Cheeky'
- return '<small>'+esc(v==='Straight'?'Controlled movement.':v==='Sweary'&&!x.timed?'Put that shit down. Pick it up again. Get schwifty.':'Gravity’s still on. Let’s do the thing.')+'</small>'+fold('Your lifeform · coaching',row(['Straight','Cheeky','Sweary'].map(n=>btn(n,()=>change(()=>data.config.liftVoice=n),v===n)).join('')))+
+ return '<small>'+esc(v==='Straight'?'Controlled movement.':v==='Sweary'&&!x.timed?'Put that shit down. Pick it up again. Get schwifty.':'Gravity’s still on. Let’s do the thing.')+'</small>'+fold('Your lifeform · coaching and settings',row(['Straight','Cheeky','Sweary'].map(n=>btn(n,()=>change(()=>data.config.liftVoice=n),v===n)).join(''))+gymAvatar())+
  btn('Mission Debrief',()=>{let a=get(day).items.filter(i=>i.kind==='Set '+k);edit(missionName(k)+' · '+a.length+' logged sets',[['Field note','','area']],([note])=>add({kind:'Debrief',name:missionName(k),note}))})
 }
 function garageRender(){
@@ -2304,20 +2381,21 @@ function garageRender(){
  const menu=$('trainMenu'),session=menu.nextElementSibling
  if(!session.id)session.id='guidedTrain'
  top.prepend(menu,session)
+ }else{
+ // No routine menu while a hold test runs: keep the exercise card first.
+ const session=$('liftCurrent')?.closest?.('section')
+ if(session){session.id='guidedTrain';top.prepend(session)}
  }
  if($('customTrain')){
  $('trainMenu').after($('customTrain'))
  if(!$('mlSession'))mlMount()
  }
  $('radar').insertAdjacentHTML('afterend','<section id=recharge style="grid-column:1/-1"><details><summary>'+prop(8)+'Recharge Chamber</summary>'+recoveryOptions()+sauna()+'</details></section>')
- for(let id of ['liftWeight','liftReps','liftRir']){
+ for(const id of ['liftWeight','liftReps']){
  const input=$(id);if(!input)continue
- const wrap=document.createElement('span');wrap.className='dial';input.before(wrap);wrap.append(input)
- for(let n of [-1,1]){
- let b=document.createElement('button');b.type='button';b.textContent=n<0?'−':'+';b.ariaLabel=(n<0?'Decrease ':'Increase ')+({liftWeight:'load in kilograms',liftRir:'reps left',liftReps:input.getAttribute('aria-label')||'result'})[id]
- b.onclick=e=>{e.preventDefault();const amount=id==='liftWeight'?(currentStep||1):1;input.value=Math.max(0,+(+input.value+n*amount).toFixed(3))}
- if(n<0)wrap.prepend(b);else wrap.append(b)
- }}
+ dial(input,id==='liftWeight'?'load in kilograms':input.getAttribute('aria-label')||'result',id==='liftWeight'?()=>currentStep||1:1)
+ }
+ liftClock()
  }
  if(['#radar','#recharge'].includes(deepLink)){let target=document.querySelector(deepLink+' details');if(target){target.open=true;target.scrollIntoView();deepLink=''}}
  document.querySelectorAll('#nav button').forEach((b,i)=>{if(i<3)b.insertAdjacentHTML('afterbegin',prop([1,5,4][i]))})
