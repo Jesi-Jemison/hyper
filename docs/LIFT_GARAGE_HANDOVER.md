@@ -90,3 +90,10 @@ Release branch feature/lift-100-neon. Ported the 57 proposed guides from LIFT dr
 - The change uses Hyper’s existing reset.html, account revision checked persistence, exercise guide map and workout log. No schema or deployment secrets changed.
 - Local node --check passed. jsdom interaction smoke checks covered routine cards, frame playback, saved-set progress, custom routine selection and creation, and per-exercise and all-session rest. Chrome visual testing was unavailable in this runtime. GitHub Actions and Vercel are the release checks.
 - Verify the default Garage and /?mode=train on phone, tablet and desktop. Confirm the booked suggestion, switching routines, new routine builder, exercise and set progress, frames, per-exercise rest, Apply to all this session, timer during routine, reload persistence and set history. Fix failures before calling acceptance complete.
+
+## Phone-first set logging | 2 January 2027 | review branch, not released
+
+- Branch `feature/mobile-logging` (on top of `feature/video-hook-reconciled`). Exercise name and set come first; dial rows; Reps left buttons 0-4 plus 5-10; Log set directly under the inputs; View guide and Undo beside it; note, rest presets, coaching and debrief folded.
+- New setting `config.liftPrefill`: reps/seconds start from the last logged set (default) or the planned target. Reps left is never prefilled.
+- Fixed: custom-routine cards crushed their buttons at phone width; a hold test now keeps its exercise card at the top.
+- Checked: lift-check, 173 tests, typecheck, lint, build; Chromium device mode at 320/390/768/1024/1440. Not checked: real phone, signed-in sync.

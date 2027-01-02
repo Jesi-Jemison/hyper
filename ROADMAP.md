@@ -214,3 +214,10 @@ Next ten unreviewed guides in editable then guided order are 74, 72, 71, 98, 99,
 
 ### Habitat transit address reliability | 31 December 2026 (release candidate)
 Building-first compact query strips apartment/unit identifiers by default, allows unique explicit number-range containment only after exact match, preserves street/suburb and address identity, and retains quota and fail-closed ambiguity. Release candidate 340f5ee: all 171 unit tests passed (14 transport/endpoint), typecheck and Next production build passed, lint 0 errors / 2 pre-existing warnings, 13 synthetic registration smoke checks passed. Vercel preview READY. Owner approved release and missing-transit sweep; verify production deployment and authorised results before marking backfill complete.
+
+## Lift mobile redesign | 2 January 2027
+
+- [ ] Phase 1, logging a set: built on `feature/mobile-logging`, awaiting owner preview approval.
+- [ ] Phase 2, recovery (follow design PDF pages 11-12).
+- [ ] Phase 3, navigation and library: confirm the phone bar (four buttons approved; design PDF page 1 shows five).
+- [ ] Phase 4, LIFT home.
